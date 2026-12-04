@@ -1,0 +1,22 @@
+[
+  {
+    "id": "sim-wots-practical-weakness",
+    "source": "cirg",
+    "provenance": "cirg",
+    "scheme": "wots-xmss-keccak",
+    "direction": "lowers",
+    "practical": true,
+    "simulated": true,
+    "summary": "SIMULATED — NOT A REAL EVENT. Demo-only CIRG-style classification of a practical confidence-lowering weakness in the deployed WOTS+/keccak parameters, used to exercise the guardian's migration path."
+  },
+  {
+    "id": "sim-lean-corroboration",
+    "source": "lean-pq-security",
+    "provenance": "lean-checked",
+    "scheme": "wots-xmss-keccak",
+    "direction": "lowers",
+    "practical": true,
+    "simulated": true,
+    "summary": "SIMULATED — NOT A REAL EVENT. Demo-only independent Lean-checked corroboration of the weakness above, providing the second source the migration rule requires."
+  }
+]

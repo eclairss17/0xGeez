@@ -1,0 +1,12 @@
+[
+  {
+    "id": "cirg-statement-1-2026-11-30",
+    "source": "cirg",
+    "provenance": "cirg",
+    "scheme": "module-lattice",
+    "direction": "lowers",
+    "practical": false,
+    "simulated": false,
+    "summary": "CIRG Statement 1 (2026-11-30): Anthropic's galactic quasi-polynomial quantum algorithm against Module-LWE has astronomical constants and does not threaten ML-KEM or ML-DSA at current parameters. Long-term confidence in structured lattices is slightly reduced; no practical break. Some findings strengthen the evidence for unstructured lattices."
+  }
+]
