@@ -4,6 +4,7 @@ export type Scheme = "wots-xmss-keccak" | "lean-xmss" | "lean-sphincs";
 
 export interface Observation {
   nowMs: number;
+  currentScheme: Scheme;             // scheme the agents sign with right now
   rollingGasPerSig: number;          // measured on-chain
   pendingSigs: number;               // queued endorsements
   oldestPendingMs: number;
