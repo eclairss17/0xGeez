@@ -1,0 +1,9 @@
+{"machine":{"cpu":"AMD EPYC 7R13 Processor","cores":8,"ram_gb":15},"lean_pq_bindings_rev":"051469466187ff870747830484635b552c5e289b","log_inv_rate":2,
+"setup_ms":1495,
+"runs":[
+{"n":1,"keys":1,"sign_ms_incl_keygen":10944,"agg_ms":5278,"proof_bytes":167992,"raw_sig_bytes":2404},
+{"n":4,"keys":4,"sign_ms_incl_keygen":44452,"agg_ms":5408,"proof_bytes":170456,"raw_sig_bytes":9616},
+{"n":16,"keys":4,"keygen_ms":43521,"sign_ms":6918,"verify_ms":1.20,"agg_ms":9221,"proof_bytes":162736,"raw_sig_bytes":38464},
+{"n":64,"keys":4,"keygen_ms":43629,"sign_ms":19135,"verify_ms":4.61,"agg_ms":22551,"proof_bytes":175020,"raw_sig_bytes":153856},
+{"n":256,"keys":4,"keygen_ms":43423,"sign_ms":95354,"verify_ms":18.49,"agg_ms":77628,"proof_bytes":190736,"raw_sig_bytes":615424}
+]}
