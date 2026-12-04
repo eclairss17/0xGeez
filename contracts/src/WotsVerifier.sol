@@ -17,7 +17,7 @@ library Wots {
         returns (bytes32 node)
     {
         assembly {
-            let buf := mload(0x40)
+            let buf := mload(0x40) // scratch only; free-memory pointer is never advanced or overwritten
             let pkb := add(buf, 0x60)
             // pk buffer: 0x00 | seed | leaf | pk[67]
             mstore8(pkb, 0x00)
@@ -50,14 +50,13 @@ library Wots {
             let idx := leaf
             for { let h := 0 } lt(h, path.length) { h := add(h, 1) } {
                 let sib := calldataload(add(path.offset, mul(h, 32)))
-                mstore8(0x00, 0x01)
+                mstore8(buf, 0x01)
                 switch and(idx, 1)
-                case 0 { mstore(0x01, node) mstore(0x21, sib) }
-                default { mstore(0x01, sib) mstore(0x21, node) }
-                node := keccak256(0x00, 0x41)
+                case 0 { mstore(add(buf, 1), node) mstore(add(buf, 0x21), sib) }
+                default { mstore(add(buf, 1), sib) mstore(add(buf, 0x21), node) }
+                node := keccak256(buf, 0x41)
                 idx := shr(1, idx)
             }
-            mstore(0x40, add(pkb, 0x900)) // restore a safe free-memory pointer past our scratch
         }
     }
 }
