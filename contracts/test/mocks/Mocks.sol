@@ -8,14 +8,19 @@ import {IAggregationPool} from "../../src/IAggregationPool.sol";
 ///      verification is covered separately in Escrow.t.sol and CrossLang.t.sol against WotsVerifier.
 contract MockVerifier is IWotsVerifier {
     mapping(uint256 => bool) public burned;
+    bool public verifyResult = true;
+
+    function setVerify(bool v) external {
+        verifyResult = v;
+    }
 
     function verifyAndConsume(uint256 leaf, bytes32, bytes32[67] calldata, bytes32[] calldata) external {
         require(!burned[leaf], "leaf reused");
         burned[leaf] = true;
     }
 
-    function verify(uint256, bytes32, bytes32[67] calldata, bytes32[] calldata) external pure returns (bool) {
-        return true;
+    function verify(uint256, bytes32, bytes32[67] calldata, bytes32[] calldata) external view returns (bool) {
+        return verifyResult;
     }
 }
 

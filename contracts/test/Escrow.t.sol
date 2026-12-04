@@ -121,11 +121,12 @@ contract EscrowUnitTest is Test {
     function test_releaseViaBatch_final() public {
         bytes32 id = _bondAndLock();
         uint256 leaf = 7;
-        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id));
+        bytes32 sigHash = keccak256("sig");
+        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id, sigHash));
         pool.setFinal(3, claimHash, true);
         uint256 merchantBefore = merchant.balance;
         bytes32[] memory inclusion = new bytes32[](0);
-        escrow.releaseViaBatch(id, 3, leaf, inclusion, 0);
+        escrow.releaseViaBatch(id, 3, leaf, sigHash, inclusion, 0);
         assertEq(merchant.balance, merchantBefore + 1 ether);
         assertEq(uint8(escrow.payments(id).state), uint8(IEscrow.State.Released));
     }
@@ -134,18 +135,19 @@ contract EscrowUnitTest is Test {
         bytes32 id = _bondAndLock();
         bytes32[] memory inclusion = new bytes32[](0);
         vm.expectRevert(Escrow.ClaimNotFinal.selector);
-        escrow.releaseViaBatch(id, 3, 7, inclusion, 0);
+        escrow.releaseViaBatch(id, 3, 7, keccak256("sig"), inclusion, 0);
     }
 
     function test_noDoubleRelease() public {
         bytes32 id = _bondAndLock();
         uint256 leaf = 7;
-        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id));
+        bytes32 sigHash = keccak256("sig");
+        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id, sigHash));
         pool.setFinal(3, claimHash, true);
         bytes32[] memory inclusion = new bytes32[](0);
-        escrow.releaseViaBatch(id, 3, leaf, inclusion, 0);
+        escrow.releaseViaBatch(id, 3, leaf, sigHash, inclusion, 0);
         vm.expectRevert(Escrow.BadState.selector);
-        escrow.releaseViaBatch(id, 3, leaf, inclusion, 0);
+        escrow.releaseViaBatch(id, 3, leaf, sigHash, inclusion, 0);
         vm.warp(block.timestamp + 2 days);
         vm.expectRevert(Escrow.BadState.selector);
         escrow.refundExpired(id);

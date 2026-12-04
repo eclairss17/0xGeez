@@ -61,10 +61,11 @@ contract EscrowHandler is Test {
         bytes32 id = ids[i % ids.length];
         if (!active[id]) return;
         uint256 leaf = leafCtr++;
-        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id));
+        bytes32 sigHash = keccak256(abi.encodePacked("sig", leaf));
+        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id, sigHash));
         pool.setFinal(1, claimHash, true);
         bytes32[] memory inc = new bytes32[](0);
-        try escrow.releaseViaBatch(id, 1, leaf, inc, 0) {
+        try escrow.releaseViaBatch(id, 1, leaf, sigHash, inc, 0) {
             active[id] = false;
         } catch {}
     }
