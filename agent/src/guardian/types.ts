@@ -15,7 +15,7 @@ export interface Observation {
 }
 
 export type Provenance = "lean-checked" | "cirg" | "peer-reviewed" | "preprint" | "social";
-export interface EvidenceVerdict { id: string; source: string; provenance: Provenance; scheme: Scheme | "module-lattice"; direction: "lowers" | "raises" | "neutral"; practical: boolean; }
+export interface EvidenceVerdict { id: string; source: string; provenance: Provenance; scheme: Scheme | "module-lattice"; direction: "lowers" | "raises" | "neutral"; practical: boolean; summary?: string; simulated?: boolean; }
 
 export interface Decision { from: GuardianState; to: GuardianState; rule: string; actions: Action[]; }
 export type Action =
