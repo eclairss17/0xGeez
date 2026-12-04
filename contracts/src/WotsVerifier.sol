@@ -82,6 +82,12 @@ contract WotsVerifier {
         return _used[leaf >> 8] & (1 << (leaf & 255)) != 0;
     }
 
+    /// @notice Non-consuming validity check used by the aggregation pool's fraud challenge.
+    function verify(uint256 leaf, bytes32 m, bytes32[67] calldata sig, bytes32[] calldata path) external view returns (bool) {
+        if (path.length != height || leaf >> height != 0) return false;
+        return Wots.computeRoot(seed, leaf, m, sig, path) == root;
+    }
+
     /// @notice Verifies a one-time signature and burns its leaf. Reverts on reuse or forgery.
     function verifyAndConsume(uint256 leaf, bytes32 m, bytes32[67] calldata sig, bytes32[] calldata path) external {
         if (isUsed(leaf)) revert LeafReused(leaf);
