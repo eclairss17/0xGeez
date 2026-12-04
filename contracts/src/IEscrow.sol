@@ -28,7 +28,7 @@ interface IEscrow {
         payable
         returns (bytes32 id);
     function releaseDirect(bytes32 id, uint256 leaf, bytes32[67] calldata sig, bytes32[] calldata path) external;
-    function releaseViaBatch(bytes32 id, uint256 batchId, uint256 leaf, bytes32[] calldata inclusion, uint256 index) external;
+    function releaseViaBatch(bytes32 id, uint256 batchId, uint256 leaf, bytes32 sigHash, bytes32[] calldata inclusion, uint256 index) external;
     function proveSubstitution(bytes32 id, bytes32 servedDigest, bytes calldata merchantResponseSig) external;
     function proveOvercharge(bytes32 id, uint256 charged, bytes calldata merchantChargeSig) external;
     function refundExpired(bytes32 id) external;

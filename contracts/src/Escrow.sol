@@ -87,13 +87,15 @@ contract Escrow is IEscrow {
         _release(id, p);
     }
 
-    function releaseViaBatch(bytes32 id, uint256 batchId, uint256 leaf, bytes32[] calldata inclusion, uint256 index)
+    function releaseViaBatch(bytes32 id, uint256 batchId, uint256 leaf, bytes32 sigHash, bytes32[] calldata inclusion, uint256 index)
         external
         nonReentrant
     {
         Payment storage p = _payments[id];
         if (p.state != State.Locked) revert BadState();
-        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id));
+        // Canonical claim leaf shared with AggregationPool and the TS aggregator: the endorsement binds
+        // the signature (sigHash) so a fraud challenge cannot frame an honest aggregator.
+        bytes32 claimHash = keccak256(abi.encodePacked(hex"00", leaf, id, sigHash));
         if (!pool.isClaimFinal(batchId, claimHash, inclusion, index)) revert ClaimNotFinal();
         _release(id, p);
     }
