@@ -1,0 +1,11 @@
+[package]
+name = "leanagg-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+lean-pq = { git = "https://github.com/ethereum/lean-pq-bindings", rev = "051469466187ff870747830484635b552c5e289b", features = ["aggregation"] }
+
+[profile.release]
+codegen-units = 1

@@ -6,3 +6,4 @@ contracts/cache/
 agent/dist/
 bench/results/raw/
 .DS_Store
+bench/leanagg/target/
