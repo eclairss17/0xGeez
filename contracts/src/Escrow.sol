@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {IEscrow} from "./IEscrow.sol";
 import {IAggregationPool} from "./IAggregationPool.sol";
-import {WotsVerifier} from "./WotsVerifier.sol";
+import {IWotsVerifier} from "./IWotsVerifier.sol";
 
 /// @title Escrow
 /// @notice Request-bound escrow for agent payments. An agent locks funds against a merchant's signed
@@ -17,7 +17,7 @@ contract Escrow is IEscrow {
     bytes32 private constant SERVED_TAG = keccak256("0xgeez/served/v1");
     bytes32 private constant CHARGE_TAG = keccak256("0xgeez/charge/v1");
 
-    WotsVerifier public immutable verifier;
+    IWotsVerifier public immutable verifier;
     IAggregationPool public immutable pool;
     uint256 public immutable minBond;
 
@@ -43,7 +43,7 @@ contract Escrow is IEscrow {
         _lock = 1;
     }
 
-    constructor(WotsVerifier verifier_, IAggregationPool pool_, uint256 minBond_) {
+    constructor(IWotsVerifier verifier_, IAggregationPool pool_, uint256 minBond_) {
         verifier = verifier_;
         pool = pool_;
         minBond = minBond_;

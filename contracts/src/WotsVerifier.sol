@@ -61,7 +61,9 @@ library Wots {
     }
 }
 
-contract WotsVerifier {
+import {IWotsVerifier} from "./IWotsVerifier.sol";
+
+contract WotsVerifier is IWotsVerifier {
     error LeafReused(uint256 leaf);
     error BadSignature();
 
@@ -83,7 +85,11 @@ contract WotsVerifier {
     }
 
     /// @notice Non-consuming validity check used by the aggregation pool's fraud challenge.
-    function verify(uint256 leaf, bytes32 m, bytes32[67] calldata sig, bytes32[] calldata path) external view returns (bool) {
+    function verify(uint256 leaf, bytes32 m, bytes32[67] calldata sig, bytes32[] calldata path)
+        external
+        view
+        returns (bool)
+    {
         if (path.length != height || leaf >> height != 0) return false;
         return Wots.computeRoot(seed, leaf, m, sig, path) == root;
     }
