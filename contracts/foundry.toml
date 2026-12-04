@@ -1,0 +1,11 @@
+[profile.default]
+src = "src"
+test = "test"
+solc_version = "0.8.28"
+optimizer = true
+optimizer_runs = 10000
+via_ir = true
+evm_version = "cancun"
+
+[fuzz]
+runs = 1000
