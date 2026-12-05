@@ -86,9 +86,10 @@ fraud proofs that move money) and once with **leanXMSS** (tier 2, aggregated by 
 transparent recursive STARK, DKKW 2025 Construction 4). The watcher posts the proof's SHA-256 to HCS and
 serves the proof bytes at `GET /api/proof/:batchId`. So the two tiers cover the *same* payments: tier 1
 is what the EVM can verify cheaply today, and tier 2 aggregates those same endorsements and is the
-EIP-8288 migration path ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). _Status: dual endorsement is
-the approved design and is **in progress** in thread 71's code; until it lands, live batches are not yet
-leanVM-aggregated._
+EIP-8288 migration path ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). _Status: the dual-endorsement
+primitives (shared digest, `DualSigner`, the leanVM watcher, `AgentRegistry`, `GET /api/proof/:batchId`)
+are implemented and tested; the live runner does not yet dual-sign every payment or route live batches
+through the watcher, so we do not yet claim live batches are leanVM-aggregated._
 
 *Say it in the pitch:* "Every payment is signed twice over one digest — keccak WOTS+ enforced on Hedera,
 leanXMSS aggregated by a leanVM watcher — same payments, two tiers."

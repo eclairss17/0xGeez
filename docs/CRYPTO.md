@@ -267,14 +267,18 @@ proof, and `Aggregate::from_bytes` decodes *and* verifies it against the claims
   **2(1), 2025**, Construction 4; the bindings cite Theorem 2, under which the aggregate is as
   unforgeable as the underlying one-time signatures.
 
-**Dual endorsement (how leanVM covers live payments).** Under the approved design, each payment is signed
-over the *same* payment digest twice: once with keccak WOTS+ (tier 1, verified on Hedera) and once with
-leanXMSS (tier 2). A leanVM watcher aggregates the leanXMSS endorsements of a batch into one recursive
-STARK, posts the proof's SHA-256 to HCS, and serves the proof bytes at `GET /api/proof/:batchId`. Signing
-one digest with both schemes is what lets the leanVM aggregate be a validity statement over exactly the
-payments tier 1 settles. _Status: the dual-signing and proof-serving path is in progress in the agent and
-runner code (thread 71); until it lands, the live pool's `proofDigest` is a data-availability commitment,
-not a leanVM proof. See [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
+**Dual endorsement (how leanVM covers the same payments).** Each payment is signed over the same payment
+digest `e` twice: once with keccak WOTS+ (tier 1, verified on Hedera) and once with leanXMSS (tier 2).
+`e` binds the endorse tag, chain id, escrow, payment id, request digest, amount and nonce, byte-identical
+in `agent/src/crypto/endorse.ts` and `contracts/src/EndorseLib.sol`, so the leanVM aggregate attests the
+actual payments. `agent/src/crypto/dualSigner.ts` reserves both leaf counters durably, then signs `e`
+under both schemes; `agent/src/watcher/watcher.ts` folds a batch's leanXMSS endorsements into one
+recursive STARK (`agent/src/crypto/lean.ts`), verifies it, posts the proof's SHA-256 to HCS, and serves
+the proof bytes at `GET /api/proof/:batchId`. _Status: these primitives are implemented and tested
+(cross-language digest fixture, a real leanVM aggregate/verify round-trip in the agent suite, dual-sign
+timing in [BENCHMARKS.md §8](./BENCHMARKS.md)); the live runner does not yet dual-sign every demo payment
+or route live batches through the watcher, so the live pool's `proofDigest` is still a data-availability
+commitment, not a leanVM proof. See [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
 
 Measured proof sizes, aggregation time, decode-and-verify time, and the batch-size break-even point are
 in [BENCHMARKS.md](./BENCHMARKS.md). They are not restated here so that this document does not drift as

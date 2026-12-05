@@ -63,21 +63,25 @@ to HCS that does not match the bytes it serves.
 `GET /api/proof/:batchId` are verifiable against an immutable commitment — a mismatched or altered proof
 is detectable by anyone, not just the operator. A *forged* leanVM proof is rejected on decode: the leanVM
 aggregate is verified against the claims when decoded ([CRYPTO.md §9](./CRYPTO.md)), so a proof that does
-not attest the claimed endorsements does not verify. Crucially, **settlement never depends on the
-watcher**: money moves on the tier-1 keccak WOTS+ path, which the Hedera contract verifies itself. A
-withholding or lying watcher degrades the tier-2 validity signal and is evidence against that watcher; it
-cannot cause an incorrect payment. (This path is in progress; see Known limitations.)
+not attest the claimed endorsements does not verify. In the implementation, the watcher verifies its own
+proof before publishing and returns `ok:false` on any failure (`agent/src/watcher/watcher.ts`), which the
+runner feeds to the guardian as `aggregateVerifyFailed` → ALERT (rule R3) with a fall back to
+per-signature on-chain verification. Crucially, **settlement never depends on the watcher**: money moves
+on the tier-1 keccak WOTS+ path, which the Hedera contract verifies itself. A withholding or lying
+watcher degrades the tier-2 validity signal and is evidence against that watcher; it cannot cause an
+incorrect payment. (Live-batch wiring is in progress; see Known limitations.)
 
 ### Key mismatch between the two tiers
 Dual endorsement signs one payment digest with two different keys (keccak WOTS+ and leanXMSS). An attacker
 might try to make the tiers disagree — e.g. aggregate a leanXMSS endorsement over a different digest than
 the one tier 1 settled.
-**Stopped by** binding both signatures to the *same* payment digest and making tier 1 authoritative. The
-leanVM aggregate carries the per-payment claim (public key and message); a watcher checks that each
-aggregated claim's message equals the tier-1 payment id that actually settled. A leanXMSS endorsement over
-any other digest is simply not a claim about that payment, so it cannot stand in for it. The two schemes
-use independent keys by design; neither can forge the other, and the shared digest is what ties a matched
-pair together.
+**Stopped by** binding both signatures to the *same* payment digest `e` and making tier 1 authoritative.
+`e` binds the payment id, request digest, amount and nonce byte-identically in `contracts/src/EndorseLib.sol`
+and `agent/src/crypto/endorse.ts`, and `AgentRegistry` records each agent's `(wotsRoot, leanPk)` so a
+watcher checks each aggregated claim's leanXMSS key and message against the registered key and the tier-1
+payment that actually settled. A leanXMSS endorsement over any other digest is simply not a claim about
+that payment, so it cannot stand in for it. The two schemes use independent keys by design; neither can
+forge the other, and the shared digest is what ties a matched pair together.
 
 ### Leaf reuse (one-time key reused)
 Reusing a WOTS+ leaf leaks secret chain values and enables forgery.
@@ -147,12 +151,16 @@ if the runner is offline, so the link never exposes a key and never shows a brok
 
 ## 4. Known limitations
 
-- **leanVM aggregation of live payments is in progress.** Dual endorsement (tier-1 keccak WOTS+ *and*
-  tier-2 leanXMSS over the same digest, with the leanVM watcher posting a proof SHA-256 to HCS and serving
-  bytes at `GET /api/proof/:batchId`) is the approved design but is still landing in thread 71's code.
-  Until it does, live payments are authorized by tier-1 keccak WOTS+ only, and the pool's `proofDigest` is
-  a data-availability commitment, not a leanVM proof ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)).
-  Settlement does not depend on the watcher in either case.
+- **leanVM aggregation of live payments: components landed, live wiring in progress.** The dual-
+  endorsement primitives are implemented and tested — the shared digest `e` (`EndorseLib.sol` /
+  `endorse.ts`, byte-identical, cross-language fixture), `DualSigner` (both leaf counters reserved before
+  either signature), the leanVM watcher's aggregate/verify round-trip with proof SHA-256 → HCS and proof
+  bytes at `GET /api/proof/:batchId`, and `AgentRegistry` (each agent's `wotsRoot`+`leanPk`). Not yet
+  wired: the demo runner dual-signing every payment and routing live batches through the watcher. So live
+  payments are currently authorized by the tier-1 keccak WOTS+ endorsement only, and the pool's
+  `proofDigest` is a data-availability commitment, not a leanVM proof
+  ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). Settlement does not depend on the watcher in either
+  case.
 - **Gas is measured on a local EVM**, not Hedera testnet, until the operator account is funded; treat it
   as EVM-indicative. This is footnoted in [BENCHMARKS.md](./BENCHMARKS.md).
 - **On-chain data availability is untested end-to-end** until a funded account confirms paid HCS over the
