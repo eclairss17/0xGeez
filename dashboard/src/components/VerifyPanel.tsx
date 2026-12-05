@@ -50,12 +50,20 @@ export default function VerifyPanel({
   }, [result]);
 
   const [proof, setProof] = useState<BatchProof | null>(null);
+  const [proofLoading, setProofLoading] = useState(false);
   useEffect(() => {
     let alive = true;
     if (selected?.batchId) {
-      void ds.getProof(selected.batchId).then((p) => alive && setProof(p));
+      setProof(null);
+      setProofLoading(true);
+      void ds.getProof(selected.batchId).then((p) => {
+        if (!alive) return;
+        setProof(p);
+        setProofLoading(false);
+      });
     } else {
       setProof(null);
+      setProofLoading(false);
     }
     return () => {
       alive = false;
@@ -154,14 +162,14 @@ export default function VerifyPanel({
             </div>
           </div>
 
-          <Tier2 proof={proof} pooled={Boolean(selected.batchId)} index={selected.verify.pool?.index} />
+          <Tier2 proof={proof} loading={proofLoading} pooled={Boolean(selected.batchId)} index={selected.verify.pool?.index} />
         </div>
       </div>
     </section>
   );
 }
 
-function Tier2({ proof, pooled, index }: { proof: BatchProof | null; pooled: boolean; index?: number }) {
+function Tier2({ proof, loading, pooled, index }: { proof: BatchProof | null; loading: boolean; pooled: boolean; index?: number }) {
   if (!pooled) {
     return (
       <div className="card p-4">
@@ -188,7 +196,9 @@ function Tier2({ proof, pooled, index }: { proof: BatchProof | null; pooled: boo
         {proof?.simulated && <Badge tone="sim">Simulated</Badge>}
       </div>
       {!proof ? (
-        <p className="text-[12px] text-ink-dim">Fetching batch proof…</p>
+        <p className="text-[12px] text-ink-dim">
+          {loading ? "Fetching batch proof…" : "Tier-2 aggregate not posted yet for this batch — the pool's bonded flow lands after the funded redeploy. Tier-1 above is live and verifiable now."}
+        </p>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-2">
