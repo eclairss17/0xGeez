@@ -38,6 +38,7 @@ async function main(): Promise<void> {
   const V = artifact("WotsVerifier");
   const P = artifact("AggregationPool");
   const E = artifact("Escrow");
+  const R = artifact("AgentRegistry");
 
   if (DRY) {
     const vTx = await new ContractFactory(V.abi, V.bytecode).getDeployTransaction(pub.seed, pub.root, pub.height);
@@ -45,6 +46,7 @@ async function main(): Promise<void> {
     console.log("[DRY] WotsVerifier deploy calldata bytes:", (vTx.data!.length - 2) / 2);
     console.log("[DRY] AggregationPool args: <verifier>,", minBond.toString(), window);
     console.log("[DRY] Escrow args: <verifier>, <pool>,", minBond.toString());
+    console.log("[DRY] AgentRegistry args: <none>");
     console.log("[DRY] ok — nothing sent. Fund OPERATOR_KEY and run without DRY to deploy.");
     return;
   }
@@ -61,6 +63,8 @@ async function main(): Promise<void> {
   await pool.waitForDeployment();
   const escrow = await new ContractFactory(E.abi, E.bytecode, wallet).deploy(await verifier.getAddress(), await pool.getAddress(), minBond);
   await escrow.waitForDeployment();
+  const registry = await new ContractFactory(R.abi, R.bytecode, wallet).deploy();
+  await registry.waitForDeployment();
 
   deployments.deployedAtIso = new Date().toISOString();
   deployments.deployer = wallet.address;
@@ -69,11 +73,13 @@ async function main(): Promise<void> {
   deployments.contracts.WotsVerifier = { address: await verifier.getAddress(), txHash: verifier.deploymentTransaction()?.hash ?? null };
   deployments.contracts.AggregationPool = { address: await pool.getAddress(), txHash: pool.deploymentTransaction()?.hash ?? null };
   deployments.contracts.Escrow = { address: await escrow.getAddress(), txHash: escrow.deploymentTransaction()?.hash ?? null };
+  deployments.contracts.AgentRegistry = { address: await registry.getAddress(), txHash: registry.deploymentTransaction()?.hash ?? null };
   writeFileSync(join(root, "deployments", "testnet.json"), JSON.stringify(deployments, null, 2) + "\n");
 
   console.log("WotsVerifier   ", deployments.contracts.WotsVerifier.address);
   console.log("AggregationPool", deployments.contracts.AggregationPool.address);
   console.log("Escrow         ", deployments.contracts.Escrow.address);
+  console.log("AgentRegistry  ", deployments.contracts.AgentRegistry.address);
   console.log("wrote deployments/testnet.json");
 }
 

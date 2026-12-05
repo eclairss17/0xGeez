@@ -9,9 +9,10 @@
   "contracts": {
     "WotsVerifier": { "address": null, "txHash": null },
     "AggregationPool": { "address": null, "txHash": null },
-    "Escrow": { "address": null, "txHash": null }
+    "Escrow": { "address": null, "txHash": null },
+    "AgentRegistry": { "address": null, "txHash": null }
   },
   "params": { "minBondWeibar": "1000000000000000000", "challengeWindowSec": 300 },
-  "agentKey": { "scheme": "wots-xmss-keccak", "height": 10, "seed": null, "root": null },
+  "agentKey": { "scheme": "wots-xmss-keccak", "height": 10, "seed": null, "root": null, "leanPk": null },
   "hcs": { "heartbeatTopicId": null, "auditTopicId": null, "daTopicId": null }
 }
