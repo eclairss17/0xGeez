@@ -23,7 +23,6 @@ interface StatusResponse {
   replay?: boolean;
   kvConfigured?: boolean;
 }
-
 interface DeploymentsFile {
   mirrorNode?: string;
   contracts?: Record<string, { address?: string | null }>;
@@ -82,7 +81,8 @@ export class MirrorDataSource implements DataSource {
     const hb = status?.runner?.lastHeartbeatMs ?? null;
     const serverNow = status?.serverTimeMs ?? Date.now();
     const fresh = typeof hb === "number" && serverNow - hb <= 15 * 60 * 1000;
-    const online = Boolean(status?.runner?.online) && fresh && status?.kvConfigured !== false;
+    const replayFlag = status?.replay === true || status?.mode === "replay";
+    const online = Boolean(status?.runner?.online) && fresh && status?.kvConfigured !== false && !replayFlag;
     this.online = online;
 
     const degradedReason = online
@@ -91,9 +91,11 @@ export class MirrorDataSource implements DataSource {
         ? "runner API unreachable"
         : status.kvConfigured === false
           ? "runner backend not configured"
-          : hb === null
-            ? "runner has not checked in yet"
-            : "runner heartbeat stale (>15 min)";
+          : replayFlag
+            ? "runner in replay mode"
+            : hb === null
+              ? "runner has not checked in yet"
+              : "runner heartbeat stale (>15 min)";
 
     return {
       ...base,
