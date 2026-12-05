@@ -1,37 +1,16 @@
-// Measured numbers, loaded at BUILD TIME from bench/results/*.json. A benchmark agent (thread 73)
-// writes those files; we read whatever is there and fall back to the committed baseline so the build
-// never breaks. Components import from here — numbers are never hardcoded in JSX.
+// Measured numbers, loaded at BUILD TIME from bench/results/*.json (written by the benchmark agent).
+// Components import from here — numbers are never hardcoded in JSX. Fallbacks match docs/BENCHMARKS.md
+// so the build never breaks if a file is missing.
 
-interface LeanRow {
-  n: number;
-  proof_bytes?: number;
-  proofBytes?: number;
-  agg_ms?: number;
-  aggMs?: number;
-  raw_sig_bytes?: number;
-  verify_ms?: number;
-}
-
-interface ResultFile {
-  machine?: { cpu?: string; cores?: number; ram_gb?: number };
-  runs?: LeanRow[];
-  // tolerant: a gas-matrix file may carry a verifier gas figure under various keys
-  verifier_gas_median?: number;
-  verifierGasMedian?: number;
-  gas?: { verifier_median?: number };
-}
-
-// Eager glob of every result JSON in bench/results. Resolved relative to this file at build time.
-const files = import.meta.glob<ResultFile>("../../../bench/results/*.json", {
+const files = import.meta.glob<Record<string, unknown>>("../../../bench/results/*.json", {
   eager: true,
   import: "default",
 });
 
-// Baseline fallback (always present, committed). Imported explicitly so it is guaranteed available.
-import baseline from "../../../bench/results/leanvm-baseline-2026-12-04.json";
-
-/** Verifier gas median fallback, kept here (not in a component) when no bench file reports it. */
-const VERIFIER_GAS_FALLBACK = 147_000;
+function byName(suffix: string): any {
+  const hit = Object.entries(files).find(([p]) => p.endsWith(`/${suffix}`));
+  return hit ? (hit[1] as any) : undefined;
+}
 
 export interface AggPoint {
   n: number;
@@ -43,80 +22,123 @@ export interface AggPoint {
 export interface BenchData {
   machineLabel: string;
   agg: AggPoint[];
-  verifierGasMedian: number;
+  verifierGasMedian: number; // on-chain verifyAndConsume, h=10
   breakEvenN: number;
+  aggThroughput: number; // peak leanVM sig/s
+  verifyMsLo: number;
+  verifyMsHi: number;
+  poolAuthGas64: number; // amortized authorize gas/sig at N=64
+  poolReduction64: number; // × vs direct at N=64
+  poolReductionMax: number; // × at the largest N
+  poolReductionMaxN: number;
   sources: string[];
 }
 
-function toKB(bytes?: number): number {
-  return bytes ? Math.round(bytes / 1024) : 0;
+const KB = (b?: number) => (b ? Math.round(b / 1024) : 0);
+const num = (v: unknown, d: number) => (typeof v === "number" && isFinite(v) ? v : d);
+
+function machineLabel(): string {
+  const w = byName("gas-wots.json") ?? byName("leanvm.json");
+  const m = w?.machine ?? {};
+  return m.cpu ? `${m.cpu} · ${m.cores ?? "?"} vCPU · ${m.ram_gb ?? "?"} GiB` : "AMD EPYC 7R13 · 8 vCPU · 15 GiB";
 }
 
-function pickRuns(f: ResultFile): LeanRow[] {
-  if (!Array.isArray(f.runs)) return [];
-  return f.runs.filter((r) => r && typeof r.n === "number" && (r.proof_bytes ?? r.proofBytes));
+function verifierGas(): number {
+  const g = byName("gas-wots.json");
+  const h10 = g?.runs?.find?.((r: any) => r.height === 10);
+  return num(h10?.verify_and_consume_gas?.median, 108_247);
 }
 
-function pickGas(f: ResultFile): number | null {
-  return f.verifier_gas_median ?? f.verifierGasMedian ?? f.gas?.verifier_median ?? null;
-}
-
-function buildBench(): BenchData {
-  const all = Object.entries(files) as [string, ResultFile][];
-  const sources: string[] = [];
-
-  // Prefer the richest aggregation series across all files; fall back to baseline.
-  let bestRuns: LeanRow[] = [];
-  let machine: ResultFile["machine"] = baseline.machine;
-  let verifierGas: number | null = null;
-
-  for (const [path, f] of all) {
-    const runs = pickRuns(f);
-    if (runs.length) {
-      sources.push(path.split("/").pop() ?? path);
-      if (runs.length > bestRuns.length) {
-        bestRuns = runs;
-        if (f.machine) machine = f.machine;
-      }
-    }
-    const g = pickGas(f);
-    if (g && verifierGas === null) verifierGas = g;
-  }
-
-  if (!bestRuns.length) bestRuns = pickRuns(baseline as ResultFile);
-
-  const agg: AggPoint[] = bestRuns
+function aggSeries(): AggPoint[] {
+  const lv = byName("leanvm.json");
+  const runs: any[] = Array.isArray(lv?.runs) ? lv.runs : [];
+  const pts = runs
+    .filter((r) => typeof r.n === "number" && r.proof_bytes)
     .map((r) => ({
       n: r.n,
-      proofKB: toKB(r.proof_bytes ?? r.proofBytes),
-      aggSec: Math.round(((r.agg_ms ?? r.aggMs ?? 0) / 1000) * 10) / 10,
-      rawKB: toKB(r.raw_sig_bytes),
+      proofKB: KB(r.proof_bytes),
+      rawKB: KB(r.raw_sig_bytes),
+      aggSec: Math.round((num(r.agg_ms?.median, 0) / 1000) * 100) / 100,
     }))
     .sort((a, b) => a.n - b.n);
+  if (pts.length) return pts;
+  // Fallback to the committed baseline shape.
+  const base = byName("leanvm-baseline-2026-12-04.json");
+  return (base?.runs ?? [])
+    .filter((r: any) => r.proof_bytes)
+    .map((r: any) => ({ n: r.n, proofKB: KB(r.proof_bytes), rawKB: KB(r.raw_sig_bytes), aggSec: Math.round((r.agg_ms / 1000) * 100) / 100 }))
+    .sort((a: AggPoint, b: AggPoint) => a.n - b.n);
+}
 
-  // Break-even: batch size where the aggregate proof equals the raw signatures it replaces.
-  // Interpolated from the per-signature raw size and the (flat) proof size, not the first sampled
-  // row that happens to cross — so it lands near the true crossover (~70) rather than a sample point.
-  const withRaw = bestRuns.filter((r) => (r.raw_sig_bytes ?? 0) > 0 && r.n > 0);
-  let breakEvenN = 70;
-  if (withRaw.length) {
-    const biggest = withRaw.reduce((a, b) => (b.n > a.n ? b : a));
-    const rawPerSigBytes = (biggest.raw_sig_bytes ?? 0) / biggest.n;
-    const proofBytesAvg =
-      bestRuns.reduce((s, r) => s + (r.proof_bytes ?? r.proofBytes ?? 0), 0) / bestRuns.length;
-    if (rawPerSigBytes > 0 && proofBytesAvg > 0) breakEvenN = Math.round(proofBytesAvg / rawPerSigBytes);
+function throughputAndLatency(): { tput: number; lo: number; hi: number } {
+  const lv = byName("leanvm.json");
+  const runs: any[] = Array.isArray(lv?.runs) ? lv.runs : [];
+  let tput = 0;
+  const mss: number[] = [];
+  for (const r of runs) {
+    tput = Math.max(tput, num(r.agg_sigs_per_s, 0));
+    const v = r.decode_verify_ms?.median;
+    if (typeof v === "number") mss.push(v);
   }
-
-  const m = machine ?? {};
-  const machineLabel = m.cpu ? `${m.cpu} · ${m.cores ?? "?"} cores · ${m.ram_gb ?? "?"} GB` : "dev machine";
-
   return {
-    machineLabel,
-    agg,
-    verifierGasMedian: verifierGas ?? VERIFIER_GAS_FALLBACK,
-    breakEvenN,
-    sources: sources.length ? [...new Set(sources)] : ["leanvm-baseline-2026-12-04.json"],
+    tput: tput || 195,
+    lo: mss.length ? Math.floor(Math.min(...mss)) : 16,
+    hi: mss.length ? Math.ceil(Math.max(...mss)) : 19,
   };
 }
 
-export const BENCH: BenchData = buildBench();
+function pooling(): { gas64: number; red64: number; redMax: number; redMaxN: number } {
+  const cc = byName("cost-curve.json");
+  const curve: any[] = Array.isArray(cc?.curve) ? cc.curve : [];
+  const at = (n: number) => curve.find((c) => c.N === n);
+  const c64 = at(64);
+  let redMax = 0;
+  let redMaxN = 0;
+  for (const c of curve) {
+    const r = num(c.authorize_reduction_x, 0);
+    if (r > redMax) {
+      redMax = r;
+      redMaxN = c.N;
+    }
+  }
+  return {
+    gas64: Math.round(num(c64?.authorize_pool_per_sig, 2719)),
+    red64: Math.round(num(c64?.authorize_reduction_x, 62)),
+    redMax: Math.round(redMax || 997),
+    redMaxN: redMaxN || 1024,
+  };
+}
+
+function breakEven(agg: AggPoint[]): number {
+  const withRaw = agg.filter((p) => p.rawKB > 0 && p.n > 0);
+  if (!withRaw.length) return 73;
+  const biggest = withRaw.reduce((a, b) => (b.n > a.n ? b : a));
+  const rawPerSigKB = biggest.rawKB / biggest.n;
+  const proofAvgKB = agg.reduce((s, p) => s + p.proofKB, 0) / agg.length;
+  return rawPerSigKB > 0 ? Math.round(proofAvgKB / rawPerSigKB) : 73;
+}
+
+function build(): BenchData {
+  const agg = aggSeries();
+  const { tput, lo, hi } = throughputAndLatency();
+  const pool = pooling();
+  const sources = Object.keys(files)
+    .map((p) => p.split("/").pop()!)
+    .filter((n) => ["gas-wots.json", "cost-curve.json", "leanvm.json"].includes(n));
+  return {
+    machineLabel: machineLabel(),
+    agg,
+    verifierGasMedian: verifierGas(),
+    breakEvenN: breakEven(agg),
+    aggThroughput: Math.round(tput),
+    verifyMsLo: lo,
+    verifyMsHi: hi,
+    poolAuthGas64: pool.gas64,
+    poolReduction64: pool.red64,
+    poolReductionMax: pool.redMax,
+    poolReductionMaxN: pool.redMaxN,
+    sources: sources.length ? sources : ["bench/results"],
+  };
+}
+
+export const BENCH: BenchData = build();
