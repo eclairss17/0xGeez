@@ -254,3 +254,28 @@ its sha256 goes to HCS, since HCS messages cap at 1024 B).
 
 Verify in the browser: `Buffer.from(proofBase64,'base64')`, check `sha256` matches, and (optionally)
 re-run `Aggregate.fromBytes` from `@kevaundray/lean-pq` against the batch's `(leanPk, e)` claims.
+
+## 11. `dashboard/data/snapshot.json` (roster view)
+
+The flat `events[]` in §4 drives a timeline; the dashboard's roster UI (agents→merchants, per-payment
+state, guardian state-machine + trace, evidence feed) reads a **roster snapshot** instead. The runner
+and `genReplay` write `dashboard/data/snapshot.json` matching the `Snapshot` type in
+`dashboard/src/lib/datasource/types.ts` **1:1** — the agent side owns producing it, so the roster and
+evidence are real, not derived.
+
+```jsonc
+{
+  "status": { "mode": "REPLAY", "online": false, "lastHeartbeatMs": null, "queueDepth": 0, "network": "testnet", "degradedReason": "runner offline — showing a recorded run" },
+  "agents": [{ "id": "agent-0", "label": "Agent 0", "scheme": "wots-xmss-keccak", "leavesUsed": 2, "leavesTotal": 64 }],
+  "merchants": [{ "id": "m-cheat", "label": "Cheating merchant", "honest": false, "bondTinybar": 10000000 }],
+  "payments": [{ "id": "0x…", "agentId": "agent-1", "merchantId": "m-honest", "amountTinybar": 100000, "state": "released", "route": "pool", "leaf": 1, "createdMs": 0, "batchId": "1", "verify": { "seed": "0x…", "root": "0x…", "message": "0x…", "leaf": 1, "sig": ["0x…"], "path": ["0x…"], "pool": { "claimsRoot": "0x…", "index": 0, "proof": ["0x…"] } } }],
+  "guardian": { "state": "MIGRATING", "scheme": "wots-xmss-keccak", "rollingGasPerSig": 450000, "pendingSigs": 20, "leavesUsed": 5, "leavesTotal": 64, "trace": [{ "id": "g3", "ts": 0, "from": "AGGREGATING", "to": "MIGRATING", "rule": "R2:migrate", "inputs": {}, "narration": "…", "simulated": true }] },
+  "evidence": [{ "id": "…", "source": "cirg", "provenance": "cirg", "scheme": "module-lattice", "direction": "lowers", "practical": false, "summary": "…", "simulated": false }],
+  "deployment": { "hcsTopicId": null, "contracts": { "Escrow": "0x…" }, "mirrorBase": "https://testnet.mirrornode.hedera.com" }
+}
+```
+
+`payments[].verify` bundles are real: the WOTS+ signature verifies with `xmss.verify`, and a pooled
+payment's `pool.proof` reconstructs `claimsRoot` by RFC 6962 folding of `claimLeaf(leaf, message, sigHash)`.
+The committed file is a **REPLAY** roster; the runner overwrites it with a LIVE one (status `online:true`)
+while it runs.
