@@ -48,6 +48,14 @@ The in-browser verify panel imports the real crypto verifier from `../agent/src/
 contract. Measured numbers (section 7) are imported at **build time** from `bench/results/*.json`
 (`src/lib/bench.ts`), with the committed baseline as fallback. Nothing numeric is hardcoded in JSX.
 
+The `mirror` adapter reads the roster from the runner's `data/snapshot.json` (1:1 with `Snapshot` in
+`src/lib/datasource/types.ts`): `agents`, `merchants`, `payments` (with `batchId` + a real `VerifyBundle`),
+`guardian.trace`, `evidence`, `deployment`. The committed `snapshot.json` is the REPLAY baseline, so the
+deployed link shows the full real roster and real contract addresses with no backend running. The build
+copies `data/*.json` and `deployments/testnet.json` into `dist/` (see `vite.config.ts`) so a static Vercel
+deploy serves them at `/data/*` and `/deployments/*`. Tier-2 proofs come from `GET /api/proof/:batchId`;
+until the pool's bonded flow is redeployed, the panel shows "not posted yet" and Tier-1 stays live.
+
 ## Deploy (Vercel)
 
 Project root = `dashboard/`. `vercel.json` pins `framework: vite`, `buildCommand: npm run build`,
