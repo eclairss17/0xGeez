@@ -163,3 +163,13 @@ if the runner is offline, so the link never exposes a key and never shows a brok
   soundness bits.
 - **Demo parameters are not production values.** Challenge windows, bond minimums and the leaf height
   (`h = 10`, ~1,024 one-time signatures per key epoch) are sized for a testnet demo.
+- **Guardian-driven treasury action is in progress.** Thread 71 is adding a Hedera testnet DeFi move
+  (SaucerSwap or Bonzo) as a guardian action. It must run under spending-limit guardrails and only
+  pre-approved targets, so a mis-graded signal cannot move funds beyond a capped amount; the action is
+  bounded exactly like the public-demo scenarios (fixed, capped, rate-limited). Until it lands the
+  guardian's outputs are routing, migration and rotation only.
+- **Live evidence watcher is in progress.** The grader and two-source bar are complete and tested; the
+  feed currently reads fixtures. A live watcher that polls real sources must treat fetched content as
+  untrusted data (provenance is assigned by the grader, not by the source's own claim), and the simulated
+  downgrade stays clearly labelled SIMULATED. This does not change the migration bar
+  ([DESIGN.md §8](./DESIGN.md#8-evidence-grading)).

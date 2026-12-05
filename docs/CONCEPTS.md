@@ -35,8 +35,9 @@ to do that it encodes them as a Reed–Solomon code with rate `rho = 2^-k`, a bl
 (larger `k`) spreads the data over a longer codeword, so each random query catches a cheating prover with
 higher probability — fewer queries are needed for the same soundness, which makes the proof smaller, at
 the cost of more prover work to build the longer codeword. 0xGeez pins `k = LOG_INV_RATE = 2`, i.e. rate
-`1/4`, a middle setting; the bindings accept `k` in 1–4. If thread 73 publishes the rate sweep, see
-[BENCHMARKS.md](./BENCHMARKS.md) for the measured size-vs-speed trade across `k`.
+`1/4`, a middle setting; the bindings accept `k` in 1–4. The measured sweep is in
+[BENCHMARKS.md §10](./BENCHMARKS.md): at N=256, rate 4 yields a ~44% smaller proof than rate 1 but proves
+~2.5× slower, while verification stays roughly flat — which is why rate 2 is the shipped balance point.
 
 *Say it in the pitch:* "Lower Reed–Solomon rate means fewer queries and smaller proofs but more prover
 work; we run rate 1/4 as the balance point."

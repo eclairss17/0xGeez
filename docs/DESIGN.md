@@ -202,8 +202,14 @@ and `NoThrash` (a migration only happens after the cooldown fully elapses — no
 **Deterministic transitions vs narration.** The transition function is a pure function of structured
 inputs. A language model is used only to *narrate* a decision for the dashboard; it never chooses the
 transition. This is the property that makes the demo defensible: asked "why did the agent do that?", the
-answer is the exact rule that fired and its inputs, not a model's prose. The `treasury` action type
-exists in `agent/src/guardian/types.ts` for a future DeFi move; the policy does not emit it yet.
+answer is the exact rule that fired and its inputs, not a model's prose.
+
+> **In progress — guardian-driven DeFi treasury action.** The `treasury` action type exists in
+> `agent/src/guardian/types.ts` (`deposit`/`withdraw`). The policy does not emit it yet; thread 71 is
+> adding a treasury move on a Hedera testnet DeFi protocol (SaucerSwap or Bonzo) so that when the guardian
+> migrates, or when escrowed funds sit idle, it executes an on-chain DeFi action under spending-limit
+> guardrails — making a DeFi decision part of the guardian's output, not only routing. This document will
+> move it from "in progress" to the rules table once the code lands.
 
 ---
 
@@ -236,6 +242,12 @@ the UI.
 hash-based alternative (`wots-xmss-keccak` ↔ `lean-sphincs`), never to a lattice scheme — the point of
 migrating away from a weakened assumption is not to adopt another instance of it.
 
+> **In progress — live evidence watcher.** The grader and bar above are complete and tested; the feed
+> currently reads fixtures (`agent/src/evidence/fixtures/`). Thread 71 is adding a watcher that polls the
+> real research sources into the same grading pipeline, so "the agent is reading the real repo right now"
+> is a true live statement. The simulated downgrade stays a clearly-labelled SIMULATED fixture whatever
+> the watcher reads.
+
 ---
 
 ## 9. Crash-safe keystore
@@ -258,8 +270,9 @@ flushes on either a fill threshold or a deadline (`policy.ts`: `pendingSigs >= m
 oldestPendingMs >= maxWaitMs`; `aggregator.ts::ready`).
 
 The break-even batch size, the compression curve, and the per-payment gas against batch size are measured
-in [BENCHMARKS.md](./BENCHMARKS.md) and are not restated here, because the bench layer may revise them as
-the sweep is extended. One consistency note for whoever runs the system: the policy default `minBatch`
-(15) is the queue-fill trigger and is **not** the economic break-even; the runner should set the batching
-threshold from the measured break-even reported by bench, which is larger. See the open items in the
-internal design notes.
+in [BENCHMARKS.md](./BENCHMARKS.md): the leanVM proof first beats the raw signatures it replaces at a
+batch of **≈73**, and pooling cuts per-signature authorization gas by up to **~997×** at large batches
+(**≈62×** at a batch of 64). These are not re-derived here so this document does not drift as the sweep is
+extended. One consistency note for whoever runs the system: the policy default `minBatch` (15) is the
+queue-fill trigger and is **not** the economic break-even (≈73); the runner should set the batching
+threshold from the bench-reported break-even. See the open items in the internal design notes.
