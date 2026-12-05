@@ -37,7 +37,27 @@ export interface Payment {
   createdMs: number;
   note?: string;
   hashscanUrl?: string;
+  /** Aggregation batch this payment's second endorsement was folded into (pooled payments only). */
+  batchId?: string;
   verify: VerifyBundle;
+}
+
+/**
+ * Tier-2 endorsement: the leanXMSS signatures of a whole batch aggregated by leanVM into one proof.
+ * Enforced off-chain by watchers (the proof is ~190 KB — too large for Hedera); its sha256 is anchored
+ * on HCS as data availability. Tier 1 (keccak WOTS+) is what the Hedera contract verifies.
+ */
+export interface BatchProof {
+  batchId: string;
+  scheme: "lean-xmss";
+  n: number;
+  proofBytes: number;
+  sha256: string;
+  hcsMessageSha256: string;
+  proveMs: number;
+  claimIndices?: number[];
+  hcsUrl?: string;
+  simulated?: boolean;
 }
 
 export interface Agent {
@@ -147,4 +167,6 @@ export interface DataSource {
   runScenario(name: ScenarioName, onStep: (run: ScenarioRun) => void): Promise<ScenarioRun>;
   /** Whether scenario buttons are enabled right now (false => disabled, REPLAY). */
   canRunScenarios(): boolean;
+  /** Tier-2 leanVM aggregate proof metadata for a batch (null if not available). */
+  getProof(batchId: string): Promise<BatchProof | null>;
 }
