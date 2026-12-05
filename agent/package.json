@@ -18,6 +18,7 @@
   "description": "",
   "dependencies": {
     "@hashgraph/sdk": "^2.81.0",
+    "@kevaundray/lean-pq": "^0.20.0",
     "ethers": "^6.17.0"
   },
   "devDependencies": {
