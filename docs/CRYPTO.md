@@ -267,6 +267,15 @@ proof, and `Aggregate::from_bytes` decodes *and* verifies it against the claims
   **2(1), 2025**, Construction 4; the bindings cite Theorem 2, under which the aggregate is as
   unforgeable as the underlying one-time signatures.
 
+**Dual endorsement (how leanVM covers live payments).** Under the approved design, each payment is signed
+over the *same* payment digest twice: once with keccak WOTS+ (tier 1, verified on Hedera) and once with
+leanXMSS (tier 2). A leanVM watcher aggregates the leanXMSS endorsements of a batch into one recursive
+STARK, posts the proof's SHA-256 to HCS, and serves the proof bytes at `GET /api/proof/:batchId`. Signing
+one digest with both schemes is what lets the leanVM aggregate be a validity statement over exactly the
+payments tier 1 settles. _Status: the dual-signing and proof-serving path is in progress in the agent and
+runner code (thread 71); until it lands, the live pool's `proofDigest` is a data-availability commitment,
+not a leanVM proof. See [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
+
 Measured proof sizes, aggregation time, decode-and-verify time, and the batch-size break-even point are
 in [BENCHMARKS.md](./BENCHMARKS.md). They are not restated here so that this document does not drift as
 the measurements are extended.
@@ -280,6 +289,7 @@ the measurements are extended.
   leanVM source at the pinned revision. Doing so (cloning leanVM at rev `2836865` and citing file paths)
   is listed as an open item in the internal design notes; until then these numbers are intentionally
   absent rather than guessed.
-- The pitch phrasing "ZK-aggregated" refers to the transparent recursive STARK aggregation above. If a
-  build ships without leanVM in the running system, the aggregation falls back to a plain keccak Merkle
+- The pitch phrasing "ZK-aggregated" refers to the transparent recursive STARK aggregation above, applied
+  to the leanXMSS half of each payment's dual endorsement. While that path is in progress (thread 71), or
+  in any build that ships without the leanVM watcher, aggregation falls back to a plain keccak Merkle
   batch (see [DESIGN.md](./DESIGN.md)); the "ZK" wording applies only to the leanVM path.

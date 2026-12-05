@@ -79,16 +79,18 @@ one-time-key statefulness safe on-chain with a leaf bitmap and a crash-safe keys
 
 ## Our construction (two-tier)
 
-0xGeez is two tiers. **Tier 1** is keccak WOTS+/XMSS endorsements enforced on Hedera — the escrow, the
-optimistic aggregation pool, and the fraud proofs that move money. **Tier 2** is leanXMSS signatures
-aggregated by leanVM (DKKW 2025, Construction 4) as the aggregation and migration layer. Tier 1 is what
-the EVM can verify cheaply today; tier 2 is where Ethereum is heading
-([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). Tier 2 covers *payments* only if agents dual-sign,
-which the owner is still deciding; until confirmed we describe tier 2 as the aggregation/migration layer
-and do not claim live payments are leanVM-aggregated.
+0xGeez uses **dual endorsement**: every payment is signed over the *same* payment digest twice — once
+with **keccak WOTS+/XMSS** (tier 1, verified on Hedera; carries the escrow, the optimistic pool, and the
+fraud proofs that move money) and once with **leanXMSS** (tier 2, aggregated by a leanVM watcher into one
+transparent recursive STARK, DKKW 2025 Construction 4). The watcher posts the proof's SHA-256 to HCS and
+serves the proof bytes at `GET /api/proof/:batchId`. So the two tiers cover the *same* payments: tier 1
+is what the EVM can verify cheaply today, and tier 2 aggregates those same endorsements and is the
+EIP-8288 migration path ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). _Status: dual endorsement is
+the approved design and is **in progress** in thread 71's code; until it lands, live batches are not yet
+leanVM-aggregated._
 
-*Say it in the pitch:* "Two tiers — keccak WOTS+ enforced on Hedera today, leanVM aggregation as the
-Ethereum migration path."
+*Say it in the pitch:* "Every payment is signed twice over one digest — keccak WOTS+ enforced on Hedera,
+leanXMSS aggregated by a leanVM watcher — same payments, two tiers."
 
 ## Why optimistic + HCS data availability
 

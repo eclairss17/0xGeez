@@ -73,20 +73,27 @@ tiers.
 
 **Tier 1 — on-chain enforcement (keccak WOTS+/XMSS).** Every payment is authorized by a keccak WOTS+
 endorsement the Hedera EVM verifies directly (`contracts/src/WotsVerifier.sol`). This tier carries the
-escrow, the optimistic pool, and all fraud proofs. It is what actually moves money on Hedera today.
+escrow, the optimistic pool, and all fraud proofs. It is what actually moves money on Hedera.
 
-**Tier 2 — off-chain aggregation and migration (leanXMSS + leanVM).** leanXMSS signatures are aggregated
-by leanVM into one transparent recursive STARK (DKKW 2025 Construction 4, [CRYPTO.md §9](./CRYPTO.md)).
-This tier is the **watcher-side validity check** — a watcher verifies one ~190 KB proof instead of N
-signatures to spot fraud fast — and the **EIP-8288 migration path**: because it is Ethereum's own
-scheme, the guardian can switch on-chain verification to it if and when a STARK verifier exists.
+**Tier 2 — aggregation of the same payments (leanXMSS + leanVM watcher).** Under **dual endorsement**,
+each payment is *also* signed over the same payment digest with **leanXMSS**. A leanVM watcher aggregates
+those leanXMSS endorsements into one transparent recursive STARK (DKKW 2025 Construction 4,
+[CRYPTO.md §9](./CRYPTO.md)), posts the proof's **SHA-256 to HCS**, and serves the proof bytes at
+`GET /api/proof/:batchId`. A watcher then verifies one ~190 KB proof instead of N signatures to confirm a
+whole batch, and because leanXMSS/leanVM is Ethereum's own scheme, this tier is the **EIP-8288 migration
+path**: the guardian can switch on-chain verification to it if and when a STARK verifier exists.
 
-> **Scope note.** In the current build, tier 2 is measured in `bench/` and is the aggregation/migration
-> layer; it does not yet aggregate live payments. Whether agents dual-sign (keccak WOTS+ for Hedera *and*
-> leanXMSS for leanVM aggregation) so that live payments are leanVM-aggregated is an owner decision not
-> yet confirmed. Until it is, this document does not claim that live payments are leanVM-aggregated. The
-> on-chain pool's `proofDigest` is a data-availability commitment over the committed signatures
-> (`agent/src/aggregator/aggregator.ts`), not a leanVM proof.
+**Why dual endorsement.** Signing the *same* digest with both schemes means tier 2 aggregates exactly the
+payments tier 1 enforces — not a separate set — so the aggregate is a true batch validity statement over
+live payments, while settlement still rests only on the cheap-to-verify keccak WOTS+ signature. The two
+signatures are bound to one digest, so they cannot disagree about what was authorized (the key-mismatch
+threat this introduces is handled in [SECURITY.md](./SECURITY.md)).
+
+> **Status.** Dual endorsement is the **approved design and is in progress** in the agent/contract code
+> (thread 71). Until it lands, live payments are authorized by the tier-1 keccak WOTS+ endorsement only,
+> and the on-chain pool's `proofDigest` is a data-availability commitment over the committed signatures
+> (`agent/src/aggregator/aggregator.ts`), not yet a leanVM proof. This document marks the leanVM-aggregated
+> live path as in progress rather than claiming it is already running.
 
 **Why two tiers rather than one.** Tier 1 is the only thing the EVM can enforce cheaply; tier 2 is where
 Ethereum is going. Separating them means the on-chain security does not wait on a STARK verifier, and the
