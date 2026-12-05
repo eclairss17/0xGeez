@@ -13,3 +13,4 @@ bench/leanagg/target/
 spec/tla2tools.jar
 spec/states/
 spec/*.toolbox/
+agent/data/proofs/
