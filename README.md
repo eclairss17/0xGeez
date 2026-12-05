@@ -1,15 +1,158 @@
 # 0xGeez
 
-**Gas-Efficient Endorsements for ZK-aggregated agents.** Quantum-safe payments for AI agents on Hedera.
+**Gas-Efficient Endorsements for ZK-aggregated agents — quantum-safe payments for AI agents on Hedera.**
 
-> Status: under active development. Everything on testnet. Simulated inputs are labeled as simulated.
+AI agents are starting to pay for things on their own. 0xGeez lets them do it with post-quantum,
+hash-based signatures, batches those signatures so on-chain verification does not become a gas cliff,
+binds every payment to the exact request it pays for (so a cheating merchant is refunded on-chain), and
+runs a deterministic guardian that decides when to batch, when to migrate signature schemes, and when to
+rotate keys — logging every decision to Hedera Consensus Service.
 
-## Layers
-1. `contracts/` - hash-based (WOTS+/XMSS) signature verifier, settlement + request-bound escrow, optimistic aggregation pool (Solidity, Foundry)
-2. `agent/` - signer, key-state manager, aggregator, guardian state machine, evidence feeds (TypeScript)
-3. `spec/` - TLA+ model of the guardian
-4. `dashboard/` - live view of agents, gas, and the decision trace
-5. `bench/` - gas and throughput measurements
+> **Status:** active development. Everything runs on Hedera **testnet**. Inputs that model an event
+> rather than observe one are labelled **SIMULATED**.
+
+- **Live demo:** _<live link — added at submission>_
+- **Benchmarks:** [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · **Concepts:** [docs/CONCEPTS.md](docs/CONCEPTS.md) · **Design:** [docs/DESIGN.md](docs/DESIGN.md)
+
+---
+
+## The 60-second version
+
+An agent locks HBAR into an **escrow** contract, bound to a request digest and the merchant's signed
+price. To release the payment, the agent signs the payment id with a **hash-based WOTS+/XMSS** one-time
+key that the Hedera EVM verifies directly — no lattice assumption, no trusted setup. When gas per
+signature rises, the guardian routes payments through an **optimistic aggregation pool**: the aggregator
+bonds and posts one 32-byte root for a whole batch, publishes the signatures to **HCS**, and anyone can
+slash a bad batch by submitting a single signature to the on-chain verifier. If a merchant serves the
+wrong thing or overcharges, its own signed commitment is the **fraud proof** that refunds the agent and
+slashes the merchant's bond.
+
+Over all of it sits a **deterministic guardian**: a four-state machine whose transitions are pure
+functions of graded evidence, model-checked in TLA+. When research lowers confidence in the current
+scheme — on CIRG- or Lean-grade, corroborated, *practical* evidence — it migrates to a hash-based
+alternative. The real Nov 30 2026 Module-LWE result is CIRG-grade but galactic, so a correct guardian
+reads it and does **not** migrate. A language model narrates each decision for the dashboard; it never
+chooses the move.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Agents["Agent layer (agent/, TypeScript)"]
+    S["Signer<br/>WOTS+/XMSS keccak"]
+    K["Crash-safe keystore<br/>WAL, reserve-then-sign"]
+    G["Guardian<br/>4-state, deterministic"]
+    E["Evidence feeds<br/>provenance-graded"]
+    A["Aggregator<br/>RFC 6962 claims tree"]
+  end
+  subgraph Chain["Hedera testnet (contracts/, Solidity)"]
+    V["WotsVerifier<br/>+ used-leaf bitmap"]
+    X["Escrow<br/>request-bound, fraud proofs"]
+    P["AggregationPool<br/>optimistic, bond + slash"]
+  end
+  subgraph DA["Data availability / audit"]
+    H["HCS topics<br/>(events fallback)"]
+  end
+  S --> X
+  K --> S
+  E --> G
+  G --> A
+  A --> P
+  A --> H
+  X --> V
+  P --> V
+  X -. HashScan .-> UI["Dashboard (dashboard/)"]
+  P -. mirror node .-> UI
+  H -. topic messages .-> UI
+```
+
+Two tiers: **tier 1** is keccak WOTS+/XMSS enforced on Hedera (above); **tier 2** is leanXMSS aggregated
+by leanVM as the aggregation/migration path, measured in `bench/`. See
+[docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design).
+
+---
+
+## Headline numbers
+
+All figures are measured on this project's hardware and reproduced by scripts under `bench/`. The current
+values, the machine, the sample sizes, and the MEASURED/CITED marking live in one place —
+**[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** — so they stay consistent as the sweeps are extended:
+
+- On-chain WOTS+/XMSS verification cost (keccak, incl. the leaf-bitmap write).
+- leanVM aggregate proof size and the batch-size break-even point.
+- Per-payment gas, direct vs pooled, against batch size.
+- Signature and key sizes (exact, in [docs/CRYPTO.md §7](docs/CRYPTO.md#7-sizes)).
+
+---
+
+## Quickstart
+
+Prerequisites: Node 20, Foundry (via Docker is fine), and — for the aggregation benchmark — a Rust
+toolchain. Everything targets Hedera **testnet** (chain 296, Hashio JSON-RPC).
+
+```sh
+# Contracts: build, test, fuzz, gas
+cd contracts && forge test -vvv
+
+# Agent: unit tests (signer, keystore, guardian, evidence, aggregator, scenarios)
+cd agent && npm ci && npm test
+
+# Guardian model check (Java 17; see spec/README.md to supply tla2tools.jar)
+cd spec && java -cp tla2tools.jar tlc2.TLC -config Guardian.cfg Guardian.tla
+
+# leanVM aggregation benchmark (pinned revisions; see bench/)
+cd bench/leanagg && cargo run --release
+
+# Dashboard (reads mirror node + data JSON; no secrets)
+cd dashboard && npm ci && npm run dev
+```
+
+Deploying to testnet and running the live demo runner are described in `docs/RUNNER.md` (added with the
+deploy step). The dashboard holds no key and falls back to a labelled **REPLAY** when the runner is
+offline.
+
+---
+
+## Repository map
+
+| Path | What it is |
+|---|---|
+| `contracts/` | Solidity (Foundry): `WotsVerifier`, `Escrow`, `AggregationPool`, tests + fuzz/invariant suites |
+| `agent/` | TypeScript: signer (`crypto/`), keystore, aggregator, guardian, evidence, Hedera adapter, swarm/runner |
+| `spec/` | TLA+ model of the guardian, checked by TLC |
+| `dashboard/` | React/Vite live view: gas, agent states, decision trace, in-browser verification |
+| `bench/` | Gas and leanVM aggregation measurements, environment capture, results |
+| `deployments/` | `testnet.json` — addresses, HCS topics, agent public key (null until deployed) |
+| `docs/` | The documentation index below |
+
+---
+
+## Documentation
+
+| Doc | Contents |
+|---|---|
+| [docs/CONCEPTS.md](docs/CONCEPTS.md) | The pitch vocabulary — one "why" per concept |
+| [docs/WHY.md](docs/WHY.md) | The problem, why now (Nov 30 context), what's new vs prior art, sources |
+| [docs/DESIGN.md](docs/DESIGN.md) | Four layers, two-tier model, pool, escrow, guardian, evidence |
+| [docs/CRYPTO.md](docs/CRYPTO.md) | WOTS+/XMSS parameters, tweaks, RFC 6962, key compaction, leanVM aggregation |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, out-of-scope, known limitations |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Measured numbers (maintained by the benchmarking layer) |
+| [docs/TESTING.md](docs/TESTING.md) | Test suites and how to reproduce them |
+| [docs/API.md](docs/API.md) | Dashboard ↔ backend data contract |
+| [docs/VIDEO.md](docs/VIDEO.md) | Demo video script |
+
+---
 
 ## How it's made
-Built with AI coding assistance (see this section in the final submission for details).
+
+0xGeez was built with AI coding agents working under the author's direction. The author set the
+architecture, the design decisions, and the priorities; the agents implemented the contracts, the signer
+and agent code, the benchmarks, the dashboard, and this documentation, committing in small steps. Every
+cryptographic parameter and security claim is grounded in the code or a cited source, and measured
+numbers are reproduced by the scripts in `bench/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
