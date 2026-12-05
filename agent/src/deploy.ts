@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { ContractFactory, JsonRpcProvider, Wallet, parseEther, type InterfaceAbi } from "ethers";
+import { ContractFactory, JsonRpcProvider, Wallet, type InterfaceAbi } from "ethers";
 import { loadOrCreateAgentKey } from "./agentKey.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -32,7 +32,7 @@ function readEnv(): Record<string, string> {
 async function main(): Promise<void> {
   const deployments = JSON.parse(readFileSync(join(root, "deployments", "testnet.json"), "utf8"));
   const { pub } = loadOrCreateAgentKey(join(root, "agent", ".keys"), deployments.agentKey.height);
-  const minBond = BigInt(deployments.params.minBondWeibar ?? parseEther("1"));
+  const minBond = BigInt(deployments.params.minBondTinybar ?? "10000000"); // Hedera msg.value is tinybar
   const window = Number(deployments.params.challengeWindowSec ?? 300);
 
   const V = artifact("WotsVerifier");

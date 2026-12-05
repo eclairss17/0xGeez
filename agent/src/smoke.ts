@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   const escrow = new Contract(d.contracts.Escrow.address, artifactAbi("Escrow"), wallet);
   const chainId = BigInt(d.chainId);
   const escrowAddr = d.contracts.Escrow.address as string;
-  const minBond = BigInt(d.params.minBondWeibar);
+  const minBond = BigInt(d.params.minBondTinybar ?? "10000000");
 
   const agent = loadOrCreateAgentKey(join(ROOT, "agent", ".keys"), d.agentKey.height);
   const store = LeafStore.open(join(ROOT, "agent", ".keys", "leaves"), { keyId: agent.file.keyId, height: d.agentKey.height, counters: ["wots", "lean"] });
