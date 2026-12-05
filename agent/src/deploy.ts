@@ -57,24 +57,55 @@ async function main(): Promise<void> {
   const wallet = new Wallet(env.OPERATOR_KEY.startsWith("0x") ? env.OPERATOR_KEY : `0x${env.OPERATOR_KEY}`, provider);
   console.log("deployer:", wallet.address);
 
-  const verifier = await new ContractFactory(V.abi, V.bytecode, wallet).deploy(pub.seed, pub.root, pub.height);
-  await verifier.waitForDeployment();
-  const pool = await new ContractFactory(P.abi, P.bytecode, wallet).deploy(await verifier.getAddress(), minBond, window);
-  await pool.waitForDeployment();
-  const escrow = await new ContractFactory(E.abi, E.bytecode, wallet).deploy(await verifier.getAddress(), await pool.getAddress(), minBond);
-  await escrow.waitForDeployment();
-  const registry = await new ContractFactory(R.abi, R.bytecode, wallet).deploy();
-  await registry.waitForDeployment();
+  const FLOOR = 3n * 10n ** 18n; // stop if balance would drop below 3 HBAR
+  const hbar = (w: bigint) => (Number(w) / 1e18).toFixed(4);
+  let prev = await provider.getBalance(wallet.address);
+  console.log(`[balance] start ${hbar(prev)} HBAR`);
+
+  const save = () => writeFileSync(join(root, "deployments", "testnet.json"), JSON.stringify(deployments, null, 2) + "\n");
+  const step = async (name: string, deployFn: () => Promise<{ address: string; txHash: string | null }>) => {
+    const bal = await provider.getBalance(wallet.address);
+    if (bal < FLOOR) throw new Error(`balance ${hbar(bal)} HBAR below 3 HBAR floor — stopping before ${name}`);
+    const { address, txHash } = await deployFn();
+    const now = await provider.getBalance(wallet.address);
+    console.log(`[balance] ${name} ${address} — spent ${hbar(prev - now)} HBAR, left ${hbar(now)} HBAR`);
+    prev = now;
+    return { address, txHash };
+  };
 
   deployments.deployedAtIso = new Date().toISOString();
   deployments.deployer = wallet.address;
   deployments.agentKey.seed = pub.seed;
   deployments.agentKey.root = pub.root;
-  deployments.contracts.WotsVerifier = { address: await verifier.getAddress(), txHash: verifier.deploymentTransaction()?.hash ?? null };
-  deployments.contracts.AggregationPool = { address: await pool.getAddress(), txHash: pool.deploymentTransaction()?.hash ?? null };
-  deployments.contracts.Escrow = { address: await escrow.getAddress(), txHash: escrow.deploymentTransaction()?.hash ?? null };
-  deployments.contracts.AgentRegistry = { address: await registry.getAddress(), txHash: registry.deploymentTransaction()?.hash ?? null };
-  writeFileSync(join(root, "deployments", "testnet.json"), JSON.stringify(deployments, null, 2) + "\n");
+
+  const verifier = await new ContractFactory(V.abi, V.bytecode, wallet).deploy(pub.seed, pub.root, pub.height);
+  await verifier.waitForDeployment();
+  deployments.contracts.WotsVerifier = await step("WotsVerifier", async () => ({ address: await verifier.getAddress(), txHash: verifier.deploymentTransaction()?.hash ?? null }));
+  save();
+
+  await step("AggregationPool", async () => {
+    const pool = await new ContractFactory(P.abi, P.bytecode, wallet).deploy(deployments.contracts.WotsVerifier.address, minBond, window);
+    await pool.waitForDeployment();
+    deployments.contracts.AggregationPool = { address: await pool.getAddress(), txHash: pool.deploymentTransaction()?.hash ?? null };
+    return deployments.contracts.AggregationPool;
+  });
+  save();
+
+  await step("Escrow", async () => {
+    const escrow = await new ContractFactory(E.abi, E.bytecode, wallet).deploy(deployments.contracts.WotsVerifier.address, deployments.contracts.AggregationPool.address, minBond);
+    await escrow.waitForDeployment();
+    deployments.contracts.Escrow = { address: await escrow.getAddress(), txHash: escrow.deploymentTransaction()?.hash ?? null };
+    return deployments.contracts.Escrow;
+  });
+  save();
+
+  await step("AgentRegistry", async () => {
+    const registry = await new ContractFactory(R.abi, R.bytecode, wallet).deploy();
+    await registry.waitForDeployment();
+    deployments.contracts.AgentRegistry = { address: await registry.getAddress(), txHash: registry.deploymentTransaction()?.hash ?? null };
+    return deployments.contracts.AgentRegistry;
+  });
+  save();
 
   console.log("WotsVerifier   ", deployments.contracts.WotsVerifier.address);
   console.log("AggregationPool", deployments.contracts.AggregationPool.address);
