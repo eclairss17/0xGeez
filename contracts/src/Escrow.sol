@@ -11,7 +11,8 @@ import {IWotsVerifier} from "./IWotsVerifier.sol";
 ///         either directly or carried in a finalized aggregation batch. A merchant that served the wrong
 ///         resource (I3) or charged above its commitment (I2) is refuted on-chain: the agent is refunded
 ///         and the merchant's bond is slashed to the agent.
-/// @dev    Claim encoding carried by the pool: leafHash = keccak256(0x00 || leaf(32) || id(32)) (RFC 6962).
+/// @dev    Canonical batch claim leaf (shared with AggregationPool + the TS aggregator):
+///         keccak256(0x00 || leaf(32) || id(32) || sigHash(32)) (RFC 6962 leaf prefix).
 contract Escrow is IEscrow {
     bytes32 private constant PRICE_TAG = keccak256("0xgeez/price/v1");
     bytes32 private constant SERVED_TAG = keccak256("0xgeez/served/v1");
