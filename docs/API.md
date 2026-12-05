@@ -218,3 +218,39 @@ HashScan links: `{explorer}/transaction/{txId}`, `{explorer}/contract/{address}`
 - **TESTNET** — always on.
 - **SIMULATED** — on any event with `simulated: true` (the `cirg_downgrade` input and any modelled gas number).
 - **REPLAY** — when `GET /api/status` reports `replay: true` or is unreachable.
+
+---
+
+## 9. Dual endorsement (DA record)
+
+Every payment is endorsed twice over one shared 32-byte digest `e`, so the leanVM proof covers the
+actual payments. `e = keccak256(abi.encode(ENDORSE_TAG, chainId, escrow, paymentId, requestDigest, amount, nonce))`
+with `ENDORSE_TAG = keccak256("0xgeez/endorse/v1")` — identical in `contracts/src/EndorseLib.sol` and
+`agent/src/crypto/endorse.ts`. Each agent registers its two keys in `AgentRegistry` (`wotsRoot`, `leanPk`).
+
+The DA endorsement record published per payment (HCS or the batch-file `claims[]`) carries both
+signatures:
+
+```jsonc
+{
+  "e": "0x...",                 // the endorsement digest
+  "agent": "0x...",             // agent EVM address
+  "wots": { "leaf": 1, "sig": ["0x...", /* 67 */], "path": ["0x..."] }, // keccak WOTS+, enforced on-chain
+  "lean": { "leaf": 1, "publicKey": "0x... (32B)", "sig": "0x... (2404B)" } // leanXMSS, folded by the watcher
+}
+```
+
+## 10. `GET /api/proof/:batchId`
+
+Returns the leanVM aggregate proof the watcher produced for a batch (stored in KV with a 7-day TTL; only
+its sha256 goes to HCS, since HCS messages cap at 1024 B).
+
+```jsonc
+// 200
+{ "batchId": "42", "proofBase64": "...", "proofSha256": "0x...", "n": 96, "proveMs": 180 }
+// 404 { "error": "not_found", "batchId": "42" }   — no proof yet (batch below break-even, or offline)
+// 503 { "error": "kv_unconfigured" }
+```
+
+Verify in the browser: `Buffer.from(proofBase64,'base64')`, check `sha256` matches, and (optionally)
+re-run `Aggregate.fromBytes` from `@kevaundray/lean-pq` against the batch's `(leanPk, e)` claims.
