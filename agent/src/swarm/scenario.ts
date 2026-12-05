@@ -2,13 +2,15 @@
 // aggregator against a ChainAdapter to run each demo scenario end to end, emitting the RunEvent trace the
 // dashboard renders (docs/API.md §4). Works identically on SimulatedChain (offline, for tests and
 // replay.json) and on the live ethers/HCS adapter the runner supplies.
-import { keccak256, toUtf8Bytes } from "ethers";
+import { keccak256, toUtf8Bytes, AbiCoder } from "ethers";
 import type { XmssKey } from "../crypto/xmss.js";
 import { signLeaf } from "../crypto/xmss.js";
 import { Aggregator } from "../aggregator/aggregator.js";
 import { step, DEFAULTS, type PolicyConfig } from "../guardian/policy.js";
 import { grade } from "../evidence/feed.js";
 import { migrationWarranted } from "../evidence/grade.js";
+import { decideTreasury } from "../defi/treasuryPolicy.js";
+import type { TreasuryAdapter } from "../defi/types.js";
 import type { GuardianState, Observation } from "../guardian/types.js";
 import type { ChainAdapter } from "./chain.js";
 import type { GasSummary, RunEvent, RunResult, Scenario } from "./events.js";
@@ -26,6 +28,7 @@ export interface ScenarioDeps {
   signPrice?: (requestDigest: string, maxPrice: bigint) => Promise<string>;
   signServed?: (id: string, servedDigest: string) => Promise<string>;
   signCharge?: (id: string, charged: bigint) => Promise<string>;
+  treasury?: TreasuryAdapter; // required for the treasury_rebalance scenario
 }
 
 class Trace {
@@ -102,7 +105,7 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     }
   } else if (name === "aggregator_fraud") {
     guardian({ ...baseObs(Date.now(), scheme), rollingGasPerSig: 450_000 }, "gas above threshold: route through the aggregation pool");
-    const agg = new Aggregator({ minBatch: 1, maxWaitMs: 0 });
+    const agg = new Aggregator({ minFlush: 1, maxWaitMs: 0 });
     const good = signLeaf(deps.key, deps.reserveLeaf(), keccak256(toUtf8Bytes("pay/good")));
     agg.add({ agent: deps.agentAddress, leaf: good.leaf, message: keccak256(toUtf8Bytes("pay/good")), sig: good.sig, path: good.path });
     const bad = signLeaf(deps.key, deps.reserveLeaf(), keccak256(toUtf8Bytes("pay/bad")));
@@ -116,6 +119,34 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     const ch = await deps.chain.challenge({ batchId: posted.batchId, claimIndex: fraud.index, claimBytes: fraud.claimBytes, inclusion: fraud.inclusion, signatureBytes: fraud.signatureBytes });
     tr.push({ kind: "challenge", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: ch.txId, hashscan: ch.hashscan, summary: `challenger revealed the invalid committed signature for claim ${fraud.index}` });
     tr.push({ kind: "slash", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: ch.txId, hashscan: ch.hashscan, summary: "aggregator bond slashed to the challenger" });
+  } else if (name === "treasury_rebalance") {
+    const treasury = deps.treasury;
+    if (!treasury) throw new Error("treasury adapter required for treasury_rebalance");
+
+    // NORMAL: supply the idle surplus above the floor to earn yield.
+    guardian({ ...baseObs(Date.now(), scheme), rollingGasPerSig: 100_000 }, "idle balance above floor — supply to Bonzo");
+    const idle = 300_000_000n; // 3 HBAR idle (SIMULATED balance)
+    const dep = decideTreasury("NORMAL", { idleTinybar: idle, suppliedTinybar: await treasury.supplied() });
+    if (dep?.op === "deposit") {
+      const r = await treasury.deposit(dep.amountTinybar);
+      tr.push({ kind: "treasury", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: `supplied ${dep.amountTinybar} tinybar to ${treasury.protocol}`, detail: { op: "deposit", amountTinybar: dep.amountTinybar.toString() } });
+    }
+
+    // MIGRATING: a SIMULATED downgrade unwinds the whole position.
+    const d = guardian({ ...baseObs(Date.now(), scheme), evidence: grade(deps.simulatedDowngrade as never) }, "SIMULATED downgrade — unwind treasury exposure");
+    if (d.to === "MIGRATING") {
+      const wd = decideTreasury("MIGRATING", { idleTinybar: 0n, suppliedTinybar: await treasury.supplied() });
+      if (wd?.op === "withdraw") {
+        if (wd.needsApproval) {
+          const leaf = deps.reserveLeaf();
+          const digest = keccak256(AbiCoder.defaultAbiCoder().encode(["string", "string", "uint256", "uint256"], ["0xgeez/treasury/v1", wd.op, wd.amountTinybar, leaf]));
+          signLeaf(deps.key, leaf, digest); // WOTS+ approval over the action, recorded on HCS by the runner
+          tr.push({ kind: "treasury", simulated: true, guardianState: state, rule: null, txId: null, hashscan: null, summary: `above-cap withdraw: PQ-endorsed (WOTS) approval recorded on HCS (leaf ${leaf})`, detail: { approvalLeaf: leaf, digest } });
+        }
+        const r = await treasury.withdraw(wd.amountTinybar);
+        tr.push({ kind: "treasury", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: `unwound ${wd.amountTinybar} tinybar from ${treasury.protocol}`, detail: { op: "withdraw", amountTinybar: wd.amountTinybar.toString() } });
+      }
+    }
   }
 
   return {
@@ -128,6 +159,6 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
 }
 
 export const DEMO_GAS: GasSummary = {
-  direct: { perPaymentGas: 147_000, samples: 1000 }, // measured median, WotsVerifier.verifyAndConsume
-  pool: { perPaymentGas: 2_300, batchSize: 64, samples: 0 }, // MODELLED until the gas matrix runs
+  direct: { perPaymentGas: 108_000, samples: 1000 }, // measured median, keccak WOTS+ verify (bench/results/gas-wots.json)
+  pool: { perPaymentGas: 2_742, batchSize: 64, samples: 1000 }, // measured amortized at N=64 (~62x, bench/results/cost-curve.json)
 };

@@ -31,7 +31,7 @@ export interface Batch {
 export class Aggregator {
   private pending: Endorsement[] = [];
 
-  constructor(private readonly cfg: { minBatch: number; maxWaitMs: number }) {}
+  constructor(private readonly cfg: { minFlush: number; maxWaitMs: number }) {}
 
   add(e: Endorsement): void {
     this.pending.push(e);
@@ -43,7 +43,7 @@ export class Aggregator {
 
   /** The aggregator flushes once the batch is full or the oldest endorsement has waited too long. */
   ready(oldestPendingMs: number): boolean {
-    return this.pending.length >= this.cfg.minBatch || oldestPendingMs >= this.cfg.maxWaitMs;
+    return this.pending.length >= this.cfg.minFlush || oldestPendingMs >= this.cfg.maxWaitMs;
   }
 
   /** Fold the pending endorsements into one batch and clear the queue. */

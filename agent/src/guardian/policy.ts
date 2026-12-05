@@ -1,8 +1,10 @@
 import type { Action, Decision, GuardianState, Observation, Scheme } from "./types.js";
 import { migrationWarranted } from "../evidence/grade.js";
 
-export interface PolicyConfig { gasThreshold: number; minBatch: number; maxWaitMs: number; leafMarginPct: number; cooldownMs: number; }
-export const DEFAULTS: PolicyConfig = { gasThreshold: 300_000, minBatch: 15, maxWaitMs: 30_000, leafMarginPct: 10, cooldownMs: 3_600_000 };
+// minFlush = queued endorsements that trigger a batch flush (queue fill), distinct from the leanVM
+// aggregation break-even (~73, see watcher.ts WATCHER_DEFAULTS and docs/BENCHMARKS.md).
+export interface PolicyConfig { gasThreshold: number; minFlush: number; maxWaitMs: number; leafMarginPct: number; cooldownMs: number; }
+export const DEFAULTS: PolicyConfig = { gasThreshold: 300_000, minFlush: 15, maxWaitMs: 30_000, leafMarginPct: 10, cooldownMs: 3_600_000 };
 
 /** Conservative fallback when a migration is warranted: always to a hash-based alternative, never to a lattice scheme. */
 export const ALT: Record<Scheme, Scheme> = {
@@ -54,7 +56,7 @@ export function step(state: GuardianState, obs: Observation, lastMigrationMs: nu
   if (rotationDue(obs, cfg)) actions.push({ kind: "rotate-keys", reason: "leaf margin reached" });
 
   const gasHigh = obs.rollingGasPerSig > cfg.gasThreshold;
-  const batchReady = obs.pendingSigs >= cfg.minBatch || obs.oldestPendingMs >= cfg.maxWaitMs;
+  const batchReady = obs.pendingSigs >= cfg.minFlush || obs.oldestPendingMs >= cfg.maxWaitMs;
   if (gasHigh) {
     actions.push({ kind: "route", via: "pool" });
     return decision(state, "AGGREGATING", batchReady ? "R1:aggregate-flush" : "R1:aggregate-fill", actions);

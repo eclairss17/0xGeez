@@ -25,7 +25,7 @@ function rootFromProof(leafHash: string, index: number, proof: string[]): string
 
 describe("Aggregator", () => {
   it("builds a batch whose inclusion proofs all reconstruct the claims root", () => {
-    const agg = new Aggregator({ minBatch: 5, maxWaitMs: 30_000 });
+    const agg = new Aggregator({ minFlush: 5, maxWaitMs: 30_000 });
     for (let i = 0; i < 5; i++) agg.add(endorsement(i));
     const batch = agg.build();
 
@@ -40,7 +40,7 @@ describe("Aggregator", () => {
 
   it("is deterministic: the same endorsements give the same root and proof digest", () => {
     const build = () => {
-      const a = new Aggregator({ minBatch: 1, maxWaitMs: 0 });
+      const a = new Aggregator({ minFlush: 1, maxWaitMs: 0 });
       const s = signLeaf(key, 3, keccak256(toUtf8Bytes("fixed")));
       a.add({ agent: "a", leaf: 3, message: keccak256(toUtf8Bytes("fixed")), sig: s.sig, path: s.path });
       return a.build();
@@ -52,7 +52,7 @@ describe("Aggregator", () => {
   });
 
   it("clears the queue after build and rejects an empty build", () => {
-    const agg = new Aggregator({ minBatch: 1, maxWaitMs: 0 });
+    const agg = new Aggregator({ minFlush: 1, maxWaitMs: 0 });
     agg.add(endorsement(1));
     agg.build();
     expect(agg.size()).toBe(0);
@@ -60,7 +60,7 @@ describe("Aggregator", () => {
   });
 
   it("flushes when full or stale", () => {
-    const agg = new Aggregator({ minBatch: 3, maxWaitMs: 10_000 });
+    const agg = new Aggregator({ minFlush: 3, maxWaitMs: 10_000 });
     expect(agg.ready(0)).toBe(false);
     agg.add(endorsement(1));
     expect(agg.ready(10_001)).toBe(true); // stale

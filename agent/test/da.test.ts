@@ -10,7 +10,7 @@ import { LocalFileDataAvailability, withFallback, type DataAvailability } from "
 const key = keygen(keccak256(toUtf8Bytes("da/seed")), keccak256(toUtf8Bytes("da/master")), 6);
 
 function batch() {
-  const agg = new Aggregator({ minBatch: 1, maxWaitMs: 0 });
+  const agg = new Aggregator({ minFlush: 1, maxWaitMs: 0 });
   const s = signLeaf(key, 2, keccak256(toUtf8Bytes("da/msg")));
   agg.add({ agent: "a", leaf: 2, message: keccak256(toUtf8Bytes("da/msg")), sig: s.sig, path: s.path });
   return agg.build();
