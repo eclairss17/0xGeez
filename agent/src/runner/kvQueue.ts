@@ -10,9 +10,13 @@ export interface KvQueue {
   pop(): Promise<QueueJob | null>;
   depth(): Promise<number>;
   setHeartbeat(hb: Heartbeat): Promise<void>;
+  setProof(batchId: number, payload: ProofPayload): Promise<void>;
 }
 
-const KEYS = { queue: "0xgeez:queue", heartbeat: "0xgeez:heartbeat" };
+export interface ProofPayload { proofBase64: string; proofSha256: string; n: number; proveMs: number }
+
+const KEYS = { queue: "0xgeez:queue", heartbeat: "0xgeez:heartbeat", proof: "0xgeez:proof:" };
+const PROOF_TTL_SEC = 7 * 24 * 60 * 60;
 
 export class HttpKvQueue implements KvQueue {
   constructor(private readonly url: string, private readonly token: string) {}
@@ -39,14 +43,20 @@ export class HttpKvQueue implements KvQueue {
   async setHeartbeat(hb: Heartbeat): Promise<void> {
     await this.cmd(["SET", KEYS.heartbeat, JSON.stringify(hb), "EX", 1800]);
   }
+
+  async setProof(batchId: number, payload: ProofPayload): Promise<void> {
+    await this.cmd(["SET", `${KEYS.proof}${batchId}`, JSON.stringify(payload), "EX", PROOF_TTL_SEC]);
+  }
 }
 
 export class InMemoryKvQueue implements KvQueue {
   private jobs: QueueJob[] = [];
   last: Heartbeat | null = null;
+  proofs = new Map<number, ProofPayload>();
 
   push(job: QueueJob): void { this.jobs.push(job); }
   async pop(): Promise<QueueJob | null> { return this.jobs.shift() ?? null; }
   async depth(): Promise<number> { return this.jobs.length; }
   async setHeartbeat(hb: Heartbeat): Promise<void> { this.last = hb; }
+  async setProof(batchId: number, payload: ProofPayload): Promise<void> { this.proofs.set(batchId, payload); }
 }
