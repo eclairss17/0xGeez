@@ -87,6 +87,19 @@ export interface GuardianTraceEntry {
   simulated?: boolean;
 }
 
+export interface TreasuryPosition {
+  venue: string; // e.g. "SaucerSwap", "Bonzo"
+  asset: string; // e.g. "HBAR", "USDC"
+  amountTinybar: number;
+}
+
+export interface TreasuryAction {
+  summary: string;
+  venue: string;
+  ts: number;
+  hashscanUrl?: string;
+}
+
 export interface GuardianSnapshot {
   state: GuardianState;
   scheme: Scheme;
@@ -95,6 +108,11 @@ export interface GuardianSnapshot {
   leavesUsed: number;
   leavesTotal: number;
   trace: GuardianTraceEntry[];
+  /** Present once the runner manages treasury on SaucerSwap/Bonzo (docs/API.md). */
+  treasury?: {
+    positions: TreasuryPosition[];
+    lastAction?: TreasuryAction;
+  };
 }
 
 export interface EvidenceItem {
@@ -107,6 +125,9 @@ export interface EvidenceItem {
   summary: string;
   simulated: boolean;
   hcsUrl?: string;
+  /** Live watcher fields: canonical source link and when it was fetched. */
+  url?: string;
+  fetchedAtMs?: number;
 }
 
 export type ScenarioName =
@@ -114,7 +135,8 @@ export type ScenarioName =
   | "substitute"
   | "overcharge"
   | "cirg_downgrade"
-  | "aggregator_fraud";
+  | "aggregator_fraud"
+  | "treasury_rebalance";
 
 export interface ScenarioStep {
   label: string;

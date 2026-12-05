@@ -16,6 +16,7 @@ const SCENARIOS: ScenarioMeta[] = [
   { name: "overcharge", title: "Overcharge attack", blurb: "Merchant bills above its signed price. Fraud proof I2 refunds.", tone: "danger" },
   { name: "cirg_downgrade", title: "Crypto downgrade", blurb: "Inject a CIRG-grade practical downgrade; the guardian migrates schemes.", simulated: true, tone: "sim" },
   { name: "aggregator_fraud", title: "Aggregator fraud", blurb: "Aggregator posts a bad batch claim; a challenge slashes its bond on-chain.", tone: "danger" },
+  { name: "treasury_rebalance", title: "Treasury rebalance", blurb: "Guardian moves idle funds into yield on SaucerSwap/Bonzo — a real DeFi action.", tone: "ok" },
 ];
 
 function StepIcon({ status }: { status: ScenarioStep["status"] }) {

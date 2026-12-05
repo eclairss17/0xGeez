@@ -169,16 +169,17 @@ export class MockDataSource implements DataSource {
   }
 
   private seedEvidence(): EvidenceItem[] {
+    const t = now();
     return [
-      { id: "cirg-statement-1-2026-11-30", source: "cirg", provenance: "cirg", scheme: "module-lattice", direction: "lowers", practical: false, simulated: false, hcsUrl: hashscanTopic("0.0.4590211"),
+      { id: "cirg-statement-1-2026-11-30", source: "cirg.org", provenance: "cirg", scheme: "module-lattice", direction: "lowers", practical: false, simulated: false, hcsUrl: hashscanTopic("0.0.4590211"), url: "https://cirg.org/statements/1", fetchedAtMs: t - 2 * 3600_000,
         summary: "CIRG Statement 1 (2026-11-30): Anthropic's galactic quasi-polynomial quantum algorithm against Module-LWE has astronomical constants and does not threaten ML-KEM or ML-DSA at current parameters. Long-term confidence slightly reduced; no practical break." },
-      { id: "anthropic-lattice-monograph", source: "anthropic/formal-math", provenance: "lean-checked", scheme: "module-lattice", direction: "lowers", practical: false, simulated: false,
-        summary: "Anthropic lattice monograph (Nov 30), Lean 4 proofs in anthropic/formal-math. Quasi-polynomial algorithm for module lattices with galactic constants. Lean-checked, not a practical break." },
-      { id: "ethresearch-pq-aggregation", source: "ethresear.ch", provenance: "peer-reviewed", scheme: "lean-xmss", direction: "raises", practical: false, simulated: false,
+      { id: "anthropic-lattice-monograph", source: "anthropics/formal-math", provenance: "lean-checked", scheme: "module-lattice", direction: "lowers", practical: false, simulated: false, url: "https://github.com/anthropics/formal-math", fetchedAtMs: t - 3 * 3600_000,
+        summary: "Anthropic lattice monograph (Nov 30), Lean 4 proofs in anthropics/formal-math. Quasi-polynomial algorithm for module lattices with galactic constants. Lean-checked, not a practical break." },
+      { id: "ethresearch-pq-aggregation", source: "ethresear.ch", provenance: "peer-reviewed", scheme: "lean-xmss", direction: "raises", practical: false, simulated: false, url: "https://ethresear.ch/t/leanvm-xmss-aggregation", fetchedAtMs: t - 5 * 3600_000,
         summary: "ethresear.ch measurements corroborate leanVM XMSS aggregation sizes and strengthen the case for hash-based signatures as the conservative PQ fallback." },
-      { id: "preprint-wots-multitarget", source: "eprint.iacr.org", provenance: "preprint", scheme: "wots-xmss-keccak", direction: "neutral", practical: false, simulated: false,
+      { id: "preprint-wots-multitarget", source: "eprint.iacr.org", provenance: "preprint", scheme: "wots-xmss-keccak", direction: "neutral", practical: false, simulated: false, url: "https://eprint.iacr.org/2026/1337", fetchedAtMs: t - 26 * 3600_000,
         summary: "Preprint revisiting multi-target attacks on WOTS+. Addressed by per-position tweakable hashing; informational only, cannot trigger a migration on its own." },
-      { id: "social-panic-thread", source: "x.com", provenance: "social", scheme: "module-lattice", direction: "lowers", practical: true, simulated: false,
+      { id: "social-panic-thread", source: "x.com", provenance: "social", scheme: "module-lattice", direction: "lowers", practical: true, simulated: false, url: "https://x.com/search?q=lattice%20broken", fetchedAtMs: t - 30 * 60_000,
         summary: "Viral thread claiming 'lattice crypto is broken'. Social-tier provenance: logged for awareness, deliberately ignored by the migration rule." },
     ];
   }
@@ -192,6 +193,13 @@ export class MockDataSource implements DataSource {
       pendingSigs: 16,
       leavesUsed: 207,
       leavesTotal: 5120,
+      treasury: {
+        positions: [
+          { venue: "Bonzo", asset: "USDC", amountTinybar: 120_000_000_000 },
+          { venue: "wallet", asset: "HBAR", amountTinybar: 45_000_000_000 },
+        ],
+        lastAction: { summary: "parked idle USDC into Bonzo for yield", venue: "Bonzo", ts: t - 180_000, hashscanUrl: hashscanTx(fakeTxId("treasury-seed")) },
+      },
       trace: [
         { id: "tr-4", ts: t - 30_000, from: "AGGREGATING", to: "AGGREGATING", rule: "R1:aggregate-flush", inputs: { rollingGasPerSig: 318_000, gasThreshold: 300_000, pendingSigs: 16, minBatch: 15 }, hcsUrl: hashscanTopic("0.0.4590211"),
           narration: "Direct payments cost 318k gas each, over the 300k threshold, and 16 endorsements are queued. I flushed a batch through the aggregation pool." },
@@ -255,6 +263,22 @@ export class MockDataSource implements DataSource {
       this.pushTrace({ from: "AGGREGATING", to: "AGGREGATING", rule: "R3-watch: claim challenged", inputs: { challengedClaim: true, verifierGas: 147_000, slashed: true },
         narration: "A watcher caught a batch claim that no valid signature backs. The challenge verified on-chain and the aggregator's bond was slashed. Honest payments are unaffected." });
     }
+    if (name === "treasury_rebalance") {
+      const moved = 30_000_000_000;
+      this.guardian = {
+        ...this.guardian,
+        treasury: {
+          positions: [
+            { venue: "Bonzo", asset: "USDC", amountTinybar: 120_000_000_000 + moved },
+            { venue: "wallet", asset: "HBAR", amountTinybar: 45_000_000_000 - moved },
+          ],
+          lastAction: { summary: "rebalanced idle HBAR → USDC on SaucerSwap, deposited to Bonzo", venue: "SaucerSwap+Bonzo", ts: t, hashscanUrl: hashscanTx(fakeTxId(`${name}/${this.seq}`)) },
+        },
+      };
+      this.pushTrace({ from: this.guardian.state, to: this.guardian.state, rule: "R5:treasury",
+        inputs: { idleHbar: true, venue: "SaucerSwap+Bonzo", action: "swap+deposit", slippageBps: 30 },
+        narration: "Idle HBAR was earning nothing and gas was calm, so I swapped a slice to USDC on SaucerSwap and deposited it to Bonzo for yield. The move was PQ-endorsed and logged to HCS." });
+    }
     if (name === "cirg_downgrade") {
       this.evidence = [
         { id: "sim-wots-practical-weakness", source: "cirg", provenance: "cirg", scheme: "wots-xmss-keccak", direction: "lowers", practical: true, simulated: true,
@@ -281,4 +305,5 @@ const SCENARIOS: Record<ScenarioName, { steps: string[]; failAt?: number }> = {
   overcharge: { steps: ["Merchant signs a price commitment", "Escrow locks at the committed price", "Merchant charges above the commitment", "proveOvercharge (I2) submitted on-chain", "Payment refunded to the agent"], failAt: 2 },
   cirg_downgrade: { steps: ["Inject a SIMULATED CIRG-grade downgrade", "Grade evidence: 2 independent top-tier, practical", "Guardian rule R2 fires → MIGRATING", "Rotate signing keys to lean-sphincs", "Log decision to HCS"] },
   aggregator_fraud: { steps: ["Aggregator posts a batch claims root", "Watcher recomputes leanVM proof → mismatch", "Challenge: signature + inclusion proof on-chain", "Verifier rejects the claim (≈147k gas)", "Aggregator bond slashed"], failAt: 1 },
+  treasury_rebalance: { steps: ["Guardian reads gas, balance and idle-funds signals", "Decide: move idle HBAR into yield", "Swap a slice HBAR→USDC on SaucerSwap", "Deposit USDC to Bonzo; PQ-endorse the tx", "Position updated; logged to HCS"] },
 };

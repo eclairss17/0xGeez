@@ -116,6 +116,33 @@ export default function GuardianPanel({ guardian }: { guardian: GuardianSnapshot
               </div>
             </div>
           </div>
+          {guardian.treasury && (
+            <div className="mt-3 rounded-lg border border-line bg-bg-raised p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase tracking-wider text-ink-faint">Treasury</span>
+                <span className="chip !text-[10px]">DeFi action</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {guardian.treasury.positions.map((p, i) => (
+                  <span key={i} className="mono rounded-md border border-line bg-bg px-2 py-1 text-[11px] text-ink">
+                    {(p.amountTinybar / 100_000_000).toLocaleString(undefined, { maximumFractionDigits: 0 })} {p.asset}
+                    <span className="text-ink-faint"> @ {p.venue}</span>
+                  </span>
+                ))}
+              </div>
+              {guardian.treasury.lastAction && (
+                <div className="mt-2 text-[12px] text-ink-dim">
+                  Last: {guardian.treasury.lastAction.summary}
+                  {guardian.treasury.lastAction.hashscanUrl && (
+                    <>
+                      {" "}
+                      <a href={guardian.treasury.lastAction.hashscanUrl} target="_blank" rel="noreferrer" className="text-brand-soft hover:underline">HashScan ↗</a>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* trace */}
