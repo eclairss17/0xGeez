@@ -1,6 +1,7 @@
 node_modules/
 .env
 *.key
+agent/.keys/
 contracts/out/
 contracts/cache/
 agent/dist/
