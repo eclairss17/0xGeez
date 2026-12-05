@@ -7,13 +7,13 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { ContractFactory, JsonRpcProvider, Wallet, parseEther } from "ethers";
+import { ContractFactory, JsonRpcProvider, Wallet, parseEther, type InterfaceAbi } from "ethers";
 import { loadOrCreateAgentKey } from "./agentKey.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DRY = process.env.DRY === "1";
 
-function artifact(name: string): { abi: unknown[]; bytecode: string } {
+function artifact(name: string): { abi: InterfaceAbi; bytecode: string } {
   const j = JSON.parse(readFileSync(join(root, "contracts", "out", `${name}.sol`, `${name}.json`), "utf8"));
   return { abi: j.abi, bytecode: j.bytecode.object };
 }
