@@ -40,3 +40,27 @@ P0 = required for round 1.
 - Commit small and often locally. Never push; the owner pushes.
 - No secrets in git. .env is gitignored (testnet-only key).
 - Testnet only. Label simulated data.
+
+## Progress (2026-12-04, agent gpu-coder)
+
+All P0 complete, local-only commits (never pushed). Account still unfunded, so everything is built/tested
+locally and the deploy + runner scripts run unchanged once funded.
+
+- P0.1 Escrow.sol: lock / releaseDirect (WOTS over the endorsement) / releaseViaBatch / proveSubstitution (I3) / proveOvercharge (I2) / refundExpired + merchant bond & slash. 11 unit + solvency invariant (1000 runs, 500k calls). Real cross-language WOTS release.
+- P0.2 AggregationPool.sol: bond / postBatch / challenge (slashes on an invalid committed sig) / finalize / isClaimFinal. Claim leaf binds the signature so an honest aggregator can't be framed. 9 unit + solvency invariant. Shared RFC 6962 claim/Merkle module (agent/src/crypto/merkle.ts), byte-identical, fixture-checked.
+- P0.3 keystore: crash-safe leaf reservation (WAL + fsync), rotation at the margin; later generalized to two counters (wots, lean). SIGKILL crash-injection tests for both.
+- P0.4 guardian: deterministic 4-state policy + evidence grading; spec/Guardian.tla checked by TLC (no deadlock, no thrash, ALERT always escapable). 12 unit tests.
+- P0.5 evidence: provenance-graded feed; real Nov 30 CIRG statement => no migration, SIMULATED corroborated downgrade => migration.
+- P0.6 aggregator + data-availability sink (HCS -> events fallback; local writer).
+- P0.7 swarm scenarios (honest / substitute / overcharge / cirg_downgrade / aggregator_fraud) over a SimulatedChain + a live ethers/HCS adapter.
+- P0.8 deploy.ts (DRY-validated) + deployments/testnet.json (now includes AgentRegistry).
+- P0.9 (ownership split): frontend owns dashboard/ UI; this agent owns dashboard/api/ (status, scenario, proof — no Hedera key), agent/src/runner.ts (outbound-only, spend cap, heartbeat, ambient), and dashboard/data/replay.json (SIMULATED fallback). docs/API.md is the contract.
+- P0.10 README, docs/VIDEO.md (3:30), docs/RUNNER.md.
+- DUAL endorsement: shared digest e (EndorseLib.sol + endorse.ts, cross-lang fixture); leanXMSS wrapper over @kevaundray/lean-pq (verified aggregate/verify works, ~167 KB proof); dual signer + dual-counter keystore; AgentRegistry (wotsRoot + leanPk); watcher (leanVM aggregate/verify, proof sha256 to HCS, guardian ALERT on failure); GET /api/proof/:batchId.
+
+Green: 36 Foundry tests, 49 TypeScript tests, TLC model check, tsc clean.
+
+Known deviations / follow-ups (see completion summary): leanPk lives in AgentRegistry + the DA record
+rather than folded into the on-chain claims-root leaf (kept the audited pool/escrow stable); the watcher
+is a tested module not yet wired into the runner's per-batch loop; the swarm's aggregator_fraud path
+signs demo messages, not e, end-to-end. P1 gas matrix deferred (cut-first).
