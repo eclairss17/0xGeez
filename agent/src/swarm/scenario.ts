@@ -22,6 +22,10 @@ export interface ScenarioDeps {
   gas: GasSummary;
   simulatedDowngrade: unknown[]; // raw evidence feed items (SIMULATED fixture) for cirg_downgrade
   guardianCfg?: PolicyConfig;
+  // Live path only: produce the merchant's ECDSA signatures. Omitted on SimulatedChain (sent as "0x").
+  signPrice?: (requestDigest: string, maxPrice: bigint) => Promise<string>;
+  signServed?: (id: string, servedDigest: string) => Promise<string>;
+  signCharge?: (id: string, charged: bigint) => Promise<string>;
 }
 
 class Trace {
@@ -58,9 +62,10 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
   if (name === "honest" || name === "substitute" || name === "overcharge") {
     guardian(baseObs(Date.now(), scheme), "gas below threshold: route payments directly");
     const requestDigest = keccak256(toUtf8Bytes(`req/${name}`));
+    const priceSig = deps.signPrice ? await deps.signPrice(requestDigest, 1000n) : "0x";
     const locked = await deps.chain.lock({
       merchant: deps.merchant, requestDigest, maxPrice: 1000n, deadline: Math.floor(Date.now() / 1000) + 86400,
-      priceSig: "0x", amountTinybar: 100_000_000n,
+      priceSig, amountTinybar: 100_000_000n,
     });
     tr.push({ kind: "lock", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: locked.txId, hashscan: locked.hashscan, summary: `agent escrowed payment, bound to request ${requestDigest.slice(0, 10)}` });
 
@@ -72,11 +77,13 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
       tr.push({ kind: "release-direct", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "endorsement verified on-chain; payment released to merchant" });
     } else if (name === "substitute") {
       const servedDigest = keccak256(toUtf8Bytes("req/other-resource"));
-      const r = await deps.chain.proveSubstitution({ id: locked.id, servedDigest, merchantSig: "0x" });
+      const merchantSig = deps.signServed ? await deps.signServed(locked.id, servedDigest) : "0x";
+      const r = await deps.chain.proveSubstitution({ id: locked.id, servedDigest, merchantSig });
       tr.push({ kind: "refund", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant served the wrong resource (I3): agent refunded, merchant bond slashed" });
       tr.push({ kind: "slash", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant bond slashed to the agent" });
     } else {
-      const r = await deps.chain.proveOvercharge({ id: locked.id, charged: 1001n, merchantSig: "0x" });
+      const merchantSig = deps.signCharge ? await deps.signCharge(locked.id, 1001n) : "0x";
+      const r = await deps.chain.proveOvercharge({ id: locked.id, charged: 1001n, merchantSig });
       tr.push({ kind: "refund", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant charged above its commitment (I2): agent refunded, merchant bond slashed" });
       tr.push({ kind: "slash", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant bond slashed to the agent" });
     }
