@@ -38,7 +38,7 @@ function keySizes(h) {
 }
 
 // --- keygen vs height ---
-const keygenHeights = [4, 8, 10, 12];
+const keygenHeights = [4, 8, 10]; // timed keygen (pure-JS); larger heights are size-only below
 const keygenRuns = [];
 let keyH10 = null;
 for (const h of keygenHeights) {
@@ -48,6 +48,8 @@ for (const h of keygenHeights) {
   keygenRuns.push({ ...keySizes(h), keygen_ms: round(ms, 1), leaves_per_s: round(2 ** h / (ms / 1e3), 1) });
   if (h === 10) keyH10 = k;
 }
+
+for (const h of [12, 16, 20]) keygenRuns.push({ ...keySizes(h), keygen_ms: null, leaves_per_s: null, timed: false });
 
 // --- sign throughput (no tree needed; sign uses seed/master/leaf/message only) ---
 const SIGN_N = 2000;

@@ -1,0 +1,108 @@
+{
+  "measure": "WOTS+/XMSS signer throughput, latency, key compaction (Measure 4)",
+  "scheme": "WOTS+ n=32, w=16, len=67, keccak256 (agent/src/crypto), byte-identical to on-chain verifier",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "node": "v20.19.0",
+  "load_at_start": {
+    "load1": 3.24,
+    "load5": 3.71,
+    "load15": 4.3
+  },
+  "load_at_end": {
+    "load1": 5.58,
+    "load5": 3.71,
+    "load15": 4.15
+  },
+  "signing": {
+    "n": 2000,
+    "sign_ms_per_op": 18.6804,
+    "sign_ops_per_s": 53.5,
+    "verify_n": 2000,
+    "verify_ms_per_op": 18.3484,
+    "verify_ops_per_s": 54.5
+  },
+  "keygen": [
+    {
+      "height": 4,
+      "leaves": 16,
+      "master_seed_bytes": 32,
+      "cached_tree_bytes": 992,
+      "naive_per_leaf_bytes": 34304,
+      "compaction_vs_naive": 1072,
+      "compaction_vs_cached": 31,
+      "naive_vs_cached": 34.6,
+      "keygen_ms": 625.9,
+      "leaves_per_s": 25.6
+    },
+    {
+      "height": 8,
+      "leaves": 256,
+      "master_seed_bytes": 32,
+      "cached_tree_bytes": 16352,
+      "naive_per_leaf_bytes": 548864,
+      "compaction_vs_naive": 17152,
+      "compaction_vs_cached": 511,
+      "naive_vs_cached": 33.6,
+      "keygen_ms": 9399.1,
+      "leaves_per_s": 27.2
+    },
+    {
+      "height": 10,
+      "leaves": 1024,
+      "master_seed_bytes": 32,
+      "cached_tree_bytes": 65504,
+      "naive_per_leaf_bytes": 2195456,
+      "compaction_vs_naive": 68608,
+      "compaction_vs_cached": 2047,
+      "naive_vs_cached": 33.5,
+      "keygen_ms": 37511.5,
+      "leaves_per_s": 27.3
+    },
+    {
+      "height": 12,
+      "leaves": 4096,
+      "master_seed_bytes": 32,
+      "cached_tree_bytes": 262112,
+      "naive_per_leaf_bytes": 8781824,
+      "compaction_vs_naive": 274432,
+      "compaction_vs_cached": 8191,
+      "naive_vs_cached": 33.5,
+      "keygen_ms": null,
+      "leaves_per_s": null,
+      "timed": false
+    },
+    {
+      "height": 16,
+      "leaves": 65536,
+      "master_seed_bytes": 32,
+      "cached_tree_bytes": 4194272,
+      "naive_per_leaf_bytes": 140509184,
+      "compaction_vs_naive": 4390912,
+      "compaction_vs_cached": 131071,
+      "naive_vs_cached": 33.5,
+      "keygen_ms": null,
+      "leaves_per_s": null,
+      "timed": false
+    },
+    {
+      "height": 20,
+      "leaves": 1048576,
+      "master_seed_bytes": 32,
+      "cached_tree_bytes": 67108832,
+      "naive_per_leaf_bytes": 2248146944,
+      "compaction_vs_naive": 70254592,
+      "compaction_vs_cached": 2097151,
+      "naive_vs_cached": 33.5,
+      "keygen_ms": null,
+      "leaves_per_s": null,
+      "timed": false
+    }
+  ],
+  "note": "keygen builds 2^h real leaves (67*15 keccak each) + tree; heights 16/20 are infeasible in pure JS within benchmark time and are omitted (keygen is ~linear in leaf count). Key sizes are exact from the construction, not timed."
+}

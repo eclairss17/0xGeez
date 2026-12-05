@@ -1,0 +1,34 @@
+{
+  "measure": "Dual-endorsement signing overhead + two-counter keystore (Measure 9)",
+  "method": "Per payment the agent signs the same 32-byte digest twice: keccak WOTS+ (TS, agent/src/crypto) and leanXMSS (lean_pq). Dual latency is the sum of the two component sign latencies (sequential). leanXMSS dominates. Two-counter keystore reserves one leaf per scheme per payment (6 fsyncs).",
+  "caveat": "Component latencies are wall-clock on a shared box; see each source file's load_at_start. leanXMSS has no node binding installed here, so its latency is the lean_pq (Rust) figure from leanvm.json, which must be from a low-load run to be meaningful.",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "components": {
+    "wots_sign_ms": 18.6804,
+    "wots_source": "signer.json",
+    "leanxmss_sign_ms": 328.018,
+    "leanxmss_source": "leanvm.json"
+  },
+  "dual_sign": {
+    "per_payment_ms": 346.698,
+    "per_payment_throughput_per_s": 2.88,
+    "bottleneck": "leanXMSS",
+    "overhead_vs_wots_only": "18x slower than WOTS+ alone"
+  },
+  "two_counter_keystore": {
+    "n": 2000,
+    "note": "two LeafStores (WOTS+ and leanXMSS), both reserved per payment; 6 fsyncs/payment",
+    "ms": {
+      "median": 17.0223,
+      "p95": 18.2034,
+      "max": 24.427
+    },
+    "dual_reserves_per_s": 58
+  }
+}
