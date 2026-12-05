@@ -11,6 +11,7 @@ export interface ApiReq {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
   body?: unknown;
+  query?: Record<string, string | string[] | undefined>;
 }
 export interface ApiRes {
   status(code: number): ApiRes;
