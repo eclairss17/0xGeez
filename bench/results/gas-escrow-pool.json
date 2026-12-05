@@ -1,0 +1,125 @@
+{
+  "measure": "Escrow + AggregationPool function gas (Measure 3)",
+  "method": "Local EVM (Foundry 1.10.1 / solc 0.8.28, cancun, optimizer 10000, via_ir). Controlled inputs; real height-6 WOTS+ tree backs direct releases (digit distribution flows through releaseDirect). Each gas is the cost a caller pays (incl. CALL), excluding the 21,000 tx intrinsic and top-level calldata.",
+  "caveat": "Local EVM opcode gas, NOT Hedera testnet gas. First bond is a cold SSTORE; releaseDirect inherits the WOTS+ digit distribution (see gas-wots).",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "foundry": "forge 1.10.1 (solc 0.8.28)",
+  "functions": [
+    {
+      "fn": "lock",
+      "contract": "Escrow",
+      "n": 40,
+      "min": 179980,
+      "median": 180006,
+      "p95": 180006,
+      "max": 197106,
+      "mean": 180421.15
+    },
+    {
+      "fn": "releaseDirect",
+      "contract": "Escrow",
+      "n": 40,
+      "min": 103422,
+      "median": 112037.5,
+      "p95": 120640.5,
+      "max": 130897,
+      "mean": 112250.05
+    },
+    {
+      "fn": "releaseViaBatch",
+      "contract": "Escrow",
+      "n": 5,
+      "min": 65161,
+      "median": 65174,
+      "p95": 65174,
+      "max": 65174,
+      "mean": 65171.4
+    },
+    {
+      "fn": "proveSubstitution",
+      "contract": "Escrow",
+      "n": 5,
+      "min": 73195,
+      "median": 73249,
+      "p95": 73253.6,
+      "max": 73254,
+      "mean": 73237
+    },
+    {
+      "fn": "proveOvercharge",
+      "contract": "Escrow",
+      "n": 5,
+      "min": 73095,
+      "median": 73101,
+      "p95": 73119.8,
+      "max": 73123,
+      "mean": 73105.4
+    },
+    {
+      "fn": "refundExpired",
+      "contract": "Escrow",
+      "n": 5,
+      "min": 50739,
+      "median": 50763,
+      "p95": 50763,
+      "max": 50763,
+      "mean": 50758.2
+    },
+    {
+      "fn": "bondMerchant",
+      "contract": "Escrow",
+      "n": 1,
+      "min": 78980,
+      "median": 78980,
+      "p95": 78980,
+      "max": 78980,
+      "mean": 78980
+    },
+    {
+      "fn": "postBatch",
+      "contract": "AggregationPool",
+      "n": 5,
+      "min": 100042,
+      "median": 100056,
+      "p95": 113734.6,
+      "max": 117154,
+      "mean": 103472.8
+    },
+    {
+      "fn": "challenge",
+      "contract": "AggregationPool",
+      "n": 5,
+      "min": 165353,
+      "median": 172119,
+      "p95": 179257,
+      "max": 179639,
+      "mean": 172850
+    },
+    {
+      "fn": "finalize",
+      "contract": "AggregationPool",
+      "n": 5,
+      "min": 30560,
+      "median": 30572,
+      "p95": 30572,
+      "max": 30572,
+      "mean": 30569.6
+    },
+    {
+      "fn": "pool.bond",
+      "contract": "AggregationPool",
+      "n": 1,
+      "min": 77440,
+      "median": 77440,
+      "p95": 77440,
+      "max": 77440,
+      "mean": 77440
+    }
+  ]
+}
