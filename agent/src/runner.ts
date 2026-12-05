@@ -19,6 +19,7 @@ import { LiveChain } from "./hedera/liveChain.js";
 import { DEMO_GAS, type ScenarioDeps } from "./swarm/scenario.js";
 import { RunnerLoop } from "./runner/loop.js";
 import { HttpKvQueue, InMemoryKvQueue, type KvQueue } from "./runner/kvQueue.js";
+import { buildSnapshot } from "./swarm/snapshot.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const POLL_MS = 3_000, HEARTBEAT_MS = 60_000, AMBIENT_MS = 600_000;
@@ -95,9 +96,27 @@ async function main(): Promise<void> {
     ...signers,
   });
 
+  const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
+  const contractsMap: Record<string, string> = {};
+  for (const [name, c] of Object.entries(d.contracts) as [string, { address: string | null }][]) {
+    if (c.address) contractsMap[name] = c.address;
+  }
+  const writeSnapshot = (onlineNow: boolean) => {
+    const snap = buildSnapshot({
+      mode: live ? "LIVE" : "REPLAY",
+      online: onlineNow,
+      lastHeartbeatMs: Date.now(),
+      deployment: { hcsTopicId: d.hcs?.auditTopicId ?? null, contracts: contractsMap, mirrorBase: d.mirrorNode },
+      cirgFixture,
+      downgradeFixture: downgrade,
+    });
+    writeFileSync(join(dataDir, "snapshot.json"), JSON.stringify(snap, null, 2) + "\n");
+  };
+
   const beat = async () => {
     await loop.publishHeartbeat().catch((e) => console.error("[runner] heartbeat:", e.message));
     await chain.heartbeat(loop.spentTinybar).catch(() => {});
+    try { writeSnapshot(live); } catch (e) { console.error("[runner] snapshot:", (e as Error).message); }
   };
 
   if (process.env.RUNNER_ONCE === "1") {

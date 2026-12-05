@@ -11,6 +11,7 @@ import { keygen } from "./crypto/xmss.js";
 import { SimulatedChain } from "./swarm/chain.js";
 import { runScenario, DEMO_GAS } from "./swarm/scenario.js";
 import { SCENARIOS, type RunEvent } from "./swarm/events.js";
+import { buildSnapshot } from "./swarm/snapshot.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -43,6 +44,20 @@ async function main(): Promise<void> {
   mkdirSync(join(ROOT, "dashboard", "data"), { recursive: true });
   writeFileSync(join(ROOT, "dashboard", "data", "replay.json"), JSON.stringify(replay, null, 2) + "\n");
   console.log(`wrote dashboard/data/replay.json: ${events.length} events across ${SCENARIOS.length} scenarios (SIMULATED)`);
+
+  const contracts: Record<string, string> = {};
+  for (const [name, c] of Object.entries(deployments.contracts) as [string, { address: string | null }][]) {
+    if (c.address) contracts[name] = c.address;
+  }
+  const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
+  const snapshot = buildSnapshot({
+    mode: "REPLAY",
+    deployment: { hcsTopicId: deployments.hcs?.auditTopicId ?? null, contracts, mirrorBase: deployments.mirrorNode },
+    cirgFixture,
+    downgradeFixture: downgrade,
+  });
+  writeFileSync(join(ROOT, "dashboard", "data", "snapshot.json"), JSON.stringify(snapshot, null, 2) + "\n");
+  console.log("wrote dashboard/data/snapshot.json (roster snapshot, REPLAY)");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
