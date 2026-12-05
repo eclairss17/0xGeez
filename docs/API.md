@@ -1,0 +1,220 @@
+# 0xGeez API & data contract
+
+This is the contract between the **dashboard** (`dashboard/`, owned by the frontend) and the backend
+(`dashboard/api/` serverless functions + `agent/src/runner.ts`, owned by the agent team). Shapes here
+are stable; if one must change, it changes here first.
+
+Conventions: all hashes/addresses are `0x`-prefixed lowercase hex. Times are epoch **milliseconds**
+(`number`) unless the field name ends in `Iso`. Token amounts are **tinybar** as decimal **strings**
+(HBAR = tinybar / 1e8). Everything is Hedera **testnet**. Modelled values are flagged `simulated: true`.
+
+---
+
+## 1. `GET /api/status`
+
+No body. Returns the runner's liveness and the queue. Safe to poll every 3–5 s.
+
+```jsonc
+{
+  "network": "hedera-testnet",
+  "serverTimeMs": 1765000000000,
+  "runner": {
+    "online": true,              // false once the heartbeat is older than 15 min
+    "lastHeartbeatMs": 1764999970000,  // null if never seen
+    "ageMs": 30000,              // serverTimeMs - lastHeartbeatMs, or null
+    "spentTinybar": "41230000",  // cumulative spend this runner session
+    "capTinybar": "500000000"    // spend cap; runner stops paying when reached
+  },
+  "queue": { "depth": 2, "processingId": "job_8f...a1" }, // processingId null when idle
+  "mode": "live",                // "live" when runner.online, else "replay"
+  "replay": false,               // convenience: mode === "replay"
+  "kvConfigured": true           // false when Upstash env vars are absent (see below)
+}
+```
+
+Behaviour:
+- `runner.online` is `ageMs <= 900000` (15 min). When false, the page switches to REPLAY (§4).
+- When `kvConfigured` is `false` the API runs an in-memory no-op: `queue.depth` is `0`,
+  `runner.online` is `false`, `mode` is `"replay"`. The dashboard should show REPLAY.
+- Always `200`. Transport/cold-start failures are the only non-200s; treat any non-200 as REPLAY.
+
+---
+
+## 2. `POST /api/scenario`
+
+Enqueues one scenario for the runner. Body:
+
+```jsonc
+{ "scenario": "honest" }
+```
+
+`scenario` MUST be one of exactly (anything else → `400`):
+
+| value | what the runner does | expected on-chain outcome |
+|---|---|---|
+| `honest` | agent pays, merchant delivers, agent releases | escrow **Released** |
+| `substitute` | merchant serves the wrong resource | fraud proof → **Refunded** (I3), bond slashed |
+| `overcharge` | merchant charges above its commitment | fraud proof → **Refunded** (I2), bond slashed |
+| `cirg_downgrade` | feed a **SIMULATED** corroborated downgrade of the current scheme | guardian → `MIGRATING`, rotate keys |
+| `aggregator_fraud` | aggregator posts a batch with one invalid claim | challenge → aggregator **slashed** |
+
+Responses:
+
+```jsonc
+// 202 Accepted
+{ "accepted": true, "id": "job_8f3a...", "scenario": "honest", "queueDepth": 3 }
+
+// 400 invalid enum
+{ "accepted": false, "error": "invalid_scenario", "allowed": ["honest","substitute","overcharge","cirg_downgrade","aggregator_fraud"] }
+
+// 429 per-IP rate limit (default: 1 / 10 s, burst 6 / min)
+{ "accepted": false, "error": "rate_limited", "retryAfterMs": 7000 }
+
+// 503 runner offline / KV not configured (job not enqueued)
+{ "accepted": false, "error": "runner_offline" }
+```
+
+The API holds **no Hedera key** and never signs or sends a transaction. It only validates the enum,
+rate-limits per IP, and pushes a job onto the queue. All chain work happens in the runner (§3).
+
+---
+
+## 3. Runner (`agent/src/runner.ts`)
+
+Outbound-only (no listening socket). It: polls the queue every ~3 s, runs the scenario against Hedera
+testnet, appends a heartbeat to the HCS heartbeat topic every 60 s (and updates `status`), enforces the
+spend cap, and runs an ambient swarm round every ~10 min. It writes the live run to
+`dashboard/data/live.json` (same schema as `replay.json`, §4) and per-batch DA files `batch-*.json` (§5).
+Run with `npm run runner` (see `docs/RUNNER.md`).
+
+---
+
+## 4. `dashboard/data/replay.json` (and `live.json`)
+
+A recorded run the page plays when the runner is offline. `live.json` is the same shape, written by the
+runner for the current run. Both are static files served from `dashboard/data/`.
+
+```jsonc
+{
+  "label": "REPLAY",                 // "REPLAY" for replay.json, "LIVE" for live.json
+  "recordedAtIso": "2026-12-05T08:00:00Z",
+  "network": "hedera-testnet",
+  "deployments": { /* copy of deployments/testnet.json .contracts + .hcs, §6 */ },
+  "gas": {
+    "direct": { "perPaymentGas": 190000, "samples": 20 },
+    "pool":   { "perPaymentGas": 4200, "batchSize": 64, "samples": 20 }
+  },
+  "events": [ /* RunEvent[], in time order */ ]
+}
+```
+
+`RunEvent` (the per-step trace the dashboard renders; emitted live and recorded in replay):
+
+```jsonc
+{
+  "t": 1230,                        // ms since run start
+  "kind": "release-direct",         // see kinds below
+  "scenario": "honest",
+  "simulated": false,               // true for cirg_downgrade inputs and any modelled number
+  "guardianState": "NORMAL",        // NORMAL | AGGREGATING | MIGRATING | ALERT
+  "rule": null,                     // guardian rule id (e.g. "R2:migrate") when kind === "guardian", else null
+  "txId": "0.0.1234@1765.000",      // Hedera tx id OR 0x EVM tx hash; null if off-chain/modelled
+  "hashscan": "https://hashscan.io/testnet/transaction/0.0.1234@1765.000", // null if txId null
+  "summary": "agent released payment to merchant",
+  "detail": {}                      // kind-specific, optional
+}
+```
+
+`kind` ∈ `sign | lock | release-direct | release-batch | batch-post | challenge | slash | refund |
+guardian | migrate | rotate | heartbeat`.
+
+The page: if `GET /api/status` has `replay: true` (or any non-200), load `replay.json`, render its
+`events` as the trace, show the **REPLAY** badge, and disable the scenario buttons. Otherwise load
+`live.json`, render live, and enable buttons.
+
+---
+
+## 5. `dashboard/data/batch-<root12>.json` (data availability + verify panel)
+
+One file per posted batch (`<root12>` = first 12 hex chars of the claims root). Backs the
+"verify in your browser" panel. Shape is the aggregator's `Batch`:
+
+```jsonc
+{
+  "claimsRoot": "0x4fb47fe97011...",
+  "count": 5,
+  "treeSize": 8,
+  "proofDigest": "0x...",           // DA commitment over the signatures
+  "postedAt": 1765000000000,
+  "claims": [
+    {
+      "index": 0,
+      "agent": "agent-0",
+      "leaf": 1,
+      "message": "0x...",           // 32-byte payment id / endorsed message
+      "sigHash": "0x...",           // keccak256(sig[0..67] || path)
+      "leafHash": "0x...",          // keccak256(0x00 || leaf(32) || message(32) || sigHash(32))
+      "claimBytes": "0x...",        // abi.encode(uint256 leaf, bytes32 message, bytes32 sigHash)
+      "signatureBytes": "0x...",    // abi.encode(bytes32[67] sig, bytes32[] path)
+      "inclusion": ["0x...", "0x...", "0x..."] // RFC 6962 siblings, leaf -> root
+    }
+  ]
+}
+```
+
+**Verify panel** — bundle `agent/src/crypto` (`wots.ts`, `xmss.ts`, `merkle.ts`) into the page and
+recompute, with no backend:
+1. **Signature** valid under the agent key root: decode `signatureBytes` → `(sig, path)`, then
+   `xmss.verify(seed, root, message, { leaf, sig, path })` must be `true`. `seed`/`root` come from
+   `deployments/testnet.json .agentKey`.
+2. **Inclusion** in the posted batch: recompute `node`-folding `leafHash` with `inclusion` by the index
+   bits and check it equals `claimsRoot` (same algorithm as `AggregationPool._verifyInclusion`).
+
+Node folding (matches the contract): `node(l,r) = keccak256(0x01 || l || r)`; at height `h`, if
+`(index >> h) & 1 === 0` the sibling is on the right, else on the left.
+
+---
+
+## 6. `deployments/testnet.json`
+
+Addresses are `null` until the operator funds the account and runs the deploy script; the dashboard must
+tolerate `null` (show "not deployed yet").
+
+```jsonc
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "jsonRpc": "https://testnet.hashio.io/api",
+  "mirrorNode": "https://testnet.mirrornode.hedera.com",
+  "explorer": "https://hashscan.io/testnet",
+  "deployedAtIso": null,
+  "deployer": null,                 // 0x EVM address
+  "contracts": {
+    "WotsVerifier":    { "address": null, "txHash": null },
+    "AggregationPool": { "address": null, "txHash": null },
+    "Escrow":          { "address": null, "txHash": null }
+  },
+  "agentKey": { "scheme": "wots-xmss-keccak", "height": 10, "seed": null, "root": null },
+  "hcs": { "heartbeatTopicId": null, "auditTopicId": null, "daTopicId": null } // "0.0.x" when created
+}
+```
+
+---
+
+## 7. Mirror node (read directly from the browser, no backend)
+
+- Contract event logs: `GET {mirrorNode}/api/v1/contracts/{address}/results/logs?order=desc&limit=25`
+- One transaction: `GET {mirrorNode}/api/v1/contracts/results/{transactionIdOrHash}`
+- HCS topic messages (heartbeat / audit / DA): `GET {mirrorNode}/api/v1/topics/{topicId}/messages?order=desc&limit=25`
+  — message payloads are base64 in `.messages[].message`.
+- Account: `GET {mirrorNode}/api/v1/accounts/{evmAddress}`
+
+HashScan links: `{explorer}/transaction/{txId}`, `{explorer}/contract/{address}`, `{explorer}/topic/{topicId}`.
+
+---
+
+## 8. Badges
+
+- **TESTNET** — always on.
+- **SIMULATED** — on any event with `simulated: true` (the `cirg_downgrade` input and any modelled gas number).
+- **REPLAY** — when `GET /api/status` reports `replay: true` or is unreachable.
