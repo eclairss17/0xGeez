@@ -1,0 +1,151 @@
+{
+  "measure": "On-chain WOTS+ verification gas (Measure 1)",
+  "method": "Local EVM (Foundry 1.10.1 / solc 0.8.28, cancun, optimizer 10000, via_ir). 1,000 random messages per XMSS height. verify = view (crypto only); verifyAndConsume = +leaf bitmap SSTORE_SET + event, fresh leaf word per sample (state reset). Execution gas is contract-to-contract (excludes tx intrinsic + top-level calldata). Auth-path siblings arbitrary; leafHash is message-independent.",
+  "caveat": "Local EVM opcode gas, NOT Hedera testnet gas. Hedera's fee schedule differs (HIP-1249 removed the min-gas floor). Treat as EVM-indicative; testnet cross-check pending a funded account.",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "foundry": "forge 1.10.1 (solc 0.8.28)",
+  "runs": [
+    {
+      "height": 4,
+      "n": 1000,
+      "verify_gas": {
+        "n": 1000,
+        "min": 73420,
+        "median": 87196,
+        "p95": 94172.1,
+        "max": 100974,
+        "mean": 86700.47
+      },
+      "verify_and_consume_gas": {
+        "n": 1000,
+        "min": 93827,
+        "median": 107744,
+        "p95": 114788,
+        "max": 121660,
+        "mean": 107242.52
+      },
+      "calldata": {
+        "bytes": 2404,
+        "zero_bytes": 99,
+        "nonzero_bytes": 2305,
+        "standard_calldata_gas": 37276,
+        "eip7623_floor_calldata_gas": 93190
+      },
+      "full_tx_estimate": {
+        "intrinsic": 21000,
+        "standard_path_gas": 166020,
+        "eip7623_floor_path_gas": 114190,
+        "billed_gas": 166020,
+        "path_billed": "standard"
+      }
+    },
+    {
+      "height": 10,
+      "n": 1000,
+      "verify_gas": {
+        "n": 1000,
+        "min": 74881,
+        "median": 87786,
+        "p95": 95530,
+        "max": 102413,
+        "mean": 88089.05
+      },
+      "verify_and_consume_gas": {
+        "n": 1000,
+        "min": 95201,
+        "median": 108247,
+        "p95": 116075,
+        "max": 123033,
+        "mean": 108553.26
+      },
+      "calldata": {
+        "bytes": 2596,
+        "zero_bytes": 106,
+        "nonzero_bytes": 2490,
+        "standard_calldata_gas": 40264,
+        "eip7623_floor_calldata_gas": 100660
+      },
+      "full_tx_estimate": {
+        "intrinsic": 21000,
+        "standard_path_gas": 169511,
+        "eip7623_floor_path_gas": 121660,
+        "billed_gas": 169511,
+        "path_billed": "standard"
+      }
+    },
+    {
+      "height": 16,
+      "n": 1000,
+      "verify_gas": {
+        "n": 1000,
+        "min": 76342,
+        "median": 90096,
+        "p95": 96974,
+        "max": 103851,
+        "mean": 89742.26
+      },
+      "verify_and_consume_gas": {
+        "n": 1000,
+        "min": 96575,
+        "median": 110491,
+        "p95": 117450,
+        "max": 124408,
+        "mean": 110133.01
+      },
+      "calldata": {
+        "bytes": 2788,
+        "zero_bytes": 104,
+        "nonzero_bytes": 2684,
+        "standard_calldata_gas": 43360,
+        "eip7623_floor_calldata_gas": 108400
+      },
+      "full_tx_estimate": {
+        "intrinsic": 21000,
+        "standard_path_gas": 174851,
+        "eip7623_floor_path_gas": 129400,
+        "billed_gas": 174851,
+        "path_billed": "standard"
+      }
+    },
+    {
+      "height": 20,
+      "n": 1000,
+      "verify_gas": {
+        "n": 1000,
+        "min": 75597,
+        "median": 91063,
+        "p95": 97937,
+        "max": 104810,
+        "mean": 90454.64
+      },
+      "verify_and_consume_gas": {
+        "n": 1000,
+        "min": 95752,
+        "median": 111407,
+        "p95": 118366,
+        "max": 125324,
+        "mean": 110791.77
+      },
+      "calldata": {
+        "bytes": 2916,
+        "zero_bytes": 103,
+        "nonzero_bytes": 2813,
+        "standard_calldata_gas": 45420,
+        "eip7623_floor_calldata_gas": 113550
+      },
+      "full_tx_estimate": {
+        "intrinsic": 21000,
+        "standard_path_gas": 177827,
+        "eip7623_floor_path_gas": 134550,
+        "billed_gas": 177827,
+        "path_billed": "standard"
+      }
+    }
+  ]
+}
