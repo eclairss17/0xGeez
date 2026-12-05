@@ -40,5 +40,13 @@
     "heartbeatTopicId": null,
     "auditTopicId": null,
     "daTopicId": null
+  },
+  "defi": {
+    "protocol": "bonzo",
+    "note": "Bonzo Finance (Aave v2 fork) Hedera testnet; treasury supplies/withdraws native HBAR via the WETHGateway. Confirm against docs.bonzo.finance before a funded run.",
+    "lendingPool": "0x7710a96b01e02eD00768C3b39BfA7B4f1c128c62",
+    "wethGateway": "0xA824820e35D6AE4D368153e83b7920B2DC3Cf964",
+    "aWHBAR": "0xe65dAF55D9A2F7768bdd27d430726b2Df7144636",
+    "whbar": "0x0000000000000000000000000000000000003ad2"
   }
 }
