@@ -1,0 +1,17 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "jsonRpc": "https://testnet.hashio.io/api",
+  "mirrorNode": "https://testnet.mirrornode.hedera.com",
+  "explorer": "https://hashscan.io/testnet",
+  "deployedAtIso": null,
+  "deployer": null,
+  "contracts": {
+    "WotsVerifier": { "address": null, "txHash": null },
+    "AggregationPool": { "address": null, "txHash": null },
+    "Escrow": { "address": null, "txHash": null }
+  },
+  "params": { "minBondWeibar": "1000000000000000000", "challengeWindowSec": 300 },
+  "agentKey": { "scheme": "wots-xmss-keccak", "height": 10, "seed": null, "root": null },
+  "hcs": { "heartbeatTopicId": null, "auditTopicId": null, "daTopicId": null }
+}
