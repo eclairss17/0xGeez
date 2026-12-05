@@ -1,47 +1,106 @@
-# 0xGeez demo video script (target 3:30, ≤4:00; 720p+; audio, no music)
+# Demo video script
 
-Every on-screen number that is modelled or scripted shows a SIMULATED badge; everything else is live
-Hedera testnet with HashScan links. Keep the HashScan tab visible when claiming "on-chain".
+Target: **3:30** runtime (inside the 2–4 minute requirement), **720p** or higher, **audio narration with
+no music**. The script follows the dashboard sections in order so the screen always matches the words.
+Everything shown is Hedera **testnet**; anything modelled is on screen as **SIMULATED**. Keep a HashScan
+tab visible whenever the narration says "on-chain". Numbers below match [BENCHMARKS.md](./BENCHMARKS.md);
+if bench revises them, update this script in the same pass.
 
-## 0:00–0:25 — The problem
-> "AI agents are about to sign millions of payments. The post-quantum signatures that protect them are
-> kilobytes each, so verifying one on-chain is a gas cliff. And on November 30th, Anthropic's lattice
-> papers lowered confidence in ML-DSA — the scheme most chains planned to migrate to. An agent has to
-> answer two questions on its own: which scheme can I trust, and how do I pay without the gas cliff."
+Format: **[mm:ss] SHOT — on screen / narration.**
 
-## 0:25–1:05 — Quantum-safe payment, request-bound
-- Dashboard: agent endorses a payment with a one-time WOTS+ leaf; escrow releases on-chain.
-> "The agent signs with a hash-based scheme — 147,000 gas to verify on-chain, measured, with the used
-> leaf burned so it can never sign twice. The payment is escrowed and bound to the exact request."
+---
 
-## 1:05–1:45 — Cheating merchant is slashed on-chain
-- Run the `substitute` scenario (or `overcharge`).
-> "If a merchant serves the wrong resource or charges above its commitment, anyone submits the merchant's
-> own signed receipt as a fraud proof. The contract refunds the agent and slashes the merchant's bond —
-> enforced on-chain, not on the agent's word." (Show the Refunded + MerchantSlashed events on HashScan.)
+**[0:00] COLD OPEN — the gas cliff (Hero)**
+*On screen:* the hero gas counter; one agent verifies a single post-quantum payment on-chain, the
+measured gas labelled.
+*Narration:* "An AI agent pays for something on-chain. Its signature is post-quantum — safe against a
+quantum computer — but verifying it costs real gas. Do that for every payment and it doesn't scale.
+That's the problem 0xGeez solves."
 
-## 1:45–2:30 — Aggregation that can't be faked
-- Run `aggregator_fraud`.
-> "To beat the gas cliff, an aggregator folds many agents' endorsements into one posted root. It's
-> optimistic: if any claim is invalid, a challenger reveals the committed signature and the aggregator's
-> bond is slashed. Every payment is also endorsed a second time with leanXMSS; a watcher aggregates those
-> with leanVM into one recursive proof — 256 signatures into ~190 KB — and posts the proof's digest to
-> HCS." (Show the slash on HashScan and the proof panel.)
+**[0:22] WHAT THIS IS — one line**
+*On screen:* title card — "0xGeez: quantum-safe payments for AI agents, on Hedera."
+*Narration:* "0xGeez gives agents hash-based signatures, batches them so verification stays cheap, binds
+every payment to what it pays for, and runs a guardian that decides when to batch, when to switch
+schemes, and what to do with idle funds. On Hedera testnet — and you can check all of it yourself."
 
-## 2:30–3:10 — The agent is smart: it decides
-- Feed the real Nov 30 CIRG statement → guardian stays NORMAL. Then feed the SIMULATED downgrade →
-  guardian goes MIGRATING and rotates keys.
-> "The guardian is a deterministic, model-checked state machine. The real CIRG statement is galactic, not
-> practical — so it correctly does nothing. A simulated practical, corroborated downgrade makes it migrate
-> schemes and rotate keys. Every transition is replayable; the model is TLA+-checked for no deadlock, no
-> thrash, and an always-escapable ALERT."
+**[0:40] THE HAPPY PATH — honest payment (Agent swarm)**
+*On screen:* click **Hire an honest merchant**. Escrow locks; the agent endorses with a one-time key; the
+payment releases green; a HashScan link appears.
+*Narration:* "The agent locks funds in escrow, bound to the exact request and the merchant's signed
+price. It releases with a one-time hash-based signature the Hedera contract verifies directly — about a
+hundred and eight thousand gas, measured, with the leaf burned so it can never sign twice. Here's the
+transaction on HashScan, live on testnet."
 
-## 3:10–3:30 — Close
-> "Quantum-safe, request-bound payments for AI agents: cheaters refunded on-chain, signatures aggregated
-> without a trusted root, and an agent that migrates before the math breaks. Built on Hedera. Testnet
-> today, and everything modelled is labelled."
+**[1:05] CHEATING MERCHANT — fraud proof (Attack console)**
+*On screen:* click **Hire a cheating merchant** (`substitute` or `overcharge`); a fraud proof submits;
+the payment refunds red; the Refunded + MerchantSlashed events show on HashScan.
+*Narration:* "Now a merchant cheats. The agent doesn't argue — the merchant's own signed receipt is the
+proof. The contract refunds the agent and slashes the merchant's bond, in about seventy-three thousand
+gas. Enforced on-chain, not on the agent's word."
 
-## Shot list / fallback
-- If the runner is offline, the dashboard plays `data/replay.json` with a REPLAY badge — still a complete
-  walkthrough. Prefer a live run with the runner up (status shows "live").
-- Keep HashScan transaction and HCS topic tabs ready for the on-chain moments.
+**[1:30] VERIFY IT YOURSELF (Don't-trust-us panel)**
+*On screen:* open the verify panel; the browser recomputes the WOTS+ signature and the Merkle inclusion
+proof — green check. Flip **tamper one byte**; it turns red.
+*Narration:* "Don't take the dashboard's word for it. Your browser recomputes the signature and the proof
+from the same code the contract uses — valid. Change one byte, and it fails. Nothing here is a mock-up."
+
+**[1:52] THE GAS CLIFF, SOLVED — dual endorsement + aggregation (Gas meter)**
+*On screen:* gas-per-payment chart, direct vs pooled, as batch size grows.
+*Narration:* "To stay cheap at scale, agents batch. Each payment is signed twice over one digest —
+keccak WOTS+ on Hedera, and leanXMSS aggregated off-chain by leanVM into one recursive proof: about a
+hundred ninety-five signatures a second, five hundred twelve signatures into one roughly one-hundred-
+ninety-kilobyte proof, verified in under twenty milliseconds. Per payment, pooling cuts authorization gas
+by up to nine hundred ninety-seven times."
+
+**[2:15] A LYING AGGREGATOR — one signature slashes it (Attack console)**
+*On screen:* click **Make the aggregator lie**; a batch with one bad claim posts; a challenge submits one
+signature; the aggregator is slashed on HashScan.
+*Narration:* "And the batch is trustless. If the aggregator sneaks in one invalid signature, anyone
+submits that single signature to the on-chain verifier and slashes its bond. One bad claim, caught."
+
+**[2:38] THE GUARDIAN DECIDES — migrate, and move funds (Guardian + Evidence + treasury)**
+*On screen:* the four-state diagram. Show the real Nov 30 CIRG statement in the evidence feed marked "no
+migration." Then click **Fire a simulated CIRG downgrade** (SIMULATED badge); the guardian moves to
+MIGRATING, rotates keys, and executes a **treasury move** (a SaucerSwap/Bonzo testnet deposit or
+withdrawal) with the HashScan link.
+*Narration:* "Over it all is the guardian. The real November 30th lattice result is serious but not a
+practical break, so it correctly does nothing. Feed it a simulated, corroborated, practical downgrade and
+it migrates to a more conservative hash-based scheme, rotates keys, and moves its treasury out of the
+exposed position — a real DeFi action on Hedera. Every transition is a fixed rule, model-checked in TLA+.
+The language model only narrates."
+
+**[3:08] CLOSE — measured, checkable, shippable (Measured numbers)**
+*On screen:* the measured-numbers panel; then the live link and repo URL.
+*Narration:* "Quantum-safe payments, cheap to verify, provable when someone cheats, and an agent that
+decides — and acts — on evidence it can defend. It's live, the numbers are reproducible, and you can
+verify every claim yourself."
+
+**[3:30] END CARD.** 0xGeez — live link, GitHub repo, "Hedera testnet · built with AI coding agents."
+
+---
+
+## Live-judging flow (ETHGlobal)
+
+Round 1 is asynchronous review by Dec 5; only projects meeting the requirements proceed to round-2 live
+judging (Dec 6, 17:30 EST per the submission text — confirm with a mentor). What a judge needs, and what
+this video supports:
+
+- **Live deployment** reachable by link — the Vercel dashboard, reading Hedera testnet through the mirror
+  node, with the outbound-only runner driving the scenario buttons; REPLAY fallback if the runner is off.
+- **This video**, 2–4 min, 720p, no music, uploaded to ETHGlobal.com.
+- **Public GitHub repo** with frequent commits; README points judges at the contracts and the measured
+  numbers.
+
+During the live demo, drive the same five scenarios shown here from the attack console so judges trigger
+and verify them in real time; keep HashScan and the HCS topic tabs open for the on-chain moments.
+
+## Recording notes
+
+- Capture at 1280×720 or higher; keep TESTNET / SIMULATED / REPLAY badges visible in every shot.
+- Trigger scenarios live where possible; the labelled REPLAY of a real recorded run is an acceptable,
+  truthful fallback if the runner is offline.
+- No background music (requirement). One clear voice track.
+- If a section runs long, cut in this order: [2:15] aggregator-fraud, then [0:22] the title card. Never
+  cut the verify panel [1:30] or the guardian [2:38], which are the differentiators.
+- The treasury move at [2:38] is in progress in the agent code; if it is not live at record time, narrate
+  the migration + rotation and drop the "moves its treasury" clause rather than showing an unlabelled mock.
