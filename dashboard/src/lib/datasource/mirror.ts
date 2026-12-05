@@ -6,6 +6,7 @@ export interface MirrorConfig {
   scenarioUrl: string; // POST /api/scenario  (§2)
   deploymentsUrl: string; // deployments/testnet.json  (§6)
   proofBase: string; // GET /api/proof/:batchId  (dual-endorsement tier 2)
+  snapshotUrl: string; // data/snapshot.json — roster in Snapshot shape (§11)
 }
 
 export const DEFAULT_MIRROR_CONFIG: MirrorConfig = {
@@ -13,6 +14,7 @@ export const DEFAULT_MIRROR_CONFIG: MirrorConfig = {
   scenarioUrl: "/api/scenario",
   deploymentsUrl: "/deployments/testnet.json",
   proofBase: "/api/proof",
+  snapshotUrl: "/data/snapshot.json",
 };
 
 interface StatusResponse {
@@ -72,23 +74,29 @@ export class MirrorDataSource implements DataSource {
   }
 
   async getSnapshot(): Promise<Snapshot> {
-    const [status, deployments, base] = await Promise.all([
+    const [status, deployments, snap] = await Promise.all([
       getJson<StatusResponse>(this.cfg.statusUrl),
       getJson<DeploymentsFile>(this.cfg.deploymentsUrl),
-      this.demo.getSnapshot(),
+      getJson<Snapshot>(this.cfg.snapshotUrl),
     ]);
+
+    // Roster comes from the runner's snapshot.json (1:1 Snapshot shape); fall back to the bundled demo.
+    const base = snap && Array.isArray(snap.payments) ? snap : await this.demo.getSnapshot();
 
     const hb = status?.runner?.lastHeartbeatMs ?? null;
     const serverNow = status?.serverTimeMs ?? Date.now();
     const fresh = typeof hb === "number" && serverNow - hb <= 15 * 60 * 1000;
     const replayFlag = status?.replay === true || status?.mode === "replay";
-    const online = Boolean(status?.runner?.online) && fresh && status?.kvConfigured !== false && !replayFlag;
+    // When /api/status is unreachable, trust the snapshot's own status.online.
+    const online = status
+      ? Boolean(status.runner?.online) && fresh && status.kvConfigured !== false && !replayFlag
+      : Boolean(base.status?.online);
     this.online = online;
 
     const degradedReason = online
       ? null
       : !status
-        ? "runner API unreachable"
+        ? base.status?.degradedReason ?? "runner API unreachable"
         : status.kvConfigured === false
           ? "runner backend not configured"
           : replayFlag
@@ -97,17 +105,24 @@ export class MirrorDataSource implements DataSource {
               ? "runner has not checked in yet"
               : "runner heartbeat stale (>15 min)";
 
+    const hasContracts = base.deployment && Object.keys(base.deployment.contracts ?? {}).length > 0;
+    const deployment = hasContracts
+      ? base.deployment
+      : deployments
+        ? mapDeployment(deployments, base.deployment)
+        : base.deployment;
+
     return {
       ...base,
       status: {
         mode: online ? "LIVE" : "REPLAY",
         online,
-        lastHeartbeatMs: hb,
+        lastHeartbeatMs: hb ?? base.status?.lastHeartbeatMs ?? null,
         queueDepth: status?.queue?.depth ?? 0,
         network: "testnet",
         degradedReason,
       },
-      deployment: deployments ? mapDeployment(deployments, base.deployment) : base.deployment,
+      deployment,
     };
   }
 
