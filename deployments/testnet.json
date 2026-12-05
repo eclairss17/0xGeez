@@ -25,15 +25,16 @@
     }
   },
   "params": {
-    "minBondWeibar": "1000000000000000000",
-    "challengeWindowSec": 300
+    "minBondTinybar": "10000000",
+    "challengeWindowSec": 300,
+    "note": "Hedera EVM msg.value is in TINYBAR (1e8/HBAR), not wei. minBond is tinybar (0.1 HBAR). The live contracts below were deployed with a 1e18 wei-convention minBond, so bonded flows (escrow lock, pool postBatch) revert InsufficientBond; a redeploy with this tinybar minBond fixes it."
   },
   "agentKey": {
     "scheme": "wots-xmss-keccak",
     "height": 10,
     "seed": "0xd386fea1e45ab452d560578649361cb83fe26a7a403300f2648f3023cfe7de65",
     "root": "0x32cade4aeddb9ed144840d278bb0dde168abee79d05df6dc9a468a31f9531498",
-    "leanPk": null
+    "leanPk": "0x3109a9c02fc37c1b23ef45979b7ff467c0eb98237d25fe91b55f16e6159acdb4"
   },
   "hcs": {
     "heartbeatTopicId": null,
