@@ -11,50 +11,50 @@
   "lean_pq_bindings_rev": "051469466187ff870747830484635b552c5e289b",
   "log_inv_rate": 2,
   "load_at_start": {
-    "load1": 1.82,
-    "load5": 1.24,
-    "load15": 1.55
+    "load1": 1.17,
+    "load5": 2.08,
+    "load15": 2.88
   },
   "load_at_end": {
-    "load1": 10.61,
-    "load5": 9.09,
-    "load15": 6.21
+    "load1": 1.72,
+    "load5": 1.92,
+    "load15": 2.73
   },
-  "started_at": "2026-12-04T09:34:43Z",
-  "ended_at": "2026-12-04T09:58:59Z",
+  "started_at": "2026-12-04T10:56:00Z",
+  "ended_at": "2026-12-04T10:57:49Z",
   "samples": 3,
   "keys": 4,
   "signing": {
-    "keygen_ms_per_key": 11033,
-    "sign_ms_per_sig": 328.018,
-    "verify_ms_per_sig": 0.0732,
-    "sign_sigs_per_s": 3,
-    "verify_sigs_per_s": 13652.5,
+    "keygen_ms_per_key": 10661,
+    "sign_ms_per_sig": 93.575,
+    "verify_ms_per_sig": 0.0712,
+    "sign_sigs_per_s": 10.7,
+    "verify_sigs_per_s": 14035.1,
     "xmss_sig_len_bytes": 2404,
     "xmss_pubkey_len_bytes": 32
   },
   "break_even_n": 128,
-  "raw_file": "bench/results/raw/leanvm-20261204T093443Z.jsonl",
+  "raw_file": "bench/results/raw/leanvm-20261204T105600Z.jsonl",
   "verification": [
     {
       "file": "/local/home/ekleen/0xgeez/bench/results/proofs/agg-n16.bin",
       "n_claims": 16,
       "proof_bytes": 162960,
       "verify_ms": [
-        20.43,
-        19.19,
-        18.81,
-        18.68,
-        18.68,
-        18.7,
-        18.46,
-        18.93,
-        18.65,
-        19.94,
-        19.76,
-        19.47
+        18.31,
+        15.44,
+        15.35,
+        15.29,
+        15.2,
+        15.21,
+        15.22,
+        15.28,
+        15.23,
+        15.4,
+        15.41,
+        15.28
       ],
-      "median_verify_ms": 18.87,
+      "median_verify_ms": 15.28,
       "negative_flip_proof_byte": "failed-as-expected",
       "negative_change_claim_message": "failed-as-expected",
       "ok": true
@@ -64,20 +64,20 @@
       "n_claims": 64,
       "proof_bytes": 174060,
       "verify_ms": [
-        22.82,
-        20.63,
-        19.61,
-        19.73,
-        19.52,
-        19.53,
-        19.08,
-        19.26,
-        19.17,
-        19.16,
-        19.16,
-        19.33
+        18.72,
+        15.64,
+        15.54,
+        15.5,
+        15.55,
+        17.11,
+        16.3,
+        15.79,
+        15.48,
+        15.49,
+        15.58,
+        15.97
       ],
-      "median_verify_ms": 19.42,
+      "median_verify_ms": 15.61,
       "negative_flip_proof_byte": "failed-as-expected",
       "negative_change_claim_message": "failed-as-expected",
       "ok": true
@@ -96,31 +96,31 @@
       "compression_vs_raw": 0.236,
       "agg_ms": {
         "n": 3,
-        "min": 9538,
-        "median": 10762,
-        "p95": 10999.6,
-        "max": 11026,
-        "mean": 10442,
+        "min": 197,
+        "median": 202,
+        "p95": 221.8,
+        "max": 224,
+        "mean": 207.67,
         "samples": [
-          9538,
-          10762,
-          11026
+          197,
+          202,
+          224
         ]
       },
       "decode_verify_ms": {
         "n": 3,
-        "min": 17.7,
-        "median": 18.5,
-        "p95": 21.38,
-        "max": 21.7,
-        "mean": 19.3,
+        "min": 15.5,
+        "median": 16.3,
+        "p95": 19.63,
+        "max": 20,
+        "mean": 17.27,
         "samples": [
-          21.7,
-          18.5,
-          17.7
+          20,
+          16.3,
+          15.5
         ]
       },
-      "agg_sigs_per_s": 1.49
+      "agg_sigs_per_s": 79.21
     },
     {
       "n": 32,
@@ -134,31 +134,31 @@
       "compression_vs_raw": 0.484,
       "agg_ms": {
         "n": 3,
-        "min": 14660,
-        "median": 16112,
-        "p95": 18525.8,
-        "max": 18794,
-        "mean": 16522,
+        "min": 282,
+        "median": 283,
+        "p95": 313.6,
+        "max": 317,
+        "mean": 294,
         "samples": [
-          18794,
-          16112,
-          14660
+          317,
+          282,
+          283
         ]
       },
       "decode_verify_ms": {
         "n": 3,
-        "min": 18.9,
-        "median": 19.6,
-        "p95": 21.85,
-        "max": 22.1,
-        "mean": 20.2,
+        "min": 17.3,
+        "median": 18.1,
+        "p95": 20.08,
+        "max": 20.3,
+        "mean": 18.57,
         "samples": [
-          22.1,
-          19.6,
-          18.9
+          20.3,
+          18.1,
+          17.3
         ]
       },
-      "agg_sigs_per_s": 1.99
+      "agg_sigs_per_s": 113.07
     },
     {
       "n": 64,
@@ -172,31 +172,31 @@
       "compression_vs_raw": 0.884,
       "agg_ms": {
         "n": 3,
-        "min": 23211,
-        "median": 26381,
-        "p95": 29294.3,
-        "max": 29618,
-        "mean": 26403.33,
+        "min": 376,
+        "median": 411,
+        "p95": 411.9,
+        "max": 412,
+        "mean": 399.67,
         "samples": [
-          23211,
-          26381,
-          29618
+          411,
+          376,
+          412
         ]
       },
       "decode_verify_ms": {
         "n": 3,
-        "min": 21.2,
-        "median": 21.4,
-        "p95": 22.57,
-        "max": 22.7,
-        "mean": 21.77,
+        "min": 18,
+        "median": 18.4,
+        "p95": 20.2,
+        "max": 20.4,
+        "mean": 18.93,
         "samples": [
-          22.7,
-          21.2,
-          21.4
+          20.4,
+          18,
+          18.4
         ]
       },
-      "agg_sigs_per_s": 2.43
+      "agg_sigs_per_s": 155.72
     },
     {
       "n": 128,
@@ -210,31 +210,31 @@
       "compression_vs_raw": 1.748,
       "agg_ms": {
         "n": 3,
-        "min": 41698,
-        "median": 42135,
-        "p95": 42873,
-        "max": 42955,
-        "mean": 42262.67,
+        "min": 719,
+        "median": 728,
+        "p95": 744.2,
+        "max": 746,
+        "mean": 731,
         "samples": [
-          42955,
-          41698,
-          42135
+          719,
+          746,
+          728
         ]
       },
       "decode_verify_ms": {
         "n": 3,
-        "min": 19.6,
-        "median": 20.7,
-        "p95": 22.05,
-        "max": 22.2,
-        "mean": 20.83,
+        "min": 17.5,
+        "median": 18,
+        "p95": 20.07,
+        "max": 20.3,
+        "mean": 18.6,
         "samples": [
-          22.2,
-          20.7,
-          19.6
+          20.3,
+          18,
+          17.5
         ]
       },
-      "agg_sigs_per_s": 3.04
+      "agg_sigs_per_s": 175.82
     },
     {
       "n": 256,
@@ -248,31 +248,31 @@
       "compression_vs_raw": 3.243,
       "agg_ms": {
         "n": 3,
-        "min": 84881,
-        "median": 97559,
-        "p95": 98556.2,
-        "max": 98667,
-        "mean": 93702.33,
+        "min": 1324,
+        "median": 1326,
+        "p95": 1368.3,
+        "max": 1373,
+        "mean": 1341,
         "samples": [
-          84881,
-          98667,
-          97559
+          1373,
+          1326,
+          1324
         ]
       },
       "decode_verify_ms": {
         "n": 3,
-        "min": 18.3,
-        "median": 18.8,
-        "p95": 21.5,
-        "max": 21.8,
-        "mean": 19.63,
+        "min": 18.4,
+        "median": 18.9,
+        "p95": 21.24,
+        "max": 21.5,
+        "mean": 19.6,
         "samples": [
-          21.8,
-          18.8,
-          18.3
+          21.5,
+          18.9,
+          18.4
         ]
       },
-      "agg_sigs_per_s": 2.62
+      "agg_sigs_per_s": 193.06
     },
     {
       "n": 512,
@@ -286,31 +286,31 @@
       "compression_vs_raw": 6.251,
       "agg_ms": {
         "n": 3,
-        "min": 209658,
-        "median": 226252,
-        "p95": 236599.3,
-        "max": 237749,
-        "mean": 224553,
+        "min": 2613,
+        "median": 2627,
+        "p95": 2634.2,
+        "max": 2635,
+        "mean": 2625,
         "samples": [
-          209658,
-          237749,
-          226252
+          2635,
+          2613,
+          2627
         ]
       },
       "decode_verify_ms": {
         "n": 3,
-        "min": 20.8,
-        "median": 22,
-        "p95": 32.98,
-        "max": 34.2,
-        "mean": 25.67,
+        "min": 17.7,
+        "median": 18.7,
+        "p95": 20.68,
+        "max": 20.9,
+        "mean": 19.1,
         "samples": [
-          34.2,
-          22,
-          20.8
+          20.9,
+          18.7,
+          17.7
         ]
       },
-      "agg_sigs_per_s": 2.26
+      "agg_sigs_per_s": 194.9
     }
   ]
 }
