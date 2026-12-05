@@ -37,8 +37,8 @@ function GasBar({
 
 export default function Hero() {
   const direct = BENCH.verifierGasMedian;
-  const pooled = Math.max(1200, Math.round(direct / BENCH.breakEvenN));
-  const reduction = Math.round((1 - pooled / direct) * 100);
+  const pooled = BENCH.poolAuthGas64;
+  const reduction = BENCH.poolReduction64;
 
   return (
     <section id="hero" className="section pt-6">
@@ -59,7 +59,7 @@ export default function Hero() {
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-ink-dim">
             Agents are about to sign millions of payments. The post-quantum signatures protecting them are
-            2–8&nbsp;KB and cost <span className="text-ink">~150k+ gas</span> to verify on-chain — a gas cliff. On
+            2–8&nbsp;KB and cost <span className="text-ink">~108k gas</span> to verify on-chain — a gas cliff. On
             Nov&nbsp;30, Anthropic's lattice papers lowered confidence in ML-DSA, the scheme most chains planned to
             migrate to. <span className="text-ink">0xGeez</span> agents sign with hash-based WOTS+/XMSS, batch through a
             fraud-provable pool, and migrate schemes on their own — every decision provable on-chain.
@@ -81,22 +81,22 @@ export default function Hero() {
               gas={direct}
               max={direct}
               tone="danger"
-              note={`One on-chain WOTS+ verification — ${BENCH.verifierGasMedian.toLocaleString()} gas median, measured.`}
+              note={`One on-chain WOTS+ verification — ${direct.toLocaleString()} gas median, measured (h=10).`}
             />
             <GasBar
-              label="Pooled (amortized)"
+              label={`Pooled (N=64)`}
               gas={pooled}
               max={direct}
               tone="ok"
-              note={`One batch of ${BENCH.breakEvenN}+ signatures shares a single settlement. ~${pooled.toLocaleString()} gas each.`}
+              note={`Amortized authorization through the fraud-provable pool — ${pooled.toLocaleString()} gas/sig.`}
             />
           </div>
           <div className="mt-5 flex items-center justify-between rounded-xl border border-state-released/30 bg-state-released/5 px-4 py-3">
-            <span className="text-sm text-ink-dim">Gas per payment, pooled vs direct</span>
-            <span className="mono text-2xl font-bold text-state-released">−{reduction}%</span>
+            <span className="text-sm text-ink-dim">Authorization gas, pooled vs direct</span>
+            <span className="mono text-2xl font-bold text-state-released">{reduction}× less</span>
           </div>
           <p className="mt-3 text-[11px] text-ink-faint">
-            Measured on {BENCH.machineLabel}. Break-even batch ≈ {BENCH.breakEvenN} signatures.
+            Up to {BENCH.poolReductionMax}× at N={BENCH.poolReductionMaxN}. Measured on {BENCH.machineLabel} (local EVM). Break-even batch ≈ {BENCH.breakEvenN}.
           </p>
         </div>
       </div>

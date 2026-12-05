@@ -26,14 +26,14 @@ export default function Numbers() {
         index="07"
         kicker="Numbers"
         title="Measured, not claimed"
-        blurb={`Every figure here is measured on our own hardware (${BENCH.machineLabel}). No borrowed benchmarks.`}
+        blurb={`Every figure here is measured on our own hardware (${BENCH.machineLabel}). Gas is local-EVM (Foundry), not Hedera testnet; timings are upper bounds under load.`}
         right={<Badge tone="ok">measured</Badge>}
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <Stat label="On-chain verify (WOTS+)" value={`${BENCH.verifierGasMedian.toLocaleString()} gas`} sub="median, Solidity assembly" />
-        <Stat label="Break-even batch" value={`≈ ${BENCH.breakEvenN} sigs`} sub="aggregate beats raw signatures" />
-        <Stat label="Aggregate proof" value={`${pts.length ? pts[pts.length - 1].proofKB : "—"} KB`} sub={`at N=${pts.length ? pts[pts.length - 1].n : "—"} (stays ~flat)`} />
+        <Stat label="On-chain verify (WOTS+)" value={`${BENCH.verifierGasMedian.toLocaleString()} gas`} sub="median of 1,000, h=10 (verifyAndConsume)" />
+        <Stat label="Pooling reduction" value={`up to ${BENCH.poolReductionMax}×`} sub={`${BENCH.poolReduction64}× at N=64 · break-even ≈ ${BENCH.breakEvenN}`} />
+        <Stat label="leanVM aggregation" value={`~${BENCH.aggThroughput} sig/s`} sub={`decode+verify ${BENCH.verifyMsLo}–${BENCH.verifyMsHi} ms`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
