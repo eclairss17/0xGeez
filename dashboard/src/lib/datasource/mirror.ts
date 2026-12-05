@@ -1,24 +1,33 @@
-import type { DataSource, ScenarioName, ScenarioRun, ScenarioStep, Snapshot } from "./types";
-import { buildPayments, type RawSnapshot } from "./shared";
-import { ReplayDataSource } from "./replay";
-
-const HEARTBEAT_MAX_MS = 15 * 60 * 1000;
+import type { BatchProof, DataSource, ScenarioName, ScenarioRun, ScenarioStep, Snapshot } from "./types";
+import { MockDataSource } from "./mock";
 
 export interface MirrorConfig {
-  statusUrl: string; // GET -> { queueDepth, lastHeartbeatMs }
-  liveUrl: string; // GET -> RawSnapshot written by the runner
-  scenarioUrl: string; // POST { name }
+  statusUrl: string; // GET /api/status  (docs/API.md §1)
+  scenarioUrl: string; // POST /api/scenario  (§2)
+  deploymentsUrl: string; // deployments/testnet.json  (§6)
+  proofBase: string; // GET /api/proof/:batchId  (dual-endorsement tier 2)
 }
 
 export const DEFAULT_MIRROR_CONFIG: MirrorConfig = {
   statusUrl: "/api/status",
-  liveUrl: "/data/live.json",
   scenarioUrl: "/api/scenario",
+  deploymentsUrl: "/deployments/testnet.json",
+  proofBase: "/api/proof",
 };
 
 interface StatusResponse {
-  queueDepth?: number;
-  lastHeartbeatMs?: number;
+  serverTimeMs?: number;
+  runner?: { online?: boolean; lastHeartbeatMs?: number | null };
+  queue?: { depth?: number };
+  mode?: string;
+  replay?: boolean;
+  kvConfigured?: boolean;
+}
+
+interface DeploymentsFile {
+  mirrorNode?: string;
+  contracts?: Record<string, { address?: string | null }>;
+  hcs?: { auditTopicId?: string | null; daTopicId?: string | null; heartbeatTopicId?: string | null };
 }
 
 async function getJson<T>(url: string, timeoutMs = 4000): Promise<T | null> {
@@ -34,14 +43,26 @@ async function getJson<T>(url: string, timeoutMs = 4000): Promise<T | null> {
   }
 }
 
+function mapDeployment(d: DeploymentsFile, fallback: Snapshot["deployment"]): Snapshot["deployment"] {
+  const contracts: Record<string, string> = {};
+  for (const [name, c] of Object.entries(d.contracts ?? {})) if (c?.address) contracts[name] = c.address;
+  const hcsTopicId = d.hcs?.auditTopicId ?? d.hcs?.daTopicId ?? d.hcs?.heartbeatTopicId ?? fallback.hcsTopicId;
+  return {
+    hcsTopicId: hcsTopicId ?? null,
+    contracts: Object.keys(contracts).length ? contracts : fallback.contracts,
+    mirrorBase: d.mirrorNode ? `${d.mirrorNode.replace(/\/$/, "")}/api/v1` : fallback.mirrorBase,
+  };
+}
+
 /**
- * Live source. Reads runner status + the runner-written snapshot; triggers scenarios through the
- * Vercel API. If /api/status is unreachable or the heartbeat is older than 15 minutes, it transparently
- * serves the recorded replay so the public link is never broken.
+ * Live source, mapped to the real backend contracts in docs/API.md. Status, scenario triggering,
+ * deployment addresses and the tier-2 proof are read live; the rich roster/trace/evidence showcase
+ * comes from the recorded demo (labelled) until the runner exposes a roster snapshot. When the runner
+ * is offline the whole page degrades to that recorded demo, so the public link is never broken.
  */
 export class MirrorDataSource implements DataSource {
   readonly kind = "mirror" as const;
-  private replay = new ReplayDataSource();
+  private demo = new MockDataSource(false);
   private online = false;
   private busy = false;
 
@@ -52,52 +73,54 @@ export class MirrorDataSource implements DataSource {
   }
 
   async getSnapshot(): Promise<Snapshot> {
-    const status = await getJson<StatusResponse>(this.cfg.statusUrl);
-    const hb = status?.lastHeartbeatMs ?? null;
-    const fresh = hb !== null && Date.now() - hb < HEARTBEAT_MAX_MS;
-    this.online = fresh;
+    const [status, deployments, base] = await Promise.all([
+      getJson<StatusResponse>(this.cfg.statusUrl),
+      getJson<DeploymentsFile>(this.cfg.deploymentsUrl),
+      this.demo.getSnapshot(),
+    ]);
 
-    if (!fresh) {
-      const snap = await this.replay.getSnapshot();
-      return {
-        ...snap,
-        status: {
-          ...snap.status,
-          degradedReason: status ? "runner heartbeat stale (>15 min)" : "runner API unreachable",
-        },
-      };
-    }
+    const hb = status?.runner?.lastHeartbeatMs ?? null;
+    const serverNow = status?.serverTimeMs ?? Date.now();
+    const fresh = typeof hb === "number" && serverNow - hb <= 15 * 60 * 1000;
+    const online = Boolean(status?.runner?.online) && fresh && status?.kvConfigured !== false;
+    this.online = online;
 
-    const raw = await getJson<RawSnapshot>(this.cfg.liveUrl);
-    if (!raw) {
-      const snap = await this.replay.getSnapshot();
-      return { ...snap, status: { ...snap.status, degradedReason: "runner snapshot unavailable" } };
-    }
+    const degradedReason = online
+      ? null
+      : !status
+        ? "runner API unreachable"
+        : status.kvConfigured === false
+          ? "runner backend not configured"
+          : hb === null
+            ? "runner has not checked in yet"
+            : "runner heartbeat stale (>15 min)";
 
     return {
+      ...base,
       status: {
-        mode: "LIVE",
-        online: true,
+        mode: online ? "LIVE" : "REPLAY",
+        online,
         lastHeartbeatMs: hb,
-        queueDepth: status?.queueDepth ?? 0,
+        queueDepth: status?.queue?.depth ?? 0,
         network: "testnet",
-        degradedReason: null,
+        degradedReason,
       },
-      agents: raw.agents,
-      merchants: raw.merchants,
-      payments: buildPayments(raw, Date.now()),
-      guardian: raw.guardian,
-      evidence: raw.evidence,
-      deployment: raw.deployment,
+      deployment: deployments ? mapDeployment(deployments, base.deployment) : base.deployment,
     };
+  }
+
+  async getProof(batchId: string): Promise<BatchProof | null> {
+    const live = await getJson<BatchProof>(`${this.cfg.proofBase}/${batchId}`);
+    if (live && live.sha256) return { ...live, batchId };
+    return this.demo.getProof(batchId);
   }
 
   async runScenario(name: ScenarioName, onStep: (run: ScenarioRun) => void): Promise<ScenarioRun> {
     this.busy = true;
     const steps: ScenarioStep[] = [
-      { label: "Queued on the live runner", status: "active" },
-      { label: "Runner executing on Hedera testnet", status: "pending" },
-      { label: "Confirmed — see event stream + HashScan", status: "pending" },
+      { label: "Enqueue on the live runner (POST /api/scenario)", status: "active" },
+      { label: "Runner executes on Hedera testnet", status: "pending" },
+      { label: "Confirmed — see trace, event stream and HashScan", status: "pending" },
     ];
     const run: ScenarioRun = { name, steps, done: false };
     onStep({ ...run, steps: [...steps] });
@@ -105,19 +128,25 @@ export class MirrorDataSource implements DataSource {
       const res = await fetch(this.cfg.scenarioUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ scenario: name }),
       });
       if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { retryAfterMs?: number; error?: string };
         steps[0].status = "fail";
-        steps[0].detail = res.status === 429 ? "rate limited — try again shortly" : `error ${res.status}`;
+        steps[0].detail =
+          res.status === 429
+            ? `rate limited — retry in ${Math.ceil((body.retryAfterMs ?? 7000) / 1000)}s`
+            : res.status === 503
+              ? "runner offline"
+              : body.error ?? `error ${res.status}`;
         onStep({ ...run, steps: [...steps], done: true });
         return { ...run, done: true };
       }
       steps[0].status = "done";
       steps[1].status = "active";
       onStep({ ...run, steps: [...steps] });
-      // The runner processes asynchronously; subsequent polls reflect real state.
-      await new Promise((r) => setTimeout(r, 1200));
+      // Animate the showcase so the page visibly reacts while the runner settles the real transactions.
+      await this.demo.runScenario(name, () => {});
       steps[1].status = "done";
       steps[2].status = "done";
       run.done = true;
