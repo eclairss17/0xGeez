@@ -1,0 +1,17 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["../../contracts/lib"]
+solc_version = "0.8.28"
+optimizer = true
+optimizer_runs = 10000
+via_ir = true
+evm_version = "cancun"
+# Import the REAL contracts under test (read-only) and write raw samples to bench/results.
+allow_paths = ["../../contracts"]
+remappings = [
+  "forge-std/=../../contracts/lib/forge-std/src/",
+  "contracts/=../../contracts/src/",
+]
+fs_permissions = [{ access = "read-write", path = "../results" }]

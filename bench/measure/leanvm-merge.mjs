@@ -1,5 +1,6 @@
 // Merge leanVM raw JSONL into bench/results/leanvm.json + leanvm.csv (committed summaries).
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { summarize, round, toCsv } from "../lib/stats.mjs";
@@ -8,6 +9,8 @@ const rawPath = process.argv[2];
 if (!rawPath) throw new Error("usage: leanvm-merge.mjs <raw.jsonl>");
 const here = dirname(fileURLToPath(import.meta.url));
 const resultsDir = join(here, "..", "results");
+const proofsDir = join(resultsDir, "proofs");
+const internalRaw = "/local/home/ekleen/0xgeez-internal/raw";
 const env = JSON.parse(readFileSync(join(resultsDir, "env.json"), "utf8"));
 
 const lines = readFileSync(rawPath, "utf8").trim().split("\n").map((l) => JSON.parse(l));
@@ -16,14 +19,27 @@ const runEnvEnd = lines.find((l) => l.type === "env_end") ?? {};
 const meta = lines.find((l) => l.type === "meta") ?? {};
 const runs = lines.filter((l) => l.type === "run");
 
-// Break-even N: smallest N where proof_bytes < raw_sig_bytes (pooled beats raw signatures).
+function sha256(path) {
+  if (!path || !existsSync(path)) return null;
+  return "sha256:" + createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+function proofPath(r) {
+  const dir = r.committed ? proofsDir : internalRaw;
+  return join(dir, r.proof_bin);
+}
+
 let breakEven = null;
-for (const r of runs.sort((a, b) => a.n - b.n)) {
+for (const r of [...runs].sort((a, b) => a.n - b.n)) {
   if (r.proof_bytes < r.raw_sig_bytes) { breakEven = r.n; break; }
 }
 
+const verifyPath = join(resultsDir, "leanvm-verify.json");
+let verify = null;
+if (existsSync(verifyPath)) { try { verify = JSON.parse(readFileSync(verifyPath, "utf8")); } catch {} }
+
 const out = {
-  measure: "leanVM recursive aggregation (Measure 5)",
+  measure: "leanVM recursive aggregation + verifiable evidence (Measure 5)",
+  scheme_under_test: "leanXMSS (lean_pq): keccak-256 truncated to 16B, WOTS+C w=2 v=58, two height-16 XMSS layers, 186 keccak perms/verify, lifetime 2^32",
   machine: env.machine,
   git_commit: env.git_commit,
   lean_pq_bindings_rev: meta.lean_pq_bindings_rev,
@@ -41,16 +57,22 @@ const out = {
     sign_sigs_per_s: meta.sign_sigs_per_s,
     verify_sigs_per_s: meta.verify_sigs_per_s,
     xmss_sig_len_bytes: meta.xmss_sig_len_bytes,
+    xmss_pubkey_len_bytes: meta.xmss_pubkey_len_bytes,
   },
   break_even_n: breakEven,
   raw_file: rawPath.replace(/.*\/bench\//, "bench/"),
-  runs: runs.map((r) => {
+  verification: verify,
+  runs: [...runs].sort((a, b) => a.n - b.n).map((r) => {
     const agg = summarize(r.agg_ms);
     const dv = summarize(r.decode_verify_ms);
     return {
       n: r.n,
+      individually_verified: r.individually_verified,
       raw_sig_bytes: r.raw_sig_bytes,
       proof_bytes: r.proof_bytes,
+      proof_sha256: sha256(proofPath(r)),
+      proof_bin: r.proof_bin,
+      proof_committed: r.committed,
       bytes_per_sig_pooled: round(r.bytes_per_sig_pooled, 1),
       compression_vs_raw: round(r.compression_vs_raw, 3),
       agg_ms: { ...mapRound(agg), samples: r.agg_ms },
@@ -68,6 +90,7 @@ writeFileSync(join(resultsDir, "leanvm.json"), JSON.stringify(out, null, 2) + "\
 
 const csvRows = out.runs.map((r) => ({
   n: r.n,
+  individually_verified: r.individually_verified,
   raw_sig_bytes: r.raw_sig_bytes,
   proof_bytes: r.proof_bytes,
   bytes_per_sig_pooled: r.bytes_per_sig_pooled,
@@ -81,9 +104,9 @@ const csvRows = out.runs.map((r) => ({
 writeFileSync(
   join(resultsDir, "leanvm.csv"),
   toCsv(
-    ["n", "raw_sig_bytes", "proof_bytes", "bytes_per_sig_pooled", "compression_vs_raw", "agg_ms_median", "agg_ms_p95", "agg_sigs_per_s", "decode_verify_ms_median", "decode_verify_ms_p95"],
+    ["n", "individually_verified", "raw_sig_bytes", "proof_bytes", "bytes_per_sig_pooled", "compression_vs_raw", "agg_ms_median", "agg_ms_p95", "agg_sigs_per_s", "decode_verify_ms_median", "decode_verify_ms_p95"],
     csvRows,
   ),
 );
 
-console.log(`leanvm.json + leanvm.csv written (${out.runs.length} batch sizes, break-even N=${breakEven})`);
+console.log(`leanvm.json + leanvm.csv written (${out.runs.length} sizes, break-even N=${breakEven})`);
