@@ -8,6 +8,7 @@
   "scripts": {
     "keygen": "tsx src/keygen.ts",
     "deploy": "tsx src/deploy.ts",
+    "runner": "tsx src/runner.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
