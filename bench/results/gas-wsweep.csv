@@ -1,0 +1,4 @@
+w,len,signature_bytes,avg_chainwalk_hashes,max_chainwalk_hashes,ref_leaf_gas_median,sig_calldata_standard_gas,sig_calldata_eip7623_floor_gas
+4,133,4256,199.5,399,221368,68096,170240
+16,67,2144,502.5,1005,299611,34304,85760
+256,34,1088,4335,8670,3618730,17408,43520

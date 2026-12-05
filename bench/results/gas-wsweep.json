@@ -1,0 +1,73 @@
+{
+  "measure": "WOTS+ Winternitz parameter sweep w in {4,16,256} (Measure 6)",
+  "method": "Bench-only generalized WOTS+ (keccak, n=32) over 200 (w=4,16) / 60 (w=256) random messages. ref_leaf_gas is leaf reconstruction gas from a REFERENCE Solidity impl (not the shipped assembly), so its ABSOLUTE value is ~3-4x the shipped verifier (compare Measure 1 for w=16); use it only for the RELATIVE trade-off across w. avg_chainwalk_hashes is the implementation-independent keccak count that drives real on-chain gas. signature_bytes and the calldata gas columns are exact.",
+  "caveat": "Local EVM, reference impl for relative comparison only. Real shipped gas is the assembly verifier in Measure 1 (w=16).",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "foundry": "forge 1.10.1 (solc 0.8.28)",
+  "runs": [
+    {
+      "w": 4,
+      "bits_per_digit": 2,
+      "message_digits": 128,
+      "checksum_digits": 5,
+      "len": 133,
+      "signature_bytes": 4256,
+      "avg_chainwalk_hashes": 199.5,
+      "max_chainwalk_hashes": 399,
+      "ref_leaf_gas": {
+        "n": 200,
+        "median": 221368,
+        "p95": 229255,
+        "min": 202885,
+        "max": 235813
+      },
+      "sig_calldata_standard_gas": 68096,
+      "sig_calldata_eip7623_floor_gas": 170240
+    },
+    {
+      "w": 16,
+      "bits_per_digit": 4,
+      "message_digits": 64,
+      "checksum_digits": 3,
+      "len": 67,
+      "signature_bytes": 2144,
+      "avg_chainwalk_hashes": 502.5,
+      "max_chainwalk_hashes": 1005,
+      "ref_leaf_gas": {
+        "n": 200,
+        "median": 299611,
+        "p95": 333354,
+        "min": 244891,
+        "max": 360095
+      },
+      "sig_calldata_standard_gas": 34304,
+      "sig_calldata_eip7623_floor_gas": 85760
+    },
+    {
+      "w": 256,
+      "bits_per_digit": 8,
+      "message_digits": 32,
+      "checksum_digits": 2,
+      "len": 34,
+      "signature_bytes": 1088,
+      "avg_chainwalk_hashes": 4335,
+      "max_chainwalk_hashes": 8670,
+      "ref_leaf_gas": {
+        "n": 60,
+        "median": 3618730,
+        "p95": 4126929,
+        "min": 2884234,
+        "max": 4288201
+      },
+      "sig_calldata_standard_gas": 17408,
+      "sig_calldata_eip7623_floor_gas": 43520
+    }
+  ],
+  "recommendation": "w=16 (the shipped choice, len=67, 2,144 B) is the balanced optimum for Hedera. Relative to it: w=4 cuts verification hashes ~2.5x (~200 vs ~502) but doubles the signature to 4,256 B, raising calldata/EIP-7623-floor gas ~2x; w=256 shrinks the signature to 1,088 B but needs ~8.6x more hashes (~4,335), so on-chain verification gas explodes. On an EVM where hashing dominates execution gas, moving above w=16 is strictly worse for gas; dropping to w=4 only helps if calldata is free (it is not, under EIP-7623). w=16 keeps both execution and calldata moderate."
+}
