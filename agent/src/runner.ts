@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   };
 
   if (process.env.RUNNER_ONCE === "1") {
-    await loop.ambientRound();
+    await loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message));
     await beat();
     console.log("[runner] RUNNER_ONCE complete; spent", loop.spentTinybar.toString(), "tinybar");
     return;
