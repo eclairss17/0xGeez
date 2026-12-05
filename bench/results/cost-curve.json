@@ -1,0 +1,115 @@
+{
+  "measure": "Per-payment cost curve: direct vs pooled (Measure 2)",
+  "method": "Arithmetic over MEASURED gas (Measures 1 & 3). Direct = full EOA releaseDirect tx (intrinsic + WOTS+ signature calldata + exec). Pooled = per-payment releaseViaBatch tx + amortized (postBatch+finalize)/N; the signature is published to HCS, not on-chain, and only a challenged claim re-submits it. XMSS height h=10.",
+  "caveat": "Local EVM gas, not Hedera. Optimistic path (no challenges). Calldata byte layout is exact ABI; signature bytes treated as non-zero (keccak outputs).",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "direct_gas_per_payment": 173422,
+  "break_even_N": 4,
+  "curve": [
+    {
+      "N": 1,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 261938,
+      "gas_saving_pct": -51,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 32,
+      "bytes_compression": 77.2
+    },
+    {
+      "N": 2,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 175432,
+      "gas_saving_pct": -1.2,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 48,
+      "bytes_compression": 51.5
+    },
+    {
+      "N": 4,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 132435,
+      "gas_saving_pct": 23.6,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 72,
+      "bytes_compression": 34.3
+    },
+    {
+      "N": 8,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 111193,
+      "gas_saving_pct": 35.9,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 100,
+      "bytes_compression": 24.7
+    },
+    {
+      "N": 16,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 100827,
+      "gas_saving_pct": 41.9,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 130,
+      "bytes_compression": 19
+    },
+    {
+      "N": 32,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 95901,
+      "gas_saving_pct": 44.7,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 161,
+      "bytes_compression": 15.3
+    },
+    {
+      "N": 64,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 93693,
+      "gas_saving_pct": 46,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 192.5,
+      "bytes_compression": 12.8
+    },
+    {
+      "N": 128,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 92846,
+      "gas_saving_pct": 46.5,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 224.25,
+      "bytes_compression": 11
+    },
+    {
+      "N": 256,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 92678,
+      "gas_saving_pct": 46.6,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 256.13,
+      "bytes_compression": 9.6
+    },
+    {
+      "N": 512,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 92850,
+      "gas_saving_pct": 46.5,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 288.06,
+      "bytes_compression": 8.6
+    },
+    {
+      "N": 1024,
+      "direct_gas_per_payment": 173422,
+      "pooled_gas_per_payment": 93192,
+      "gas_saving_pct": 46.3,
+      "onchain_bytes_direct": 2471,
+      "onchain_bytes_pooled": 320.03,
+      "bytes_compression": 7.7
+    }
+  ]
+}

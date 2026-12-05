@@ -1,0 +1,8 @@
+{
+  "measure": "ECDSA secp256k1 ecrecover gas (MEASURED, Measure 8 baseline)",
+  "n": 200,
+  "median": 3275,
+  "min": 3275,
+  "max": 3275,
+  "note": "precompile 0x01 base 3000 + call overhead; local EVM"
+}
