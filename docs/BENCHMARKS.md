@@ -13,7 +13,7 @@ Machine: AMD EPYC 7R13, 8 vCPU, 15 GiB. Tool/commit provenance: [`bench/results/
 |---|-------|----------|
 | 1 | A post-quantum signature is verified **on-chain in ~108k gas** (median over 1,000 random messages; keccak WOTS+, h=10). | [`gas-wots.json`](../bench/results/gas-wots.json) |
 | 2 | Pooling drops per-signature **authorization gas up to ~997×** (170k → ~170 at N=1024; **62× at N=64**). | [`cost-curve.json`](../bench/results/cost-curve.json) |
-| 3 | leanVM folds up to **512 signatures into one ~197 KB proof** (near-constant size); decode+verify **18–22 ms**; break-even **≈73 sigs**. | [`leanvm.json`](../bench/results/leanvm.json) |
+| 3 | leanVM aggregates **~195 signatures/s** into one **near-constant ~163–197 KB proof** (N=16→512); decode+verify **16–19 ms**; break-even **≈73 sigs**. | [`leanvm.json`](../bench/results/leanvm.json) |
 | 4 | Fraud-provable escrow: **direct release 112k / batch release 65k gas**; a cheating merchant is refunded **and slashed in ~73k**. | [`gas-escrow-pool.json`](../bench/results/gas-escrow-pool.json) |
 | 5 | One **32-byte master seed** replaces a naive per-leaf key store — **68,608× smaller at height 10** (up to 70M× at height 20). | [`signer.json`](../bench/results/signer.json) |
 | 6 | Our on-chain primitive rests **only on keccak pre-image resistance (Grover)** — the one assumption the Nov 30 Module-LWE result does not touch. | [`comparison.json`](../bench/results/comparison.json) |
@@ -85,22 +85,21 @@ WOTS+/XMSS signer (`agent/src/crypto`), byte-identical to the on-chain verifier.
 
 ## 5. leanVM aggregation (verifiable)
 
-leanXMSS via `lean_pq` (rev 0514694): 2,404-byte signature, 32-byte public key. Sizes, compression,
-break-even, decode/verify and the verification checks are **load-independent**; aggregation **times**
-were contended and are upper bounds.[^leanload] ([`leanvm.csv`](../bench/results/leanvm.csv),
+leanXMSS via `lean_pq` (rev 0514694): 2,404-byte signature, 32-byte public key. Built with the
+AVX2+PCLMULQDQ binary-field kernels the bindings require.[^avx2] ([`leanvm.csv`](../bench/results/leanvm.csv),
 [chart](../bench/results/charts/leanvm-proofsize.svg))
 
-| N | raw sig bytes | proof bytes | compression | decode+verify median | individually verified |
-|---|---|---|---|---|---|
-| 16 | 38,464 | 162,960 | 0.24× | 18.5 ms | 16/16 |
-| 64 | 153,856 | 174,060 | 0.88× | 21.4 ms | 64/64 |
-| 128 | 307,712 | 175,992 | 1.75× | 20.7 ms | 128/128 |
-| 256 | 615,424 | 189,744 | 3.24× | 18.8 ms | 256/256 |
-| 512 | 1,230,848 | 196,916 | **6.25×** | 22.0 ms | 512/512 |
+| N | raw sig bytes | proof bytes | compression | aggregate median | agg throughput | decode+verify | verified |
+|---|---|---|---|---|---|---|---|
+| 16 | 38,464 | 162,960 | 0.24× | 202 ms | 79 sig/s | 16.3 ms | 16/16 |
+| 64 | 153,856 | 174,060 | 0.88× | 411 ms | 156 sig/s | 18.4 ms | 64/64 |
+| 128 | 307,712 | 175,992 | 1.75× | 728 ms | 176 sig/s | 18.0 ms | 128/128 |
+| 256 | 615,424 | 189,744 | 3.24× | 1,326 ms | 193 sig/s | 18.9 ms | 256/256 |
+| 512 | 1,230,848 | 196,916 | **6.25×** | 2,627 ms | **195 sig/s** | 18.7 ms | 512/512 |
 
 - **Break-even ≈73 signatures** (proof first beats raw signatures between N=64 and N=128).
 - **Verifiable evidence:** the N=16 and N=64 proofs are committed ([`bench/results/proofs/`](../bench/results/proofs)) with their claims and sha256 ([`leanvm.json`](../bench/results/leanvm.json) → `runs[].proof_sha256`). The `verify` subcommand re-decodes each proof and runs two negative checks — flipping one proof byte and changing one claim's message both **fail as expected** ([`leanvm-verify.json`](../bench/results/leanvm-verify.json)).
-- Signing: 328 ms/sig (3.0/s); verify 0.073 ms/sig (13,600/s); keygen 11 s/key.[^leanload]
+- Signing: **93.6 ms/sig (10.7/s)**; verify 0.071 ms/sig (14,000/s); keygen 10.7 s/key.[^avx2]
 
 ## 6. Winternitz parameter sweep (w ∈ {4,16,256})
 
@@ -130,8 +129,25 @@ function: **11.4M decisions/s** (87 ns/decision). The keystore reserve is fsync-
 ## 8. Dual-endorsement signing
 
 Each payment is signed over the same 32-byte digest with keccak WOTS+ (on-chain) **and** leanXMSS
-(aggregated off-chain) ([`dual-sign.json`](../bench/results/dual-sign.json)): **346.7 ms/payment
-(2.88/s)**, bottlenecked by leanXMSS (18× slower than WOTS+ alone).[^load]
+(aggregated off-chain) ([`dual-sign.json`](../bench/results/dual-sign.json)): **112 ms/payment
+(8.9/s)**, bottlenecked by leanXMSS (5× slower than WOTS+ alone).[^load]
+
+## 10. Reed-Solomon rate sweep (leanVM proof size vs prove time)
+
+The leanVM proof's Reed-Solomon blowup exponent `LOG_INV_RATE` trades proof size against proving
+time (verification is ~constant). Upstream hard-codes rate 2; this sweep uses a bench-only patched
+copy of the bindings.[^rspatch] ([`rs-sweep.csv`](../bench/results/rs-sweep.csv))
+
+| rate | N=256 proof | N=256 prove | N=256 verify | N=64 proof | N=64 prove |
+|---|---|---|---|---|---|
+| 1 | 264,512 | 1,202 ms | 21.4 ms | 247,524 | 498 ms |
+| 2 (shipped) | 189,744 | 1,474 ms | 18.7 ms | 174,060 | 446 ms |
+| 3 | 162,732 | 2,150 ms | 17.8 ms | 146,348 | 606 ms |
+| 4 | 148,000 | 2,968 ms | 17.5 ms | 132,352 | 932 ms |
+
+Rate 4 gives a **44% smaller proof than rate 1** but **~2.5× slower proving**; verification is flat.
+Rate 2 (shipped) is a reasonable middle; rate 3–4 is worth it when the ~190 KB proof must shrink and
+prove time is not the bottleneck.
 
 ## 9. Comparison to other schemes
 
@@ -193,6 +209,7 @@ node bench/measure/charts.mjs                                                   
 [^evm]: **Local EVM, not Hedera.** All gas is Foundry/revm opcode gas, not Hedera's fee schedule (Hedera removed its minimum-gas floor in HIP-1249, and prices in USD). Treat gas as EVM-indicative and relative; a Hedera testnet cross-check is deferred until `deployments/testnet.json` exists and the operator account is funded.
 [^load]: **Contention.** The box is shared with two other build agents; load during these runs was ~3–5. CPU-bound wall-clock figures (signer, guardian, dual-sign) are therefore **lower bounds on throughput / upper bounds on latency**; a low-load re-run is pending. Gas and byte sizes are load-independent.
 [^gasreport]: The project's `forge --gas-report` reports a `verifyAndConsume` **median of 144,260** (min 59,236, max 215,206) — the source of the README's "147k". That statistic is weighted by Foundry's boundary-value fuzzing (an all-zero message forces ~960 chain hashes → ~215k; an all-0xff message ~45 → ~59k). The ~108k here is the median over **uniformly random** messages (realistic payment ids, ~500 hashes); the full digit-distribution range is ~59k–215k.
-[^leanload]: leanVM aggregation **times** were captured as load rose from 1.8 to 10.6 (concurrent agents); `agg_ms` and sign throughput are upper bounds pending a low-load re-run. Proof **sizes**, compression, break-even, decode/verify and all verification checks are load-independent and final.
+[^avx2]: leanVM's binary-field speed needs the bindings' `.cargo/config.toml` (`target-feature=+avx2,+pclmulqdq`, the carry-less-multiply kernels). An earlier `bench/leanagg` build lacked it and was **~54× slower** at an identical proof — the source of the old ~3 sig/s and the README's 9.2 / 22.6 / 77.6 s baseline. The config is now committed; the figures here are that AVX2 build at load ≈2. Proof sizes, break-even and decode/verify are build- and load-independent (always correct).
 [^wsweep]: The w-sweep's measured gas comes from a **reference (non-assembly) Solidity** verifier, so its absolute value is ~3–4× the shipped assembly verifier (Measure 1); use it only for the *relative* trade-off. `avg chain-walk hashes` and signature bytes are exact.
 [^cited]: `CITED` figures are standardized/stable (FIPS 204/205, RFC 8032) or reported (EIP-8288, leanVM published throughput); their exact primary-source URLs are pending verification (tracked internally). No comparison figure is invented; unknowns are shown as `—`.
+[^rspatch]: Upstream `lean_pq` hard-codes `LOG_INV_RATE = 2`; the sweep uses a bench-only patched copy kept outside git under `/local/home/ekleen/0xgeez-internal/lean-pq-patched` (adds `aggregate_with_rate`). Verification is rate-agnostic (the proof carries its own rate). Patch recipe is in the internal report.
