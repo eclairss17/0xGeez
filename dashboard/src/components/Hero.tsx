@@ -41,7 +41,7 @@ export default function Hero() {
   const reduction = Math.round((1 - pooled / direct) * 100);
 
   return (
-    <section className="section pt-6">
+    <section id="hero" className="section pt-6">
       <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="animate-fade-up">
           <div className="mb-4 flex flex-wrap items-center gap-2">

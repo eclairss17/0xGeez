@@ -182,6 +182,23 @@ export default function SwarmView({
                   {selected.note}
                 </p>
               )}
+              <div className="mt-3 space-y-1.5">
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="rounded border border-brand/40 bg-brand/10 px-1.5 py-0.5 font-semibold text-brand-soft">Tier 1</span>
+                  <span className="text-ink-dim">WOTS+/keccak · verified on Hedera</span>
+                </div>
+                {selected.batchId ? (
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span className="rounded border border-[#5ac8fa]/40 bg-[#0a84ff]/10 px-1.5 py-0.5 font-semibold text-[#5ac8fa]">Tier 2</span>
+                    <span className="text-ink-dim">leanXMSS · batch <span className="mono">{selected.batchId}</span></span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span className="rounded border border-line bg-bg px-1.5 py-0.5 font-semibold text-ink-faint">Tier 2</span>
+                    <span className="text-ink-faint">direct — not batched</span>
+                  </div>
+                )}
+              </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a href="#verify" className="btn-primary text-xs" onClick={() => onSelect(selected.id)}>
                   Verify in browser →
