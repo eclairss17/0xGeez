@@ -94,9 +94,18 @@ function buildBench(): BenchData {
     }))
     .sort((a, b) => a.n - b.n);
 
-  // Break-even: smallest batch where the aggregate proof is smaller than the raw signatures.
-  const be = agg.find((p) => p.rawKB > 0 && p.rawKB >= p.proofKB);
-  const breakEvenN = be ? be.n : 70;
+  // Break-even: batch size where the aggregate proof equals the raw signatures it replaces.
+  // Interpolated from the per-signature raw size and the (flat) proof size, not the first sampled
+  // row that happens to cross — so it lands near the true crossover (~70) rather than a sample point.
+  const withRaw = bestRuns.filter((r) => (r.raw_sig_bytes ?? 0) > 0 && r.n > 0);
+  let breakEvenN = 70;
+  if (withRaw.length) {
+    const biggest = withRaw.reduce((a, b) => (b.n > a.n ? b : a));
+    const rawPerSigBytes = (biggest.raw_sig_bytes ?? 0) / biggest.n;
+    const proofBytesAvg =
+      bestRuns.reduce((s, r) => s + (r.proof_bytes ?? r.proofBytes ?? 0), 0) / bestRuns.length;
+    if (rawPerSigBytes > 0 && proofBytesAvg > 0) breakEvenN = Math.round(proofBytesAvg / rawPerSigBytes);
+  }
 
   const m = machine ?? {};
   const machineLabel = m.cpu ? `${m.cpu} · ${m.cores ?? "?"} cores · ${m.ram_gb ?? "?"} GB` : "dev machine";
