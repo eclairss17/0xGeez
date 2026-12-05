@@ -1,0 +1,86 @@
+// Runner loop core, independent of transport and chain so it can be driven by SimulatedChain + an
+// in-memory queue in tests and by the live ethers/HCS stack in production. tick() processes at most one
+// queued job; ambientRound() runs a background honest payment; both respect the spend cap.
+import type { XmssKey } from "../crypto/xmss.js";
+import { runScenario, type ScenarioDeps } from "../swarm/scenario.js";
+import type { ChainAdapter } from "../swarm/chain.js";
+import type { GasSummary, RunResult, Scenario } from "../swarm/events.js";
+import type { Heartbeat, KvQueue } from "./kvQueue.js";
+
+export interface RunnerDeps {
+  chain: ChainAdapter;
+  queue: KvQueue;
+  key: XmssKey;
+  reserveLeaf: () => number;
+  agentAddress: string;
+  merchant: string;
+  gas: GasSummary;
+  simulatedDowngrade: unknown[];
+  spendCapTinybar: bigint;
+  perScenarioTinybar: bigint; // conservative estimate charged against the cap per run
+  writeLive: (r: RunResult) => void;
+  onRun?: (r: RunResult) => Promise<void> | void; // optional: publish DA / append HCS audit
+  now?: () => number;
+}
+
+export class RunnerLoop {
+  spentTinybar = 0n;
+  processingId: string | null = null;
+
+  constructor(private readonly d: RunnerDeps) {}
+
+  private now(): number { return (this.d.now ?? Date.now)(); }
+
+  private underCap(): boolean {
+    return this.spentTinybar + this.d.perScenarioTinybar <= this.d.spendCapTinybar;
+  }
+
+  private scenarioDeps(): ScenarioDeps {
+    return {
+      chain: this.d.chain, key: this.d.key, reserveLeaf: this.d.reserveLeaf,
+      agentAddress: this.d.agentAddress, merchant: this.d.merchant, gas: this.d.gas,
+      simulatedDowngrade: this.d.simulatedDowngrade,
+    };
+  }
+
+  private async run(scenario: Scenario): Promise<RunResult> {
+    const r = await runScenario(scenario, this.scenarioDeps());
+    // cirg_downgrade spends no HBAR; everything else settles at least one transaction.
+    if (scenario !== "cirg_downgrade") this.spentTinybar += this.d.perScenarioTinybar;
+    this.d.writeLive(r);
+    await this.d.onRun?.(r);
+    return r;
+  }
+
+  /** Process at most one queued job. Returns the run, or null if the queue was empty or the cap is hit. */
+  async tick(): Promise<RunResult | null> {
+    const job = await this.d.queue.pop();
+    if (!job) return null;
+    if (!this.underCap()) return null; // spend cap reached: drop paid work, stay alive
+    this.processingId = job.id;
+    try {
+      return await this.run(job.scenario);
+    } finally {
+      this.processingId = null;
+    }
+  }
+
+  /** Background activity so the dashboard is never idle. */
+  async ambientRound(): Promise<RunResult | null> {
+    if (!this.underCap()) return null;
+    return this.run("honest");
+  }
+
+  heartbeat(): Heartbeat {
+    return {
+      ms: this.now(),
+      spentTinybar: this.spentTinybar.toString(),
+      capTinybar: this.d.spendCapTinybar.toString(),
+      processingId: this.processingId,
+    };
+  }
+
+  async publishHeartbeat(): Promise<void> {
+    await this.d.queue.setHeartbeat(this.heartbeat());
+  }
+}
