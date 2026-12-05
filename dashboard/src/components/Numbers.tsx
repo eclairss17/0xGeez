@@ -79,7 +79,7 @@ export default function Numbers() {
               <g key={f}>
                 <line x1={PAD.l} x2={CW - PAD.r} y1={y(maxSec * f, maxSec)} y2={y(maxSec * f, maxSec)} stroke="#23262f" strokeWidth="1" />
                 <text x={PAD.l - 6} y={y(maxSec * f, maxSec) + 3} textAnchor="end" fill="#636a78" fontSize="9">
-                  {Math.round(maxSec * f)}s
+                  {f > 0 ? `${Math.round(maxSec * f)}s` : ""}
                 </text>
               </g>
             ))}
