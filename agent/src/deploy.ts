@@ -1,0 +1,80 @@
+// Deploys WotsVerifier, AggregationPool and Escrow to Hedera testnet over the Hashio JSON-RPC relay
+// (chain 296), then writes deployments/testnet.json. HCS topics are created by the runner (which runs on
+// a network with native gRPC), not here. Runs unchanged once the operator account is funded.
+//
+//   npm run deploy           # live deploy (needs a funded OPERATOR_KEY in .env)
+//   DRY=1 npm run deploy     # offline: encode constructor calldata and report, send nothing
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { ContractFactory, JsonRpcProvider, Wallet, parseEther } from "ethers";
+import { loadOrCreateAgentKey } from "./agentKey.js";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const DRY = process.env.DRY === "1";
+
+function artifact(name: string): { abi: unknown[]; bytecode: string } {
+  const j = JSON.parse(readFileSync(join(root, "contracts", "out", `${name}.sol`, `${name}.json`), "utf8"));
+  return { abi: j.abi, bytecode: j.bytecode.object };
+}
+
+function readEnv(): Record<string, string> {
+  const path = join(root, ".env");
+  if (!existsSync(path)) return {};
+  const env: Record<string, string> = {};
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (m) env[m[1]] = m[2];
+  }
+  return env;
+}
+
+async function main(): Promise<void> {
+  const deployments = JSON.parse(readFileSync(join(root, "deployments", "testnet.json"), "utf8"));
+  const { pub } = loadOrCreateAgentKey(join(root, "agent", ".keys"), deployments.agentKey.height);
+  const minBond = BigInt(deployments.params.minBondWeibar ?? parseEther("1"));
+  const window = Number(deployments.params.challengeWindowSec ?? 300);
+
+  const V = artifact("WotsVerifier");
+  const P = artifact("AggregationPool");
+  const E = artifact("Escrow");
+
+  if (DRY) {
+    const vTx = await new ContractFactory(V.abi, V.bytecode).getDeployTransaction(pub.seed, pub.root, pub.height);
+    console.log("[DRY] agent key root:", pub.root, "height", pub.height);
+    console.log("[DRY] WotsVerifier deploy calldata bytes:", (vTx.data!.length - 2) / 2);
+    console.log("[DRY] AggregationPool args: <verifier>,", minBond.toString(), window);
+    console.log("[DRY] Escrow args: <verifier>, <pool>,", minBond.toString());
+    console.log("[DRY] ok — nothing sent. Fund OPERATOR_KEY and run without DRY to deploy.");
+    return;
+  }
+
+  const env = readEnv();
+  if (!env.OPERATOR_KEY) throw new Error("OPERATOR_KEY missing in .env");
+  const provider = new JsonRpcProvider(deployments.jsonRpc, deployments.chainId);
+  const wallet = new Wallet(env.OPERATOR_KEY.startsWith("0x") ? env.OPERATOR_KEY : `0x${env.OPERATOR_KEY}`, provider);
+  console.log("deployer:", wallet.address);
+
+  const verifier = await new ContractFactory(V.abi, V.bytecode, wallet).deploy(pub.seed, pub.root, pub.height);
+  await verifier.waitForDeployment();
+  const pool = await new ContractFactory(P.abi, P.bytecode, wallet).deploy(await verifier.getAddress(), minBond, window);
+  await pool.waitForDeployment();
+  const escrow = await new ContractFactory(E.abi, E.bytecode, wallet).deploy(await verifier.getAddress(), await pool.getAddress(), minBond);
+  await escrow.waitForDeployment();
+
+  deployments.deployedAtIso = new Date().toISOString();
+  deployments.deployer = wallet.address;
+  deployments.agentKey.seed = pub.seed;
+  deployments.agentKey.root = pub.root;
+  deployments.contracts.WotsVerifier = { address: await verifier.getAddress(), txHash: verifier.deploymentTransaction()?.hash ?? null };
+  deployments.contracts.AggregationPool = { address: await pool.getAddress(), txHash: pool.deploymentTransaction()?.hash ?? null };
+  deployments.contracts.Escrow = { address: await escrow.getAddress(), txHash: escrow.deploymentTransaction()?.hash ?? null };
+  writeFileSync(join(root, "deployments", "testnet.json"), JSON.stringify(deployments, null, 2) + "\n");
+
+  console.log("WotsVerifier   ", deployments.contracts.WotsVerifier.address);
+  console.log("AggregationPool", deployments.contracts.AggregationPool.address);
+  console.log("Escrow         ", deployments.contracts.Escrow.address);
+  console.log("wrote deployments/testnet.json");
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
