@@ -1,0 +1,51 @@
+{
+  "measure": "Periodic read-only full-suite run",
+  "run_at": "2026-12-04T10:35:56.760Z",
+  "git_commit": "7803539",
+  "note": "Read-only: ran other agents' suites unchanged. No failures. See docs/TESTING.md for what each proves.",
+  "suites": [
+    {
+      "suite": "contracts forge test",
+      "tests": 36,
+      "passed": 36,
+      "failed": 0,
+      "config": "fuzz runs=1000 (foundry.toml); Escrow/Pool invariant suites (foundry default runs=256, depth=500)"
+    },
+    {
+      "suite": "verifyAndConsume forge --gas-report",
+      "metric": "gas",
+      "min": 59236,
+      "median": 144260,
+      "mean": 153873,
+      "max": 215206,
+      "calls": 1096,
+      "note": "boundary-weighted by fuzz; uniform-random median is ~108k (Measure 1)"
+    },
+    {
+      "suite": "agent vitest",
+      "files": 12,
+      "tests": 52,
+      "passed": 52,
+      "failed": 0,
+      "note": "incl. SIGKILL crash injection (both counters) + real leanVM aggregate/verify round-trip + watcher retry/backoff negative test"
+    },
+    {
+      "suite": "TLC spec/Guardian.tla",
+      "result": "no error",
+      "distinct_states": 10,
+      "checks": "TypeOK, NoThrash, Liveness, no deadlock"
+    },
+    {
+      "suite": "cross-language vectors (bench, on-chain)",
+      "count": 2000,
+      "verified_on_chain": 2000,
+      "height": 6,
+      "note": "TS signer vs Solidity verifier; non-consuming verify across 8 chunks"
+    },
+    {
+      "suite": "keystore crash-injection",
+      "result": "no leaf reused across repeated SIGKILL",
+      "note": "part of agent vitest"
+    }
+  ]
+}
