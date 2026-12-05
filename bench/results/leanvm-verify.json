@@ -1,0 +1,5 @@
+[
+{"file":"/local/home/ekleen/0xgeez/bench/results/proofs/agg-n16.bin","n_claims":16,"proof_bytes":162960,"verify_ms":[20.43,19.19,18.81,18.68,18.68,18.70,18.46,18.93,18.65,19.94,19.76,19.47],"median_verify_ms":18.87,"negative_flip_proof_byte":"failed-as-expected","negative_change_claim_message":"failed-as-expected","ok":true}
+,
+{"file":"/local/home/ekleen/0xgeez/bench/results/proofs/agg-n64.bin","n_claims":64,"proof_bytes":174060,"verify_ms":[22.82,20.63,19.61,19.73,19.52,19.53,19.08,19.26,19.17,19.16,19.16,19.33],"median_verify_ms":19.42,"negative_flip_proof_byte":"failed-as-expected","negative_change_claim_message":"failed-as-expected","ok":true}
+]

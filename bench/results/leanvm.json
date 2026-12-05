@@ -1,0 +1,316 @@
+{
+  "measure": "leanVM recursive aggregation + verifiable evidence (Measure 5)",
+  "scheme_under_test": "leanXMSS (lean_pq): keccak-256 truncated to 16B, WOTS+C w=2 v=58, two height-16 XMSS layers, 186 keccak perms/verify, lifetime 2^32",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "lean_pq_bindings_rev": "051469466187ff870747830484635b552c5e289b",
+  "log_inv_rate": 2,
+  "load_at_start": {
+    "load1": 1.82,
+    "load5": 1.24,
+    "load15": 1.55
+  },
+  "load_at_end": {
+    "load1": 10.61,
+    "load5": 9.09,
+    "load15": 6.21
+  },
+  "started_at": "2026-12-04T09:34:43Z",
+  "ended_at": "2026-12-04T09:58:59Z",
+  "samples": 3,
+  "keys": 4,
+  "signing": {
+    "keygen_ms_per_key": 11033,
+    "sign_ms_per_sig": 328.018,
+    "verify_ms_per_sig": 0.0732,
+    "sign_sigs_per_s": 3,
+    "verify_sigs_per_s": 13652.5,
+    "xmss_sig_len_bytes": 2404,
+    "xmss_pubkey_len_bytes": 32
+  },
+  "break_even_n": 128,
+  "raw_file": "bench/results/raw/leanvm-20261204T093443Z.jsonl",
+  "verification": [
+    {
+      "file": "/local/home/ekleen/0xgeez/bench/results/proofs/agg-n16.bin",
+      "n_claims": 16,
+      "proof_bytes": 162960,
+      "verify_ms": [
+        20.43,
+        19.19,
+        18.81,
+        18.68,
+        18.68,
+        18.7,
+        18.46,
+        18.93,
+        18.65,
+        19.94,
+        19.76,
+        19.47
+      ],
+      "median_verify_ms": 18.87,
+      "negative_flip_proof_byte": "failed-as-expected",
+      "negative_change_claim_message": "failed-as-expected",
+      "ok": true
+    },
+    {
+      "file": "/local/home/ekleen/0xgeez/bench/results/proofs/agg-n64.bin",
+      "n_claims": 64,
+      "proof_bytes": 174060,
+      "verify_ms": [
+        22.82,
+        20.63,
+        19.61,
+        19.73,
+        19.52,
+        19.53,
+        19.08,
+        19.26,
+        19.17,
+        19.16,
+        19.16,
+        19.33
+      ],
+      "median_verify_ms": 19.42,
+      "negative_flip_proof_byte": "failed-as-expected",
+      "negative_change_claim_message": "failed-as-expected",
+      "ok": true
+    }
+  ],
+  "runs": [
+    {
+      "n": 16,
+      "individually_verified": 16,
+      "raw_sig_bytes": 38464,
+      "proof_bytes": 162960,
+      "proof_sha256": "sha256:c573bfd1cbf8692cd8a55ff96346d0d19bf0e2522541508f15a1ff678610cef3",
+      "proof_bin": "agg-n16.bin",
+      "proof_committed": true,
+      "bytes_per_sig_pooled": 10185,
+      "compression_vs_raw": 0.236,
+      "agg_ms": {
+        "n": 3,
+        "min": 9538,
+        "median": 10762,
+        "p95": 10999.6,
+        "max": 11026,
+        "mean": 10442,
+        "samples": [
+          9538,
+          10762,
+          11026
+        ]
+      },
+      "decode_verify_ms": {
+        "n": 3,
+        "min": 17.7,
+        "median": 18.5,
+        "p95": 21.38,
+        "max": 21.7,
+        "mean": 19.3,
+        "samples": [
+          21.7,
+          18.5,
+          17.7
+        ]
+      },
+      "agg_sigs_per_s": 1.49
+    },
+    {
+      "n": 32,
+      "individually_verified": 32,
+      "raw_sig_bytes": 76928,
+      "proof_bytes": 159044,
+      "proof_sha256": "sha256:b61cf4ee709583cb86ba2fc3068e1511bbe7363916b0f1d21c9273cad55a2099",
+      "proof_bin": "agg-n32.bin",
+      "proof_committed": false,
+      "bytes_per_sig_pooled": 4970.1,
+      "compression_vs_raw": 0.484,
+      "agg_ms": {
+        "n": 3,
+        "min": 14660,
+        "median": 16112,
+        "p95": 18525.8,
+        "max": 18794,
+        "mean": 16522,
+        "samples": [
+          18794,
+          16112,
+          14660
+        ]
+      },
+      "decode_verify_ms": {
+        "n": 3,
+        "min": 18.9,
+        "median": 19.6,
+        "p95": 21.85,
+        "max": 22.1,
+        "mean": 20.2,
+        "samples": [
+          22.1,
+          19.6,
+          18.9
+        ]
+      },
+      "agg_sigs_per_s": 1.99
+    },
+    {
+      "n": 64,
+      "individually_verified": 64,
+      "raw_sig_bytes": 153856,
+      "proof_bytes": 174060,
+      "proof_sha256": "sha256:146fe7719d5e5cd53d3cf76a795e340dbd4519028b6fad8a1a0e4edd938d1b77",
+      "proof_bin": "agg-n64.bin",
+      "proof_committed": true,
+      "bytes_per_sig_pooled": 2719.7,
+      "compression_vs_raw": 0.884,
+      "agg_ms": {
+        "n": 3,
+        "min": 23211,
+        "median": 26381,
+        "p95": 29294.3,
+        "max": 29618,
+        "mean": 26403.33,
+        "samples": [
+          23211,
+          26381,
+          29618
+        ]
+      },
+      "decode_verify_ms": {
+        "n": 3,
+        "min": 21.2,
+        "median": 21.4,
+        "p95": 22.57,
+        "max": 22.7,
+        "mean": 21.77,
+        "samples": [
+          22.7,
+          21.2,
+          21.4
+        ]
+      },
+      "agg_sigs_per_s": 2.43
+    },
+    {
+      "n": 128,
+      "individually_verified": 128,
+      "raw_sig_bytes": 307712,
+      "proof_bytes": 175992,
+      "proof_sha256": "sha256:4a84998652da0672f6b9025edb2051bd666e31949befe475c8c3b561a6248201",
+      "proof_bin": "agg-n128.bin",
+      "proof_committed": false,
+      "bytes_per_sig_pooled": 1374.9,
+      "compression_vs_raw": 1.748,
+      "agg_ms": {
+        "n": 3,
+        "min": 41698,
+        "median": 42135,
+        "p95": 42873,
+        "max": 42955,
+        "mean": 42262.67,
+        "samples": [
+          42955,
+          41698,
+          42135
+        ]
+      },
+      "decode_verify_ms": {
+        "n": 3,
+        "min": 19.6,
+        "median": 20.7,
+        "p95": 22.05,
+        "max": 22.2,
+        "mean": 20.83,
+        "samples": [
+          22.2,
+          20.7,
+          19.6
+        ]
+      },
+      "agg_sigs_per_s": 3.04
+    },
+    {
+      "n": 256,
+      "individually_verified": 256,
+      "raw_sig_bytes": 615424,
+      "proof_bytes": 189744,
+      "proof_sha256": "sha256:99f8f4d4d2a8f79df12ba41d4245a2036f248ffe070cee63f6f422818ada16ed",
+      "proof_bin": "agg-n256.bin",
+      "proof_committed": false,
+      "bytes_per_sig_pooled": 741.2,
+      "compression_vs_raw": 3.243,
+      "agg_ms": {
+        "n": 3,
+        "min": 84881,
+        "median": 97559,
+        "p95": 98556.2,
+        "max": 98667,
+        "mean": 93702.33,
+        "samples": [
+          84881,
+          98667,
+          97559
+        ]
+      },
+      "decode_verify_ms": {
+        "n": 3,
+        "min": 18.3,
+        "median": 18.8,
+        "p95": 21.5,
+        "max": 21.8,
+        "mean": 19.63,
+        "samples": [
+          21.8,
+          18.8,
+          18.3
+        ]
+      },
+      "agg_sigs_per_s": 2.62
+    },
+    {
+      "n": 512,
+      "individually_verified": 512,
+      "raw_sig_bytes": 1230848,
+      "proof_bytes": 196916,
+      "proof_sha256": "sha256:61cc461bbf171f1e723643d33ff5c6ffa48505af2ee00d70009eb2c8ca129271",
+      "proof_bin": "agg-n512.bin",
+      "proof_committed": false,
+      "bytes_per_sig_pooled": 384.6,
+      "compression_vs_raw": 6.251,
+      "agg_ms": {
+        "n": 3,
+        "min": 209658,
+        "median": 226252,
+        "p95": 236599.3,
+        "max": 237749,
+        "mean": 224553,
+        "samples": [
+          209658,
+          237749,
+          226252
+        ]
+      },
+      "decode_verify_ms": {
+        "n": 3,
+        "min": 20.8,
+        "median": 22,
+        "p95": 32.98,
+        "max": 34.2,
+        "mean": 25.67,
+        "samples": [
+          34.2,
+          22,
+          20.8
+        ]
+      },
+      "agg_sigs_per_s": 2.26
+    }
+  ]
+}
