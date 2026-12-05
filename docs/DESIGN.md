@@ -1,0 +1,258 @@
+# Design
+
+How 0xGeez is put together and why each structural choice is the one it is. Cryptographic parameters are
+in [CRYPTO.md](./CRYPTO.md); the threat model is in [SECURITY.md](./SECURITY.md); measured numbers are in
+[BENCHMARKS.md](./BENCHMARKS.md). This document is about the architecture and the reasoning.
+
+## Contents
+
+- [1. Four layers](#1-four-layers)
+- [2. Why the escrow contract holds the funds](#2-why-the-escrow-contract-holds-the-funds)
+- [3. Why leanVM proofs are not verified on Hedera](#3-why-leanvm-proofs-are-not-verified-on-hedera)
+- [4. The two-tier design](#4-the-two-tier-design)
+- [5. The optimistic aggregation pool](#5-the-optimistic-aggregation-pool)
+- [6. Request-bound escrow](#6-request-bound-escrow)
+- [7. The guardian](#7-the-guardian)
+- [8. Evidence grading](#8-evidence-grading)
+- [9. Crash-safe keystore](#9-crash-safe-keystore)
+- [10. When to batch](#10-when-to-batch)
+
+---
+
+## 1. Four layers
+
+| Layer | Where | Responsibility |
+|---|---|---|
+| **Contracts** | `contracts/src/` (Solidity, Foundry) | On-chain WOTS+/XMSS verifier, request-bound escrow, optimistic aggregation pool |
+| **Agent** | `agent/src/` (TypeScript) | Signer, crash-safe keystore, aggregator, guardian, evidence feeds, Hedera adapter, runner |
+| **Spec** | `spec/` (TLA+) | Model of the guardian, model-checked by TLC |
+| **Dashboard** | `dashboard/` (React/Vite) | Live view of agents, gas, decisions, and in-browser verification |
+
+The split is deliberate: the contracts enforce, the agent decides, the spec proves the decision logic is
+sound, and the dashboard lets anyone check the result against the chain.
+
+---
+
+## 2. Why the escrow contract holds the funds
+
+On Hedera, an account's ID is separate from its key, and the key can be a smart contract. The first
+design had an agent *account* whose key was the vault contract, so funds would never leave the agent's
+own account ID. That does not work under Hedera's v2 smart-contract security model: **a contract can move
+only its own balance.** A contract that is named as an account's key still cannot debit that account's
+HBAR; it can only transfer funds the contract itself holds.
+
+So the design is the straightforward one: the **escrow contract holds the funds**. An agent `lock`s HBAR
+into the escrow, and release or refund moves the contract's own balance to the merchant or back to the
+agent (`contracts/src/Escrow.sol`, `_pay`). This removes any dependence on contract-key debiting
+semantics, which is the single assumption the original idea rested on. The hash-based authorization that
+the contract-key design was meant to provide instead lives *inside* the escrow: a release requires the
+agent's WOTS+ endorsement, verified on-chain (§6).
+
+---
+
+## 3. Why leanVM proofs are not verified on Hedera
+
+leanVM aggregation ([CRYPTO.md §9](./CRYPTO.md#9-leanxmss--leansphincs-and-leanvm-aggregation)) is
+attractive — one proof stands in for many signatures — but the proof cannot be checked on Hedera:
+
+- **Size.** A leanVM aggregate proof is roughly 165–190 KB (measured, see
+  [BENCHMARKS.md](./BENCHMARKS.md)), larger than a Hedera transaction can carry.
+- **Hash and field.** leanXMSS/leanSPHINCS hash with Poseidon over the KoalaBear field, chosen to be
+  cheap *inside* a STARK. Recomputing even a single such signature in the EVM is expensive, so a fraud
+  proof cannot re-verify one leanXMSS signature on-chain either.
+- **No verifier.** Hedera has no STARK verifier precompile, and a Solidity STARK verifier for leanVM does
+  not exist today.
+
+The conclusion drives the whole architecture: **the scheme enforced on-chain must be one the EVM can
+verify cheaply.** That is the keccak WOTS+/XMSS of [CRYPTO.md](./CRYPTO.md), and it is why there are two
+tiers.
+
+---
+
+## 4. The two-tier design
+
+**Tier 1 — on-chain enforcement (keccak WOTS+/XMSS).** Every payment is authorized by a keccak WOTS+
+endorsement the Hedera EVM verifies directly (`contracts/src/WotsVerifier.sol`). This tier carries the
+escrow, the optimistic pool, and all fraud proofs. It is what actually moves money on Hedera today.
+
+**Tier 2 — off-chain aggregation and migration (leanXMSS + leanVM).** leanXMSS signatures are aggregated
+by leanVM into one transparent recursive STARK (DKKW 2025 Construction 4, [CRYPTO.md §9](./CRYPTO.md)).
+This tier is the **watcher-side validity check** — a watcher verifies one ~190 KB proof instead of N
+signatures to spot fraud fast — and the **EIP-8288 migration path**: because it is Ethereum's own
+scheme, the guardian can switch on-chain verification to it if and when a STARK verifier exists.
+
+> **Scope note.** In the current build, tier 2 is measured in `bench/` and is the aggregation/migration
+> layer; it does not yet aggregate live payments. Whether agents dual-sign (keccak WOTS+ for Hedera *and*
+> leanXMSS for leanVM aggregation) so that live payments are leanVM-aggregated is an owner decision not
+> yet confirmed. Until it is, this document does not claim that live payments are leanVM-aggregated. The
+> on-chain pool's `proofDigest` is a data-availability commitment over the committed signatures
+> (`agent/src/aggregator/aggregator.ts`), not a leanVM proof.
+
+**Why two tiers rather than one.** Tier 1 is the only thing the EVM can enforce cheaply; tier 2 is where
+Ethereum is going. Separating them means the on-chain security does not wait on a STARK verifier, and the
+project is positioned for EIP-8288 the day Hedera gains one — without changing the money path.
+
+---
+
+## 5. The optimistic aggregation pool
+
+`contracts/src/AggregationPool.sol`. Verifying N signatures on-chain costs N verifications. The pool
+amortizes that to one 32-byte commitment plus an optimistic challenge:
+
+1. **Bond.** An aggregator posts an HBAR bond (`bond()`, `minBond`).
+2. **Post a root.** It posts one claims root over N claim leaves plus a `proofDigest`
+   (`postBatch(claimsRoot, count, proofDigest)`). A claim leaf is, RFC 6962 prefixed,
+   `keccak256(0x00 ‖ leaf ‖ message ‖ sigHash)` where `sigHash = keccak256(sig ‖ path)`. Binding the
+   signature hash into the leaf is what makes a challenge sound (below).
+3. **Data availability.** The full signatures are published off-chain so anyone can mount a challenge.
+   Primary sink is **HCS** (Hedera Consensus Service); the fallback is contract events if paid HCS
+   transactions are unavailable; a local file sink backs the dashboard and tests
+   (`agent/src/hedera/dataAvailability.ts`, `withFallback`).
+4. **Fraud challenge.** During the challenge window anyone submits one claim, its RFC 6962 inclusion
+   proof, and the committed signature (`challenge(...)`). The contract checks inclusion, checks the
+   revealed signature hashes to the committed `sigHash`, then calls the verifier's non-consuming
+   `verify`. If that signature is **invalid**, the batch is slashed and the aggregator's bond goes to the
+   challenger. A fraud challenge is therefore "submit one signature to the on-chain verifier" — nothing
+   heavier.
+5. **Data-withholding challenge.** An aggregator that posts a root but withholds the signatures cannot be
+   challenged on content, so withholding is itself the fault: if the data is not available, the bond is
+   at risk. (The DA sink and its fallback exist precisely so honest aggregators are never caught by this.)
+6. **Finalize.** After the window with no successful challenge, `finalize` marks the batch final;
+   `isClaimFinal` then lets the escrow release a payment carried in that batch (§6).
+
+**Why `sigHash` is bound into the claim leaf.** Without it, a challenger could attach a bogus signature
+to an honest claim and frame the aggregator. Binding `sigHash` forces the challenger to reveal the exact
+signature the aggregator committed to, so a challenge succeeds only against genuinely invalid content
+(`AggregationPool.sol` header comment, and `Escrow.releaseViaBatch` which recomputes the same leaf).
+
+**Why optimistic rather than verify-everything.** Verifying every signature on-chain defeats the point of
+aggregating. The optimistic model moves the cost off the happy path: honest batches cost one post and one
+finalize; only a disputed claim pays a verification, and the loser pays for it.
+
+---
+
+## 6. Request-bound escrow
+
+`contracts/src/Escrow.sol`. A payment is bound to the exact thing it pays for, so a merchant that
+delivers something else, or charges more than it quoted, can be refuted on-chain.
+
+- **Lock.** The agent calls `lock(merchant, requestDigest, maxPrice, deadline, priceCommitmentSig)` with
+  HBAR. The merchant must have bonded at least `minBond`, and `priceCommitmentSig` must be the merchant's
+  ECDSA signature over `(PRICE_TAG, chainid, escrow, merchant, requestDigest, maxPrice)` — a
+  **merchant-signed price commitment** bound to this request and this contract. The payment id is derived
+  from all terms plus a nonce.
+- **Release (direct).** `releaseDirect(id, leaf, sig, path)` verifies the agent's WOTS+ endorsement of
+  the payment id via `verifyAndConsume` (which also burns the leaf) and pays the merchant.
+- **Release (via batch).** `releaseViaBatch(...)` releases against a finalized pool claim
+  (`pool.isClaimFinal`) instead of an inline signature, so a batched endorsement settles with no on-chain
+  verification on the happy path.
+- **Invariant I2 — overcharge.** `proveOvercharge(id, charged, merchantChargeSig)`: if the merchant
+  signed a `charged` amount greater than its committed `maxPrice`, the payment is refunded and the
+  merchant bond slashed to the agent (`Refunded` reason code 2).
+- **Invariant I3 — substitution.** `proveSubstitution(id, servedDigest, merchantResponseSig)`: if the
+  merchant signed a `servedDigest` that differs from the bound `requestDigest`, the payment is refunded
+  and the bond slashed (reason code 3).
+- **Expiry.** `refundExpired(id)` returns funds to the agent after the deadline with no release.
+
+**Why fraud proofs rather than trusting the agent's verdict.** Earlier escrow designs trust the paying
+agent to decide whether delivery was correct. Here the merchant's own signed commitments are the
+evidence: a cheating merchant is slashed *by the contract* on a proof anyone can submit, not on the
+agent's say-so. The merchant's bond is what makes cheating lose money.
+
+Fund-safety is covered by `nonReentrant`, `totalLocked`/`totalBonded` accounting, and the invariant
+fuzzing in `contracts/test/EscrowInvariant.t.sol` (funds conserved, no double release).
+
+---
+
+## 7. The guardian
+
+`agent/src/guardian/policy.ts`, modelled in `spec/Guardian.tla`. A deterministic four-state machine
+decides how the agents behave. The states are **NORMAL**, **AGGREGATING**, **MIGRATING**, **ALERT**.
+
+Rules, evaluated in fixed precedence (highest first), so every decision is replayable from its inputs:
+
+| Rule | Condition | Effect |
+|---|---|---|
+| **R4** | state is ALERT | Stay in ALERT and page a human; exit **only** on an authorized human reset (`humanReset`) → NORMAL |
+| **R3** | an aggregate proof failed verification (`aggregateVerifyFailed`) | → ALERT, page a human |
+| **R2** | migration warranted (§8) **and** cooldown elapsed | → MIGRATING, rotate to a hash-based alternative |
+| **R1** | rolling gas per signature over threshold | → AGGREGATING (route via pool); else NORMAL (route direct) |
+
+Thresholds (`policy.ts::DEFAULTS`): `gasThreshold = 300,000`, `minBatch = 15`, `maxWaitMs = 30,000`,
+`leafMarginPct = 10`, `cooldownMs = 3,600,000` (1 hour). Key rotation is scheduled as an action whenever
+the leaf margin is reached, independently of the state transition.
+
+**Precedence matters.** ALERT is checked before everything, so a paged, unresolved fault cannot be
+overridden by a routing decision. R3 is checked before R2/R1 so a verification failure always wins over
+routine routing. R2 before R1 so a warranted migration is not masked by a gas decision.
+
+**ALERT exits only via an authorized human reset — and this was found, not assumed.** The first spec had
+no way out of ALERT. Running TLC on `spec/Guardian.tla` reported a **deadlock**: ALERT was a trap state.
+The fix is rule R4's human-reset transition, now modelled (`AlertReset`) and checked
+(`Liveness: (mode = "ALERT") ~> (mode = "NORMAL")`, with the reset weakly fair). TLC also checks `TypeOK`
+and `NoThrash` (a migration only happens after the cooldown fully elapses — no scheme thrashing).
+
+**Deterministic transitions vs narration.** The transition function is a pure function of structured
+inputs. A language model is used only to *narrate* a decision for the dashboard; it never chooses the
+transition. This is the property that makes the demo defensible: asked "why did the agent do that?", the
+answer is the exact rule that fired and its inputs, not a model's prose. The `treasury` action type
+exists in `agent/src/guardian/types.ts` for a future DeFi move; the policy does not emit it yet.
+
+---
+
+## 8. Evidence grading
+
+`agent/src/evidence/grade.ts` and `feed.ts`. The guardian migrates schemes only on evidence that clears
+a bar set by **provenance**, not by volume or recency.
+
+Provenance tiers, strongest first (`grade.ts::TIER`): `lean-checked` (5) > `cirg` (4) > `peer-reviewed`
+(3) > `preprint` (2) > `social` (1). A raw feed item with an unknown provenance, direction, or a
+non-boolean `practical` flag is dropped rather than trusted (`feed.ts::grade`).
+
+**Migration is warranted only when** a `lean-checked` or `cirg`-grade verdict says the **current**
+scheme's confidence is *practically* lowered (`practical = true`), **and** at least one independent
+source corroborates it (`migrationWarranted`: top-tier present and `sources.size >= 2`). A single
+preprint or social post can never trigger a migration.
+
+**Why the real Nov 30 2026 CIRG Statement 1 does not migrate hash-based agents.** The real statement
+(`agent/src/evidence/fixtures/cirg-statement-1.json`) is CIRG-grade, but it concerns **module-lattices**,
+not the deployed `wots-xmss-keccak` scheme, and it is marked `practical = false` (the quasi-polynomial
+Module-LWE algorithm is galactic — astronomical constants, no practical break). Both facts independently
+fail the bar: the scheme does not match, and the result is not practical. So a correctly-behaving
+guardian reads the real statement and does **not** migrate. The demo's `cirg_downgrade` scenario instead
+feeds a clearly-labelled **SIMULATED** fixture (`fixtures/simulated-downgrade.json`) that targets the
+deployed scheme with `practical = true` plus an independent corroboration, which is what exercises the
+migration path. Simulated inputs are labelled `simulated: true` end to end and badged **SIMULATED** in
+the UI.
+
+**Why migration only ever goes to a hash-based scheme.** `policy.ts::ALT` maps the current scheme to a
+hash-based alternative (`wots-xmss-keccak` ↔ `lean-sphincs`), never to a lattice scheme — the point of
+migrating away from a weakened assumption is not to adopt another instance of it.
+
+---
+
+## 9. Crash-safe keystore
+
+`agent/src/keystore/leafStore.ts`. Because one WOTS+ leaf must sign once ([CRYPTO.md §6](./CRYPTO.md)), a
+crash during signing is a correctness hazard, not just an availability one. The keystore uses a
+**write-ahead log** with **reserve-then-sign**: the leaf is appended to the WAL and `fsync`d *before*
+`reserve()` returns it to be signed with. Recovery takes `nextLeaf = max(persistedState, lastWalLeaf + 1)`,
+so a crash can only skip a leaf, never reuse one. Rotation fires at the **10% margin** so the agent gets a
+fresh key epoch well before the current tree is exhausted. The on-chain bitmap (§6) is the backstop: even
+a keystore bug cannot cause a reused leaf to settle.
+
+---
+
+## 10. When to batch
+
+Aggregation is not free: below a break-even batch size, a leanVM proof is *larger* than the signatures it
+replaces, and small batches add latency. The guardian batches **only above the measured break-even** and
+flushes on either a fill threshold or a deadline (`policy.ts`: `pendingSigs >= minBatch ||
+oldestPendingMs >= maxWaitMs`; `aggregator.ts::ready`).
+
+The break-even batch size, the compression curve, and the per-payment gas against batch size are measured
+in [BENCHMARKS.md](./BENCHMARKS.md) and are not restated here, because the bench layer may revise them as
+the sweep is extended. One consistency note for whoever runs the system: the policy default `minBatch`
+(15) is the queue-fill trigger and is **not** the economic break-even; the runner should set the batching
+threshold from the measured break-even reported by bench, which is larger. See the open items in the
+internal design notes.
