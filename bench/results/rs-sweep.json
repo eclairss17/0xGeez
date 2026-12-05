@@ -1,0 +1,78 @@
+{
+  "measure": "Reed-Solomon LOG_INV_RATE sweep 1..4 (Measure 10)",
+  "method": "Bench-only: a local patched copy of lean-pq (upstream hard-codes LOG_INV_RATE=2) exposes aggregate_with_rate. N=64 and N=256, rates 1..4. Larger rate => smaller proof, slower proving. Keys/signatures reused across rates. Patch lives only under /local/home/ekleen/0xgeez-internal/lean-pq-patched (documented in the internal report).",
+  "caveat": "Proof SIZE vs rate is load-independent. Prove/verify TIMES are wall-clock on a shared box; note load_at_start/end.",
+  "machine": {
+    "cpu": "AMD EPYC 7R13 Processor",
+    "cores": 8,
+    "ram_gb": 15,
+    "ram_mb": 15641
+  },
+  "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
+  "load_at_start": {
+    "load1": 3.65,
+    "load5": 3.21
+  },
+  "load_at_end": {
+    "load1": 3.81,
+    "load5": 3.35
+  },
+  "runs": [
+    {
+      "n": 64,
+      "log_inv_rate": 1,
+      "prove_ms_median": 498,
+      "proof_bytes": 247524,
+      "verify_ms_median": 19.22
+    },
+    {
+      "n": 64,
+      "log_inv_rate": 2,
+      "prove_ms_median": 446,
+      "proof_bytes": 174060,
+      "verify_ms_median": 18.28
+    },
+    {
+      "n": 64,
+      "log_inv_rate": 3,
+      "prove_ms_median": 606,
+      "proof_bytes": 146348,
+      "verify_ms_median": 17.5
+    },
+    {
+      "n": 64,
+      "log_inv_rate": 4,
+      "prove_ms_median": 932,
+      "proof_bytes": 132352,
+      "verify_ms_median": 17.39
+    },
+    {
+      "n": 256,
+      "log_inv_rate": 1,
+      "prove_ms_median": 1202,
+      "proof_bytes": 264512,
+      "verify_ms_median": 21.37
+    },
+    {
+      "n": 256,
+      "log_inv_rate": 2,
+      "prove_ms_median": 1474,
+      "proof_bytes": 189744,
+      "verify_ms_median": 18.65
+    },
+    {
+      "n": 256,
+      "log_inv_rate": 3,
+      "prove_ms_median": 2150,
+      "proof_bytes": 162732,
+      "verify_ms_median": 17.78
+    },
+    {
+      "n": 256,
+      "log_inv_rate": 4,
+      "prove_ms_median": 2968,
+      "proof_bytes": 148000,
+      "verify_ms_median": 17.5
+    }
+  ]
+}
