@@ -1,16 +1,15 @@
-// Crash-safe XMSS leaf reservation. One leaf signs exactly once, so reuse breaks the scheme. The store
-// reserves a leaf durably BEFORE the caller signs with it: the write-ahead log entry is fsync'd before
-// reserve() returns, so a crash can only ever skip a leaf, never hand the same one out twice.
-//
-// Recovery takes nextLeaf = max(state.nextLeaf, lastWalLeaf + 1), so a crash between the WAL append and
-// the state write still never reuses a leaf. Rotation fires at a configurable safety margin before the
-// tree is exhausted.
+// Crash-safe leaf reservation for one or more named counters (default "wots"; the dual signer adds
+// "lean"). One leaf of a counter signs exactly once, so reuse breaks the scheme. reserve() fsyncs a
+// write-ahead log entry BEFORE returning a leaf, so a crash can only ever skip a leaf, never hand the
+// same one out twice. All counters share one WAL, each entry tagged with its counter. Recovery per
+// counter takes next = max(state, lastWalLeaf + 1). Rotation fires per counter at a safety margin.
 import {
   openSync, writeSync, fsyncSync, closeSync, renameSync, existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync,
 } from "node:fs";
 import { join } from "node:path";
 
-interface StoreState { keyId: string; height: number; nextLeaf: number; }
+const DEFAULT = "wots";
+interface StoreState { keyId: string; height: number; counters: Record<string, number>; }
 
 function fsyncDir(dir: string): void {
   const fd = openSync(dir, "r");
@@ -30,17 +29,17 @@ export class LeafStore {
     this.state = state;
   }
 
-  /** Open an existing store (running recovery) or initialize a fresh one. */
-  static open(dir: string, init?: { keyId: string; height: number }): LeafStore {
+  static open(dir: string, init?: { keyId: string; height: number; counters?: string[] }): LeafStore {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     if (existsSync(join(dir, "state.json"))) {
-      const s = JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as StoreState;
-      const store = new LeafStore(dir, s);
+      const store = new LeafStore(dir, JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as StoreState);
       store.recover();
       return store;
     }
     if (!init) throw new Error("store not initialized and no init provided");
-    const store = new LeafStore(dir, { keyId: init.keyId, height: init.height, nextLeaf: 0 });
+    const counters: Record<string, number> = {};
+    for (const k of init.counters ?? [DEFAULT]) counters[k] = 0;
+    const store = new LeafStore(dir, { keyId: init.keyId, height: init.height, counters });
     store.persistState();
     return store;
   }
@@ -48,55 +47,59 @@ export class LeafStore {
   get keyId() { return this.state.keyId; }
   get height() { return this.state.height; }
   get total() { return 2 ** this.state.height; }
-  get used() { return this.state.nextLeaf; }
-  get remaining() { return this.total - this.state.nextLeaf; }
+  get used() { return this.usedOf(DEFAULT); }
+  get remaining() { return this.remainingOf(DEFAULT); }
 
-  /** True once the remaining leaves fall to marginPct% of the tree (keep a safety reserve). */
-  needsRotation(marginPct: number): boolean {
-    return this.remaining <= Math.floor((this.total * marginPct) / 100);
+  usedOf(kind = DEFAULT): number { return this.state.counters[kind] ?? 0; }
+  remainingOf(kind = DEFAULT): number { return this.total - this.usedOf(kind); }
+
+  /** True once a counter's remaining leaves fall to marginPct% of the tree. */
+  needsRotation(marginPct: number, kind = DEFAULT): boolean {
+    return this.remainingOf(kind) <= Math.floor((this.total * marginPct) / 100);
   }
 
-  /** Reserve the next leaf, durably, before returning it to the caller to sign with. */
-  reserve(): number {
-    const leaf = this.state.nextLeaf;
-    if (leaf >= this.total) throw new Error(`leaf space exhausted for key ${this.state.keyId}`);
-    // WAL is the authority: append + fsync before the leaf is observable to the caller.
+  /** Reserve the next leaf of a counter, durably, before returning it to the caller to sign with. */
+  reserve(kind = DEFAULT): number {
+    const leaf = this.usedOf(kind);
+    if (leaf >= this.total) throw new Error(`leaf space exhausted for ${this.state.keyId}/${kind}`);
     const fd = openSync(this.walPath, "a");
     try {
-      writeSync(fd, `${this.state.keyId} ${leaf}\n`);
+      writeSync(fd, `${this.state.keyId} ${kind} ${leaf}\n`);
       fsyncSync(fd);
     } finally {
       closeSync(fd);
     }
-    this.state.nextLeaf = leaf + 1;
+    this.state.counters[kind] = leaf + 1;
     this.persistState();
     return leaf;
   }
 
-  /** Generate a new key epoch: archive the WAL and reset the counter. */
   rotate(newKeyId: string, height = this.state.height): void {
-    appendFileSync(this.rotationsPath, `${Date.now()} ${this.state.keyId} -> ${newKeyId} atLeaf=${this.state.nextLeaf}\n`);
+    appendFileSync(this.rotationsPath, `${Date.now()} ${this.state.keyId} -> ${newKeyId} ${JSON.stringify(this.state.counters)}\n`);
     if (existsSync(this.walPath)) renameSync(this.walPath, join(this.dir, `wal.${this.state.keyId}.log`));
-    this.state = { keyId: newKeyId, height, nextLeaf: 0 };
+    const counters: Record<string, number> = {};
+    for (const k of Object.keys(this.state.counters)) counters[k] = 0;
+    this.state = { keyId: newKeyId, height, counters };
     this.persistState();
   }
 
-  /** nextLeaf = max(persisted, lastWalLeaf + 1): never reuse a leaf the WAL already handed out. */
   private recover(): void {
-    let maxWal = -1;
+    const maxWal: Record<string, number> = {};
     if (existsSync(this.walPath)) {
       for (const line of readFileSync(this.walPath, "utf8").split("\n")) {
-        const parts = line.trim().split(" ");
-        if (parts.length !== 2 || parts[0] !== this.state.keyId) continue;
-        const n = Number(parts[1]);
-        if (Number.isInteger(n) && n > maxWal) maxWal = n;
+        const p = line.trim().split(" ");
+        if (p.length !== 3 || p[0] !== this.state.keyId) continue;
+        const [, kind, nStr] = p;
+        const n = Number(nStr);
+        if (Number.isInteger(n) && n > (maxWal[kind] ?? -1)) maxWal[kind] = n;
       }
     }
-    const recovered = Math.max(this.state.nextLeaf, maxWal + 1);
-    if (recovered !== this.state.nextLeaf) {
-      this.state.nextLeaf = recovered;
-      this.persistState();
+    let changed = false;
+    for (const kind of Object.keys({ ...this.state.counters, ...maxWal })) {
+      const recovered = Math.max(this.state.counters[kind] ?? 0, (maxWal[kind] ?? -1) + 1);
+      if (recovered !== (this.state.counters[kind] ?? 0)) { this.state.counters[kind] = recovered; changed = true; }
     }
+    if (changed) this.persistState();
   }
 
   private persistState(): void {
@@ -112,13 +115,12 @@ export class LeafStore {
     fsyncDir(this.dir);
   }
 
-  /** Every leaf recorded in the live WAL, for audits/tests. */
-  walLeaves(): number[] {
+  walLeaves(kind = DEFAULT): number[] {
     if (!existsSync(this.walPath)) return [];
     const out: number[] = [];
     for (const line of readFileSync(this.walPath, "utf8").split("\n")) {
-      const parts = line.trim().split(" ");
-      if (parts.length === 2 && parts[0] === this.state.keyId) out.push(Number(parts[1]));
+      const p = line.trim().split(" ");
+      if (p.length === 3 && p[0] === this.state.keyId && p[1] === kind) out.push(Number(p[2]));
     }
     return out;
   }
