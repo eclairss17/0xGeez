@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { useSnapshot } from "./hooks/useSnapshot";
 import { Badge, Dot } from "./components/ui";
 import Hero from "./components/Hero";
+import SwarmView from "./components/SwarmView";
 
 export default function App() {
   const { snapshot, loading } = useSnapshot();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const status = snapshot?.status;
 
   return (
@@ -42,6 +45,15 @@ export default function App() {
         ) : (
           <div className="space-y-24 py-10">
             <Hero />
+            {snapshot && (
+              <SwarmView
+                agents={snapshot.agents}
+                merchants={snapshot.merchants}
+                payments={snapshot.payments}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+              />
+            )}
           </div>
         )}
       </main>
