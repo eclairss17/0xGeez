@@ -1,5 +1,6 @@
 import type { EvidenceItem, Provenance } from "../lib/datasource";
 import { Badge, SectionHeader, ExternalLink } from "./ui";
+import { timeAgo } from "../lib/format";
 
 const TIER: Record<Provenance, number> = { "lean-checked": 5, cirg: 4, "peer-reviewed": 3, preprint: 2, social: 1 };
 const PROV_STYLE: Record<Provenance, { label: string; cls: string }> = {
@@ -61,7 +62,16 @@ export default function EvidenceFeed({ evidence }: { evidence: EvidenceItem[] })
                   <Badge tone="ok" title="does not meet the practical bar for migration">no migration · not practical</Badge>
                 ) : null}
               </div>
-              <div className="mono mt-2 text-[12px] text-ink">{e.source}</div>
+              <div className="mt-2 flex items-center gap-2">
+                {e.url ? (
+                  <a href={e.url} target="_blank" rel="noreferrer noopener" className="mono text-[12px] text-brand-soft hover:underline">
+                    {e.source} ↗
+                  </a>
+                ) : (
+                  <span className="mono text-[12px] text-ink">{e.source}</span>
+                )}
+                {e.fetchedAtMs && <span className="text-[11px] text-ink-faint">· fetched {timeAgo(e.fetchedAtMs)}</span>}
+              </div>
               <p className="mt-1 text-[13px] leading-relaxed text-ink-dim">{e.summary}</p>
               {(e.hcsUrl || noMigration) && (
                 <div className="mt-2 flex items-center gap-3 text-[11px]">
