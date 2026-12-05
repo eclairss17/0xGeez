@@ -98,7 +98,7 @@ async function main(): Promise<void> {
 
   const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
   const contractsMap: Record<string, string> = {};
-  for (const [name, c] of Object.entries(d.contracts) as [string, { address: string | null }][]) {
+  for (const [name, c] of Object.entries(deployments.contracts) as [string, { address: string | null }][]) {
     if (c.address) contractsMap[name] = c.address;
   }
   const writeSnapshot = (onlineNow: boolean) => {
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
       mode: live ? "LIVE" : "REPLAY",
       online: onlineNow,
       lastHeartbeatMs: Date.now(),
-      deployment: { hcsTopicId: d.hcs?.auditTopicId ?? null, contracts: contractsMap, mirrorBase: d.mirrorNode },
+      deployment: { hcsTopicId: deployments.hcs?.auditTopicId ?? null, contracts: contractsMap, mirrorBase: deployments.mirrorNode },
       cirgFixture,
       downgradeFixture: downgrade,
     });
