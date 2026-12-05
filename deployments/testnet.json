@@ -4,15 +4,40 @@
   "jsonRpc": "https://testnet.hashio.io/api",
   "mirrorNode": "https://testnet.mirrornode.hedera.com",
   "explorer": "https://hashscan.io/testnet",
-  "deployedAtIso": null,
-  "deployer": null,
+  "deployedAtIso": "2026-12-04T10:04:30.759Z",
+  "deployer": "0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE",
   "contracts": {
-    "WotsVerifier": { "address": null, "txHash": null },
-    "AggregationPool": { "address": null, "txHash": null },
-    "Escrow": { "address": null, "txHash": null },
-    "AgentRegistry": { "address": null, "txHash": null }
+    "WotsVerifier": {
+      "address": "0x24eC004563dCb4b613DF364b099C786b302706c4",
+      "txHash": "0xdac0092d21605fa50f97ae527e920d4ba12bdcd5c00b6de8080f09adc6a7818f"
+    },
+    "AggregationPool": {
+      "address": "0x4d267A224cC7011Aa794E2468b63EAF6Ad3E6c04",
+      "txHash": "0xf0f38d79c60896dd438b60dd07ddafee749a32930b6acea70f97629323722616"
+    },
+    "Escrow": {
+      "address": "0x7Ad8ca3C40AbAC49F04224657513708d6dF8Dec2",
+      "txHash": "0xb50bc84721fe4d663376a6a9c2cfd97af6053514ee523f282043a34f8c25934f"
+    },
+    "AgentRegistry": {
+      "address": "0xd224dfaF2ef8d29d83b18Ecd4F816b16883b8C63",
+      "txHash": "0xe86d7e98278a91578a076f81bba4aef6ce6a40622840a67eab3eb1e41b9afff5"
+    }
   },
-  "params": { "minBondWeibar": "1000000000000000000", "challengeWindowSec": 300 },
-  "agentKey": { "scheme": "wots-xmss-keccak", "height": 10, "seed": null, "root": null, "leanPk": null },
-  "hcs": { "heartbeatTopicId": null, "auditTopicId": null, "daTopicId": null }
+  "params": {
+    "minBondWeibar": "1000000000000000000",
+    "challengeWindowSec": 300
+  },
+  "agentKey": {
+    "scheme": "wots-xmss-keccak",
+    "height": 10,
+    "seed": "0xd386fea1e45ab452d560578649361cb83fe26a7a403300f2648f3023cfe7de65",
+    "root": "0x32cade4aeddb9ed144840d278bb0dde168abee79d05df6dc9a468a31f9531498",
+    "leanPk": null
+  },
+  "hcs": {
+    "heartbeatTopicId": null,
+    "auditTopicId": null,
+    "daTopicId": null
+  }
 }
