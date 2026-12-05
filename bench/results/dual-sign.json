@@ -10,25 +10,25 @@
   },
   "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
   "components": {
-    "wots_sign_ms": 18.6804,
+    "wots_sign_ms": 18.8279,
     "wots_source": "signer.json",
-    "leanxmss_sign_ms": 328.018,
+    "leanxmss_sign_ms": 93.575,
     "leanxmss_source": "leanvm.json"
   },
   "dual_sign": {
-    "per_payment_ms": 346.698,
-    "per_payment_throughput_per_s": 2.88,
+    "per_payment_ms": 112.403,
+    "per_payment_throughput_per_s": 8.9,
     "bottleneck": "leanXMSS",
-    "overhead_vs_wots_only": "18x slower than WOTS+ alone"
+    "overhead_vs_wots_only": "5x slower than WOTS+ alone"
   },
   "two_counter_keystore": {
     "n": 2000,
     "note": "two LeafStores (WOTS+ and leanXMSS), both reserved per payment; 6 fsyncs/payment",
     "ms": {
-      "median": 17.0223,
-      "p95": 18.2034,
-      "max": 24.427
+      "median": 17.6414,
+      "p95": 18.3867,
+      "max": 23.8667
     },
-    "dual_reserves_per_s": 58
+    "dual_reserves_per_s": 57
   }
 }

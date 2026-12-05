@@ -10,22 +10,22 @@
   "git_commit": "feecd8c67499c58200b612d404bcd456d1fd51a9",
   "node": "v20.19.0",
   "load_at_start": {
-    "load1": 3.24,
-    "load5": 3.71,
-    "load15": 4.3
+    "load1": 1.08,
+    "load5": 1.74,
+    "load15": 2.64
   },
   "load_at_end": {
-    "load1": 5.58,
-    "load5": 3.71,
-    "load15": 4.15
+    "load1": 1.06,
+    "load5": 1.45,
+    "load15": 2.38
   },
   "signing": {
     "n": 2000,
-    "sign_ms_per_op": 18.6804,
-    "sign_ops_per_s": 53.5,
+    "sign_ms_per_op": 18.8279,
+    "sign_ops_per_s": 53.1,
     "verify_n": 2000,
-    "verify_ms_per_op": 18.3484,
-    "verify_ops_per_s": 54.5
+    "verify_ms_per_op": 18.23,
+    "verify_ops_per_s": 54.9
   },
   "keygen": [
     {
@@ -37,8 +37,8 @@
       "compaction_vs_naive": 1072,
       "compaction_vs_cached": 31,
       "naive_vs_cached": 34.6,
-      "keygen_ms": 625.9,
-      "leaves_per_s": 25.6
+      "keygen_ms": 616.6,
+      "leaves_per_s": 25.9
     },
     {
       "height": 8,
@@ -49,8 +49,8 @@
       "compaction_vs_naive": 17152,
       "compaction_vs_cached": 511,
       "naive_vs_cached": 33.6,
-      "keygen_ms": 9399.1,
-      "leaves_per_s": 27.2
+      "keygen_ms": 9333,
+      "leaves_per_s": 27.4
     },
     {
       "height": 10,
@@ -61,8 +61,8 @@
       "compaction_vs_naive": 68608,
       "compaction_vs_cached": 2047,
       "naive_vs_cached": 33.5,
-      "keygen_ms": 37511.5,
-      "leaves_per_s": 27.3
+      "keygen_ms": 37439.4,
+      "leaves_per_s": 27.4
     },
     {
       "height": 12,
