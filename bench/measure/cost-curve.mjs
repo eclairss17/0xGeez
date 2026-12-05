@@ -12,7 +12,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const resultsDir = join(here, "..", "results");
 const env = JSON.parse(readFileSync(join(resultsDir, "env.json"), "utf8"));
 const escrow = JSON.parse(readFileSync(join(resultsDir, "gas-escrow-pool.json"), "utf8"));
+const wots = JSON.parse(readFileSync(join(resultsDir, "gas-wots.json"), "utf8"));
 const med = (fn) => escrow.functions.find((f) => f.fn === fn).median;
+const h10 = wots.runs.find((r) => r.height === 10);
+const verifyDirectPerSigTx = h10.full_tx_estimate.billed_gas; // full EOA tx to verify one PQ sig directly
 
 const INTRINSIC = 21000;
 const G_ZERO = 4, G_NONZERO = 16; // standard calldata (also implies EIP-7623 floor via tokens)
@@ -61,32 +64,50 @@ function bytesPerPayment(N) {
 }
 
 const Ns = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
+// Amortized per-signature AUTHORIZATION cost under the pool: a claim's only guaranteed on-chain cost
+// is its 1/N share of posting + finalizing the batch root; the signature lives on HCS and is verified
+// on-chain only if challenged. This is the "gas per signature" the gas-cliff pitch refers to.
+function authorizePoolPerSig(N) {
+  const postTx = txGas(exec.postBatch, 4 + 32 + 32, 32);
+  const finTx = txGas(exec.finalize, 4, 32);
+  return round((postTx + finTx) / N, 1);
+}
 const curve = Ns.map((N) => {
   const pooled = pooledPerPayment(N);
   const b = bytesPerPayment(N);
+  const authSig = authorizePoolPerSig(N);
   return {
     N,
-    direct_gas_per_payment: round(directPerPayment, 0),
-    pooled_gas_per_payment: pooled,
-    gas_saving_pct: round((1 - pooled / directPerPayment) * 100, 1),
+    // Metric A: per-signature verification/authorization (the gas-cliff headline)
+    verify_direct_per_sig: verifyDirectPerSigTx,
+    authorize_pool_per_sig: authSig,
+    authorize_reduction_x: round(verifyDirectPerSigTx / authSig, 1),
+    // Metric B: full per-payment settlement (incl. escrow release)
+    settle_direct_per_payment: round(directPerPayment, 0),
+    settle_pool_per_payment: pooled,
+    settle_saving_pct: round((1 - pooled / directPerPayment) * 100, 1),
+    // On-chain bytes per payment (optimistic path)
     onchain_bytes_direct: b.direct,
     onchain_bytes_pooled: b.pooled,
     bytes_compression: b.compression,
   };
 });
-const breakEven = curve.find((r) => r.pooled_gas_per_payment < r.direct_gas_per_payment)?.N ?? null;
+const breakEven = curve.find((r) => r.settle_pool_per_payment < r.settle_direct_per_payment)?.N ?? null;
+const authBreakEven = curve.find((r) => r.authorize_pool_per_sig < r.verify_direct_per_sig)?.N ?? null;
 
 const out = {
   measure: "Per-payment cost curve: direct vs pooled (Measure 2)",
-  method: "Arithmetic over MEASURED gas (Measures 1 & 3). Direct = full EOA releaseDirect tx (intrinsic + WOTS+ signature calldata + exec). Pooled = per-payment releaseViaBatch tx + amortized (postBatch+finalize)/N; the signature is published to HCS, not on-chain, and only a challenged claim re-submits it. XMSS height h=10.",
-  caveat: "Local EVM gas, not Hedera. Optimistic path (no challenges). Calldata byte layout is exact ABI; signature bytes treated as non-zero (keccak outputs).",
+  method: "Arithmetic over MEASURED gas (Measures 1 & 3). Two metrics. (A) Per-signature verification/authorization: direct = full EOA verifyAndConsume tx (Measure 1 h=10); pooled = amortized (postBatch+finalize)/N (the signature lives on HCS, verified on-chain only on challenge) — this is the gas-cliff headline. (B) Full per-payment settlement: direct = releaseDirect EOA tx; pooled = releaseViaBatch tx + amortized (postBatch+finalize)/N. EIP-7623 tx gas = max(intrinsic+std_calldata+exec, intrinsic+floor_calldata). XMSS height h=10.",
+  caveat: "Local EVM gas, not Hedera. Optimistic path (no challenges). docs/API.md's pool '4200 gas/payment' matches metric (A) authorization amortization (modelled); metric (B) full settlement is higher because each release is its own on-chain tx.",
   machine: env.machine,
   git_commit: env.git_commit,
-  direct_gas_per_payment: round(directPerPayment, 0),
-  break_even_N: breakEven,
+  verify_direct_per_sig: verifyDirectPerSigTx,
+  authorize_break_even_N: authBreakEven,
+  settle_direct_per_payment: round(directPerPayment, 0),
+  settle_break_even_N: breakEven,
   curve,
 };
 writeFileSync(join(resultsDir, "cost-curve.json"), JSON.stringify(out, null, 2) + "\n");
-writeFileSync(join(resultsDir, "cost-curve.csv"), toCsv(["N", "direct_gas_per_payment", "pooled_gas_per_payment", "gas_saving_pct", "onchain_bytes_direct", "onchain_bytes_pooled", "bytes_compression"], curve));
-console.log(`direct=${round(directPerPayment, 0)} gas/payment; break-even N=${breakEven}`);
-for (const r of curve) console.log(`N=${r.N}: pooled=${r.pooled_gas_per_payment} (${r.gas_saving_pct}% saved), bytes/payment ${r.onchain_bytes_pooled} (x${r.bytes_compression})`);
+writeFileSync(join(resultsDir, "cost-curve.csv"), toCsv(["N", "verify_direct_per_sig", "authorize_pool_per_sig", "authorize_reduction_x", "settle_direct_per_payment", "settle_pool_per_payment", "settle_saving_pct", "onchain_bytes_direct", "onchain_bytes_pooled", "bytes_compression"], curve));
+console.log(`verify direct/sig=${verifyDirectPerSigTx}; authorize break-even N=${authBreakEven}; settle break-even N=${breakEven}`);
+for (const r of curve) console.log(`N=${r.N}: authorize/sig=${r.authorize_pool_per_sig} (${r.authorize_reduction_x}x) | settle=${r.settle_pool_per_payment} (${r.settle_saving_pct}%) | bytes/pay ${r.onchain_bytes_pooled} (x${r.bytes_compression})`);

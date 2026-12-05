@@ -1,0 +1,112 @@
+{
+  "measure": "Comparison to other signature schemes (Measure 8)",
+  "legend": "status=MEASURED (reproduced on this machine, see raw file) or CITED (primary source; see source + source_verified). Sizes in bytes. Gas is local-EVM where MEASURED. quantum_assumption names the hardness a quantum attacker must break.",
+  "quantum_context": {
+    "anthropic_2026_11_30": "Anthropic lattice papers (Nov 30 2026) present a quasi-polynomial quantum algorithm against Module-LWE at galactic parameters, lowering long-term confidence in structured-lattice schemes (ML-DSA/ML-KEM). Not a practical break.",
+    "cirg_statement_1": "CIRG Statement 1 classifies the result as galactic (practical=false); the 0xGeez guardian therefore does NOT migrate hash-based agents on it.",
+    "implication": "Hash-based schemes (WOTS+/XMSS, SPHINCS+, leanXMSS/leanSPHINCS) rest only on hash preimage/collision resistance (Grover => halve the security bit-level), unaffected by the lattice result. Elliptic-curve schemes (ECDSA/Ed25519) are fully broken by Shor."
+  },
+  "rows": [
+    {
+      "scheme": "0xGeez keccak WOTS+/XMSS (on-chain, h=10)",
+      "family": "hash-based",
+      "signature_bytes": 2471,
+      "public_key_bytes": 64,
+      "onchain_verify_gas": "108k exec / 170k full EOA tx",
+      "quantum_assumption": "hash preimage resistance (Grover-only)",
+      "status": "MEASURED",
+      "source": "bench/results/gas-wots.json, gas-wots-samples.csv (1000 msgs/height)",
+      "source_verified": true
+    },
+    {
+      "scheme": "0xGeez leanXMSS (lean_pq, aggregated off-chain)",
+      "family": "hash-based",
+      "signature_bytes": 2404,
+      "public_key_bytes": 32,
+      "onchain_verify_gas": "n/a on-chain (Poseidon/KoalaBear); aggregated to ~163-197 KB proof, verified off-chain ~18-22 ms",
+      "quantum_assumption": "hash preimage resistance (Grover-only)",
+      "status": "MEASURED",
+      "source": "bench/results/leanvm.json (sizes/verify load-independent)",
+      "source_verified": true
+    },
+    {
+      "scheme": "ECDSA secp256k1 (ecrecover precompile)",
+      "family": "elliptic-curve",
+      "signature_bytes": 65,
+      "public_key_bytes": 33,
+      "onchain_verify_gas": "3275 (median, local EVM; precompile base 3000)",
+      "quantum_assumption": "ECDLP — fully broken by Shor",
+      "status": "MEASURED",
+      "source": "bench/results/gas-ecrecover.json, gas-ecrecover-samples.csv (200 samples)",
+      "source_verified": true
+    },
+    {
+      "scheme": "Ed25519 (Hedera HIP-632 system contract)",
+      "family": "elliptic-curve",
+      "signature_bytes": 64,
+      "public_key_bytes": 32,
+      "onchain_verify_gas": "— (HIP-632 system contract; exact gas not independently verified)",
+      "quantum_assumption": "ECDLP — fully broken by Shor",
+      "status": "CITED",
+      "source": "HIP-632 (Hedera). Sizes are standard Ed25519 (RFC 8032).",
+      "source_verified": false
+    },
+    {
+      "scheme": "ML-DSA-44 (FIPS 204)",
+      "family": "structured lattice (Module-LWE/SIS)",
+      "signature_bytes": 2420,
+      "public_key_bytes": 1312,
+      "onchain_verify_gas": "— (no verified EVM verifier figure)",
+      "quantum_assumption": "Module-LWE — confidence lowered by Anthropic Nov 30 (CIRG: galactic, not practical)",
+      "status": "CITED",
+      "source": "NIST FIPS 204 (ML-DSA), parameter set ML-DSA-44",
+      "source_verified": false
+    },
+    {
+      "scheme": "ML-DSA-65 (FIPS 204)",
+      "family": "structured lattice (Module-LWE/SIS)",
+      "signature_bytes": 3309,
+      "public_key_bytes": 1952,
+      "onchain_verify_gas": "— (no verified EVM verifier figure)",
+      "quantum_assumption": "Module-LWE — confidence lowered by Anthropic Nov 30 (CIRG: galactic, not practical)",
+      "status": "CITED",
+      "source": "NIST FIPS 204 (ML-DSA), parameter set ML-DSA-65",
+      "source_verified": false
+    },
+    {
+      "scheme": "Falcon-512 (FN-DSA, FIPS 206 draft)",
+      "family": "structured lattice (NTRU)",
+      "signature_bytes": 666,
+      "public_key_bytes": 897,
+      "onchain_verify_gas": "— (no verified EVM verifier figure)",
+      "quantum_assumption": "NTRU/Ring-SIS — lattice family; see Anthropic Nov 30 context",
+      "status": "CITED",
+      "source": "Falcon spec / NIST FN-DSA (FIPS 206 draft). Signature ~652-666 B (compressed, variable).",
+      "source_verified": false
+    },
+    {
+      "scheme": "SLH-DSA-SHA2-128f / SPHINCS+ (FIPS 205)",
+      "family": "hash-based (stateless)",
+      "signature_bytes": 17088,
+      "public_key_bytes": 32,
+      "onchain_verify_gas": "— (EIP-8288 claims a per-claim aggregated cost; exact figure not independently verified)",
+      "quantum_assumption": "hash preimage resistance (Grover-only)",
+      "status": "CITED",
+      "source": "NIST FIPS 205 (SLH-DSA), 128f parameter set; EIP-8288 for aggregation claims",
+      "source_verified": false
+    },
+    {
+      "scheme": "leanVM aggregation (published)",
+      "family": "hash-based (recursive STARK)",
+      "signature_bytes": null,
+      "public_key_bytes": null,
+      "onchain_verify_gas": "no on-chain EVM verifier (proof ~190 KB, Poseidon/KoalaBear)",
+      "quantum_assumption": "hash preimage resistance (Grover-only)",
+      "status": "CITED",
+      "source": "lean-pq-bindings / leanVM (Drake-Khovratovich-Kudinov-Wagner, IACR CiC 2(1) 2025). Published throughput (e.g. ~2000 XMSS/s on M4 Max) is UNVERIFIED here; our measured figures are in leanvm.json.",
+      "source_verified": false
+    }
+  ],
+  "headline": "0xGeez's on-chain primitive (keccak WOTS+) verifies a post-quantum signature in ~108k gas (measured) and rests only on hash preimage resistance — the one assumption the Nov 30 Module-LWE result does not touch. Lattice schemes (ML-DSA/Falcon) have smaller or comparable signatures but carry the assumption whose long-term confidence just dropped, and have no verified cheap EVM verifier.",
+  "verification_note": "source_verified=false rows carry standardized/stable figures (FIPS 204/205, RFC 8032) or reported claims (EIP-8288, leanVM) that the owner should confirm against the primary URL before publication; see /local/home/ekleen/0xgeez-internal/RESEARCH_REPORT.md related-work list."
+}
