@@ -20,8 +20,8 @@ function obs(p: Partial<Observation> = {}): Observation {
 
 describe("watcher", () => {
   it("shouldAggregate on break-even or deadline", () => {
-    expect(shouldAggregate(70, false)).toBe(true);
-    expect(shouldAggregate(3, false)).toBe(false);
+    expect(shouldAggregate(73, false)).toBe(true);
+    expect(shouldAggregate(72, false)).toBe(false);
     expect(shouldAggregate(3, true)).toBe(true);
     expect(shouldAggregate(0, true)).toBe(false);
   });

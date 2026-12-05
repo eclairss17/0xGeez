@@ -10,7 +10,7 @@ import { leanAggregate, leanVerifyAggregate, type HexSignedMessage, type HexClai
 export interface EndorsementRecord { leanPk: string; e: string; leanSig: string }
 
 export interface WatcherConfig { breakEven: number }
-export const WATCHER_DEFAULTS: WatcherConfig = { breakEven: 70 };
+export const WATCHER_DEFAULTS: WatcherConfig = { breakEven: 73 };
 
 /** Aggregate when the batch beats the break-even size, or on a deadline with any endorsements. */
 export function shouldAggregate(n: number, deadlineReached: boolean, cfg: WatcherConfig = WATCHER_DEFAULTS): boolean {
