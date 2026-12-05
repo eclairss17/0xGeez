@@ -1,5 +1,6 @@
 import { useSnapshot } from "./hooks/useSnapshot";
 import { Badge, Dot } from "./components/ui";
+import Hero from "./components/Hero";
 
 export default function App() {
   const { snapshot, loading } = useSnapshot();
@@ -40,10 +41,7 @@ export default function App() {
           <div className="section py-32 text-center text-ink-dim">Loading live state…</div>
         ) : (
           <div className="space-y-24 py-10">
-            <section className="section">
-              <h1 className="text-4xl font-extrabold">0xGeez</h1>
-              <p className="mt-2 text-ink-dim">Quantum-safe payments for AI agents. (sections wiring in progress)</p>
-            </section>
+            <Hero />
           </div>
         )}
       </main>
