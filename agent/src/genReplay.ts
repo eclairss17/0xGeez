@@ -1,0 +1,48 @@
+// Builds dashboard/data/replay.json — the recorded run the dashboard plays when the runner is offline
+// (docs/API.md §4). Until the owner runs the runner live on a funded account, this is SIMULATED
+// (tx ids are 0.0.SIM@...); a live run writes dashboard/data/live.json which can replace this file.
+//
+//   npm run replay
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { keccak256, toUtf8Bytes } from "ethers";
+import { keygen } from "./crypto/xmss.js";
+import { SimulatedChain } from "./swarm/chain.js";
+import { runScenario, DEMO_GAS } from "./swarm/scenario.js";
+import { SCENARIOS, type RunEvent } from "./swarm/events.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+async function main(): Promise<void> {
+  const deployments = JSON.parse(readFileSync(join(ROOT, "deployments", "testnet.json"), "utf8"));
+  const downgrade = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "simulated-downgrade.json"), "utf8"));
+  const key = keygen(keccak256(toUtf8Bytes("replay/seed")), keccak256(toUtf8Bytes("replay/master")), 10);
+  let leaf = 0;
+
+  const events: RunEvent[] = [];
+  let offset = 0;
+  for (const s of SCENARIOS) {
+    const r = await runScenario(s, {
+      chain: new SimulatedChain(), key, reserveLeaf: () => leaf++,
+      agentAddress: "0xA6E5", merchant: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+      gas: DEMO_GAS, simulatedDowngrade: downgrade,
+    });
+    for (const e of r.events) events.push({ ...e, t: offset + e.t });
+    offset = (events.at(-1)?.t ?? offset) + 1500;
+  }
+
+  const replay = {
+    label: "REPLAY",
+    recordedAtIso: new Date().toISOString(),
+    network: "hedera-testnet",
+    deployments: { contracts: deployments.contracts, hcs: deployments.hcs },
+    gas: DEMO_GAS,
+    events,
+  };
+  mkdirSync(join(ROOT, "dashboard", "data"), { recursive: true });
+  writeFileSync(join(ROOT, "dashboard", "data", "replay.json"), JSON.stringify(replay, null, 2) + "\n");
+  console.log(`wrote dashboard/data/replay.json: ${events.length} events across ${SCENARIOS.length} scenarios (SIMULATED)`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
