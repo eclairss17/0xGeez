@@ -95,7 +95,7 @@ async function main(): Promise<void> {
         console.log(`[runner] HCS unavailable (${(e as Error).message}); DA via contract events`);
       }
     }
-    chain = new LiveChain(escrow, pool, deployments.explorer, heartbeatSubmit, daSink);
+    chain = new LiveChain(escrow, pool, deployments.explorer, heartbeatSubmit, daSink, merchantWallet === wallet ? undefined : escrow.connect(merchantWallet) as Contract);
     const gw = new Contract(deployments.defi.wethGateway, WETH_GATEWAY_ABI, wallet) as unknown as GatewayLike;
     const aToken = new Contract(deployments.defi.aWHBAR, ATOKEN_ABI, wallet) as unknown as ATokenLike;
     treasury = new BonzoTreasuryAdapter({ gateway: gw, aToken, lendingPool: deployments.defi.lendingPool, gatewayAddress: deployments.defi.wethGateway, onBehalfOf: wallet.address, explorer: deployments.explorer });

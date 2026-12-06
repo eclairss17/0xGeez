@@ -22,7 +22,21 @@ export class LiveChain implements ChainAdapter {
     private readonly explorer: string,
     private readonly submitHcs?: HcsSubmitter,
     private readonly daSink?: DaSink,
+    private readonly escrowAsMerchant?: Contract,
   ) {}
+
+  /** Slashing empties a cheating merchant's bond; re-bond at the minimum before the next lock. */
+  private async ensureMerchantBond(merchant: string): Promise<void> {
+    if (!this.escrowAsMerchant) return;
+    const [bond, min] = await Promise.all([
+      this.escrow.getFunction("bondOf")(merchant) as Promise<bigint>,
+      this.escrow.getFunction("minBond")() as Promise<bigint>,
+    ]);
+    if (bond >= min) return;
+    const tx = await this.escrowAsMerchant.getFunction("bondMerchant")({ value: (min - bond) * TINYBAR_TO_WEIBAR });
+    await tx.wait();
+    console.log(`[chain] re-bonded merchant ${merchant}: ${this.explorer}/transaction/${tx.hash}`);
+  }
 
   private ref(hash: string): TxRef {
     return { txId: hash, hashscan: `${this.explorer}/transaction/${hash}` };
@@ -39,6 +53,7 @@ export class LiveChain implements ChainAdapter {
   }
 
   async lock(p: LockParams): Promise<TxRef & { id: string }> {
+    await this.ensureMerchantBond(p.merchant);
     const tx = await this.escrow.getFunction("lock")(
       p.merchant, p.requestDigest, p.maxPrice, p.deadline, p.priceSig,
       { value: p.amountTinybar * TINYBAR_TO_WEIBAR },
