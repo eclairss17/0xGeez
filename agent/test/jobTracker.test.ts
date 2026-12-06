@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { enrichStep, decodeRevertReason, JobTracker, type AbiLike, type JobRecord, type StepEnrichment } from "../src/runner/jobTracker.js";
+import { enrichStep, decodeRevertReason, primaryTransfer, JobTracker, type AbiLike, type JobRecord, type StepEnrichment } from "../src/runner/jobTracker.js";
 import type { RunEvent } from "../src/swarm/events.js";
 
 // Mock ABI: recognises one event log and one custom error selector.
@@ -47,6 +47,48 @@ describe("enrichStep — real receipt + mirror, confirmed only on SUCCESS", () =
     expect(en.amountTinybar).toBeNull();
     expect(en.amountHbar).toBeNull();
   });
+
+  it("uses the internal HBAR transfer (escrow→merchant) for a release, not the tx-level operator→escrow", () => {
+    const transfers = [
+      { from: "0xOPERATOR", to: "0xESCROW", amountTinybar: "0" },      // top-level call, value 0
+      { from: "0xESCROW", to: "0xMERCHANT", amountTinybar: "100000000" }, // the actual payout
+    ];
+    const en = enrichStep(receipt(1), { result: "SUCCESS", amount: 0 }, [abi], transfers);
+    expect(en.from).toBe("0xESCROW");
+    expect(en.to).toBe("0xMERCHANT");
+    expect(en.amountTinybar).toBe("100000000");
+    expect(en.amountHbar).toBe("1");
+  });
+
+  it("aggregates escrow→agent transfers for a prove* refund+slash (1.1 HBAR)", () => {
+    const transfers = [
+      { from: "0xESCROW", to: "0xAGENT", amountTinybar: "100000000" }, // refund 1 HBAR
+      { from: "0xESCROW", to: "0xAGENT", amountTinybar: "10000000" },  // slashed bond 0.1 HBAR
+    ];
+    const en = enrichStep(receipt(1), { result: "SUCCESS" }, [abi], transfers);
+    expect(en.from).toBe("0xESCROW");
+    expect(en.to).toBe("0xAGENT");
+    expect(en.amountTinybar).toBe("110000000");
+  });
+
+  it("falls back to the tx-level from/to + mirror amount when there are no internal transfers", () => {
+    const en = enrichStep(receipt(1), { result: "SUCCESS", amount: 555 }, [abi], []);
+    expect(en.from).toBe("0xAA");
+    expect(en.to).toBe("0xBB");
+    expect(en.amountTinybar).toBe("555");
+  });
+});
+
+describe("primaryTransfer", () => {
+  it("ignores zero-value transfers and returns the largest aggregated (from→to) movement", () => {
+    expect(primaryTransfer([{ from: "a", to: "b", amountTinybar: "0" }])).toBeNull();
+    const p = primaryTransfer([
+      { from: "x", to: "y", amountTinybar: "5" },
+      { from: "x", to: "y", amountTinybar: "6" },
+      { from: "x", to: "z", amountTinybar: "7" },
+    ]);
+    expect(p).toEqual({ from: "x", to: "y", amountTinybar: "11" });
+  });
 });
 
 describe("decodeRevertReason", () => {
@@ -88,6 +130,17 @@ describe("JobTracker — writes after every step", () => {
     expect(last.steps[0].status).toBe("failed");
     expect(last.steps[0].reason).toBe("InsufficientBond");
   });
+  it("does not confirm a simulated off-chain step; the job still completes", async () => {
+    const writes: JobRecord[] = [];
+    const t = new JobTracker("job_t", "treasury_rebalance", async (rec) => { writes.push(structuredClone(rec)); });
+    const simulatedStep = ev({ kind: "treasury", simulated: true, summary: "modeled supply of 200000000 tinybar to bonzo (not executed)" });
+    await t.recordRun([simulatedStep], async () => confirmedEnrich);
+    const last = writes.at(-1)!;
+    expect(last.steps[0].simulated).toBe(true);
+    expect(last.steps[0].status).not.toBe("confirmed"); // simulated steps are never confirmed
+    expect(last.status).toBe("done"); // the job still completes
+  });
+
 
   it("fail() decodes a thrown custom error", async () => {
     const writes: JobRecord[] = [];

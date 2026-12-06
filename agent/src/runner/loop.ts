@@ -30,7 +30,7 @@ export interface RunnerDeps {
   /** LIVE job tracking: build a per-job sink that persists the record to KV after each step (§12). */
   makeJobSink?: (id: string, scenario: Scenario) => JobSink;
   /** Push the full roster snapshot to KV after each job (§13). */
-  pushSnapshot?: () => Promise<void>;
+  pushSnapshot?: (r: RunResult) => Promise<void>;
   now?: () => number;
 }
 
@@ -82,7 +82,7 @@ export class RunnerLoop {
     this.d.writeLive(r);
     await sink?.recordRun(r.events);
     await this.d.onRun?.(r);
-    await this.d.pushSnapshot?.();
+    await this.d.pushSnapshot?.(r);
     return r;
   }
 

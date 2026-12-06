@@ -96,6 +96,16 @@ describe("RunnerLoop", () => {
     expect(calls).toEqual(["make:job_x:honest", "running", "recordRun"]);
     expect(snaps).toBe(1);
   });
+  it("forwards the finished run's real payments to pushSnapshot", async () => {
+    const queue = new InMemoryKvQueue();
+    let seen: unknown[] | undefined;
+    const { loop } = setup({ queue, pushSnapshot: async (r) => { seen = r.payments; } });
+    queue.push({ id: "job_p", scenario: "honest", ts: 0 });
+    await loop.tick();
+    expect(seen).toHaveLength(1);
+    expect((seen as Array<{ amountTinybar: number }>)[0].amountTinybar).toBe(100_000_000);
+  });
+
 
   it("ambient rounds are not tracked as jobs (no job id)", async () => {
     const calls: string[] = [];

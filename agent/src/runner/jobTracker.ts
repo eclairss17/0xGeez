@@ -137,14 +137,39 @@ export function decodeRevertReason(abis: AbiLike[], errorData?: string | null): 
 
 export type StepEnrichment = Pick<JobStep, "from" | "to" | "amountTinybar" | "amountHbar" | "feeTinybar" | "events" | "status" | "reason">;
 
-/** Build a step's on-chain fields from the real receipt + mirror result. `confirmed` requires SUCCESS. */
-export function enrichStep(receipt: ReceiptLike, mirror: MirrorResultLike | null, abis: AbiLike[]): StepEnrichment {
+/** An internal HBAR movement from a mirror `/contracts/results/{hash}/actions` entry (tinybar). */
+export interface HbarTransfer { from: string; to: string; amountTinybar: string }
+
+/** The dominant HBAR movement: value-bearing transfers aggregated by (from→to), largest total wins.
+ *  Captures escrow→merchant on a release and escrow→agent (refund+slash) on a prove*, not the tx-level
+ *  operator→escrow call. */
+export function primaryTransfer(transfers: HbarTransfer[]): HbarTransfer | null {
+  const byPair = new Map<string, { from: string; to: string; total: bigint }>();
+  for (const t of transfers) {
+    let v: bigint;
+    try { v = BigInt(t.amountTinybar); } catch { continue; }
+    if (v <= 0n) continue;
+    const key = `${t.from}->${t.to}`;
+    const cur = byPair.get(key) ?? { from: t.from, to: t.to, total: 0n };
+    cur.total += v;
+    byPair.set(key, cur);
+  }
+  let best: { from: string; to: string; total: bigint } | null = null;
+  for (const e of byPair.values()) if (!best || e.total > best.total) best = e;
+  return best ? { from: best.from, to: best.to, amountTinybar: best.total.toString() } : null;
+}
+
+/** Build a step's on-chain fields from the real receipt + mirror result + internal transfers. The HBAR
+ *  amount and from/to come from the actual value movement (transfers) when present, falling back to the
+ *  mirror top-level amount + the tx-level from/to. `confirmed` requires SUCCESS. */
+export function enrichStep(receipt: ReceiptLike, mirror: MirrorResultLike | null, abis: AbiLike[], transfers: HbarTransfer[] = []): StepEnrichment {
   const feeTinybar = ((receipt.gasUsed * (receipt.gasPrice ?? 0n)) / TINYBAR_PER_WEIBAR).toString();
-  const amount = mirror?.amount != null && mirror.amount !== "" ? String(mirror.amount) : null;
+  const primary = transfers.length ? primaryTransfer(transfers) : null;
+  const amount = primary?.amountTinybar ?? (mirror?.amount != null && mirror.amount !== "" ? String(mirror.amount) : null);
   const succeeded = receipt.status === 1 && (mirror?.result ? mirror.result === "SUCCESS" : true);
   return {
-    from: receipt.from ?? mirror?.from ?? null,
-    to: receipt.to ?? mirror?.to ?? null,
+    from: primary?.from ?? receipt.from ?? mirror?.from ?? null,
+    to: primary?.to ?? receipt.to ?? mirror?.to ?? null,
     amountTinybar: amount,
     amountHbar: amount != null ? (Number(amount) / 1e8).toString() : null,
     feeTinybar,
@@ -187,6 +212,8 @@ export class JobTracker {
       if (step.txId) {
         try { Object.assign(step, await enrich(step.txId)); }
         catch (err) { step.status = "failed"; step.reason = (err as Error).message; }
+      } else if (step.simulated) {
+        // A modeled/simulated step is not a real on-chain confirmation: leave it non-confirmed.
       } else {
         step.status = "confirmed";
       }

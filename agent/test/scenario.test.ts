@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { keccak256, toUtf8Bytes } from "ethers";
 import { keygen } from "../src/crypto/xmss.js";
+import { verify } from "../src/crypto/xmss.js";
 import { SimulatedChain } from "../src/swarm/chain.js";
 import { runScenario, DEMO_GAS, type ScenarioDeps } from "../src/swarm/scenario.js";
 import { SCENARIOS } from "../src/swarm/events.js";
@@ -39,6 +40,25 @@ describe("swarm scenarios", () => {
       }
     }
   });
+  it("payment scenarios emit a real payment with a 1 HBAR amount and a verifiable bundle", async () => {
+    for (const [s, state] of [["honest", "released"], ["substitute", "refunded"], ["overcharge", "refunded"]] as const) {
+      const r = await runScenario(s, deps());
+      expect(r.payments).toHaveLength(1);
+      const p = r.payments![0];
+      expect(p.amountTinybar).toBe(100_000_000); // 1 HBAR, not 0.001
+      expect(p.state).toBe(state);
+      expect(p.createdMs).toBeGreaterThan(1_700_000_000_000); // real wall-clock, not the BASE constant
+      expect(verify(p.verify.seed, p.verify.root, p.verify.message, { leaf: p.verify.leaf, sig: p.verify.sig, path: p.verify.path })).toBe(true);
+    }
+  });
+
+  it("non-payment scenarios emit no payments", async () => {
+    for (const s of ["cirg_downgrade", "aggregator_fraud", "treasury_rebalance"] as const) {
+      const r = await runScenario(s, deps());
+      expect(r.payments ?? []).toHaveLength(0);
+    }
+  });
+
 
   it("honest: locks, endorses, releases directly", async () => {
     const r = await runScenario("honest", deps());
@@ -71,6 +91,7 @@ describe("swarm scenarios", () => {
     const treasury = r.events.filter((e) => e.kind === "treasury");
     expect(treasury.some((e) => e.detail?.op === "deposit")).toBe(true);
     expect(treasury.some((e) => e.detail?.op === "withdraw")).toBe(true);
+    expect(treasury.find((e) => e.detail?.op === "deposit")!.simulated).toBe(true); // Bonzo testnet deposit is modeled, not confirmed
     expect(treasury.some((e) => typeof e.detail?.approvalLeaf === "number")).toBe(true); // above-cap unwind needs approval
     expect(r.events.at(-1)!.guardianState).toBe("MIGRATING");
   });

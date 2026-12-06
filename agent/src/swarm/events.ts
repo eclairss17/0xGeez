@@ -31,10 +31,26 @@ export interface GasSummary {
   pool: { perPaymentGas: number; batchSize: number; samples: number };
 }
 
+/** A real payment produced by a live scenario run, carrying a verify bundle so the dashboard's Verify
+ *  panel recomputes it. The runner appends these to the pushed snapshot's payments (docs/API.md §11). */
+export interface PaymentRecord {
+  id: string;                 // the 32-byte message the WOTS+ signature covers (= verify.message)
+  agentId: string;
+  merchantId: string;
+  amountTinybar: number;      // real escrow amount (1 HBAR = 100000000)
+  createdMs: number;          // real wall-clock time
+  state: "released" | "refunded" | "slashed";
+  route: "direct" | "pool";
+  leaf: number;
+  hashscanUrl: string | null; // the settling tx (releaseDirect / proveSubstitution / proveOvercharge)
+  verify: { seed: string; root: string; message: string; leaf: number; sig: string[]; path: string[] };
+}
+
 export interface RunResult {
   label: "LIVE" | "REPLAY";
   recordedAtIso: string;
   network: "hedera-testnet";
   gas: GasSummary;
   events: RunEvent[];
+  payments?: PaymentRecord[]; // real payments this run settled (payment scenarios only)
 }

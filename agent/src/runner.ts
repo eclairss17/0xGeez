@@ -20,10 +20,10 @@ import { LiveChain, type HcsSubmitter } from "./hedera/liveChain.js";
 import { hederaClient, hcsSubmitter, resolveAccountId } from "./hedera/hcs.js";
 import { selectDaSink, type DaSink } from "./hedera/daSink.js";
 import { DEMO_GAS, type ScenarioDeps } from "./swarm/scenario.js";
-import type { Scenario } from "./swarm/events.js";
+import type { Scenario, RunResult, PaymentRecord } from "./swarm/events.js";
 import { RunnerLoop, type JobSink } from "./runner/loop.js";
 import { HttpKvQueue, InMemoryKvQueue, type KvQueue } from "./runner/kvQueue.js";
-import { JobTracker, enrichStep, type AbiLike, type EnrichTx, type MirrorResultLike } from "./runner/jobTracker.js";
+import { JobTracker, enrichStep, type AbiLike, type EnrichTx, type HbarTransfer, type MirrorResultLike } from "./runner/jobTracker.js";
 import { buildSnapshot } from "./swarm/snapshot.js";
 import { MockTreasuryAdapter, type TreasuryAdapter } from "./defi/types.js";
 import { BonzoTreasuryAdapter, WETH_GATEWAY_ABI, ATOKEN_ABI, type GatewayLike, type ATokenLike } from "./defi/bonzo.js";
@@ -100,9 +100,20 @@ async function main(): Promise<void> {
         const r = await fetch(`${deployments.mirrorNode}/api/v1/contracts/results/${hash}`);
         if (r.ok) mirror = (await r.json()) as MirrorResultLike;
       } catch { /* mirror is best-effort; receipt already covers from/to/fee/events/status */ }
+      // Internal HBAR movements (escrow→merchant on release, escrow→agent on prove*) from the call tree.
+      let transfers: HbarTransfer[] = [];
+      try {
+        const r = await fetch(`${deployments.mirrorNode}/api/v1/contracts/results/${hash}/actions`);
+        if (r.ok) {
+          const j = (await r.json()) as { actions?: Array<{ from?: string; to?: string; value?: number | string }> };
+          transfers = (j.actions ?? [])
+            .filter((a) => a.from && a.to && a.value != null && String(a.value) !== "0")
+            .map((a) => ({ from: a.from!, to: a.to!, amountTinybar: String(a.value) }));
+        }
+      } catch { /* actions best-effort; falls back to the mirror top-level amount */ }
       return enrichStep(
         { from: receipt.from, to: receipt.to, status: receipt.status, gasUsed: receipt.gasUsed, gasPrice: receipt.gasPrice, logs: receipt.logs.map((l) => ({ topics: [...l.topics], data: l.data })) },
-        mirror, abis,
+        mirror, abis, transfers,
       );
     };
     // HCS: submit the heartbeat to the heartbeat topic and publish batch DA to the DA topic when those
@@ -167,7 +178,7 @@ async function main(): Promise<void> {
           return { running: () => t.running(), recordRun: (ev) => t.recordRun(ev, enrichTx!), fail: (e) => t.fail(e, abis) };
         }
       : undefined;
-  let pushSnapshotFn: () => Promise<void> = async () => {};
+  let pushSnapshotFn: (r: RunResult) => Promise<void> = async () => {};
 
   const loop = new RunnerLoop({
     chain, key: agent.key, reserveLeaf: () => leafStore.reserve(),
@@ -176,7 +187,7 @@ async function main(): Promise<void> {
     treasury, dualSigner, escrowAddr: escrowAddr ?? undefined, storeProof,
     writeLive: (r) => writeFileSync(join(dataDir, "live.json"), JSON.stringify(r, null, 2) + "\n"),
     makeJobSink,
-    pushSnapshot: () => pushSnapshotFn(),
+    pushSnapshot: (r) => pushSnapshotFn(r),
     ...signers,
   });
 
@@ -195,6 +206,12 @@ async function main(): Promise<void> {
   for (const [name, c] of Object.entries(deployments.contracts) as [string, { address: string | null }][]) {
     if (c.address) contractsMap[name] = c.address;
   }
+  const realPayments: Array<Record<string, unknown>> = [];
+  const mapPayment = (p: PaymentRecord): Record<string, unknown> => ({
+    id: p.id, agentId: p.agentId, merchantId: p.merchantId, amountTinybar: p.amountTinybar,
+    state: p.state, route: p.route, leaf: p.leaf, createdMs: p.createdMs,
+    hashscanUrl: p.hashscanUrl ?? undefined, note: "LIVE on testnet", verify: p.verify,
+  });
   const writeSnapshot = (onlineNow: boolean) => {
     const snap = buildSnapshot({
       mode: live ? "LIVE" : "REPLAY",
@@ -203,18 +220,23 @@ async function main(): Promise<void> {
       deployment: { hcsTopicId: deployments.hcs?.auditTopicId ?? null, contracts: contractsMap, mirrorBase: deployments.mirrorNode },
       cirgFixture,
       downgradeFixture: downgrade,
-    }) as { evidence: Array<{ id: string; source: string; provenance: string; scheme: string; direction: string; practical: boolean; summary: string; simulated: boolean }> };
+    }) as { evidence: Array<{ id: string; source: string; provenance: string; scheme: string; direction: string; practical: boolean; summary: string; simulated: boolean }>; payments: unknown[] };
     for (const v of liveEvidence) {
       if (!snap.evidence.some((x) => x.id === v.id)) {
         snap.evidence.push({ id: v.id, source: v.source, provenance: v.provenance, scheme: v.scheme, direction: v.direction, practical: v.practical, summary: v.summary ?? "", simulated: false });
       }
     }
+    // Append the REAL payments from the user's live clicks (real amount/time/verify bundle) to the
+    // synthetic demo roster so the dashboard shows them (docs/API.md §11).
+    snap.payments = [...snap.payments, ...realPayments];
     writeFileSync(join(dataDir, "snapshot.json"), JSON.stringify(snap, null, 2) + "\n");
     return snap;
   };
   // Push the full roster snapshot to KV after each job (docs/API.md §13); the file is written either way.
-  pushSnapshotFn = async () => {
+  pushSnapshotFn = async (r: RunResult) => {
     try {
+      for (const p of r.payments ?? []) realPayments.push(mapPayment(p));
+      if (realPayments.length > 24) realPayments.splice(0, realPayments.length - 24); // keep the most recent
       const snap = writeSnapshot(live);
       if (live) await queue.setSnapshot(snap);
     } catch (e) { console.error("[runner] pushSnapshot:", (e as Error).message); }
