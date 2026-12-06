@@ -48,6 +48,14 @@ function copyRuntimeData(): Plugin {
         mkdirSync(outDep, { recursive: true });
         copies.push([deployFile, resolve(outDep, "testnet.json")]);
       }
+      const resultsDir = resolve(repoRoot, "docs", "results");
+      if (existsSync(resultsDir)) {
+        const outRes = resolve(root, "dist", "results");
+        mkdirSync(outRes, { recursive: true });
+        for (const f of readdirSync(resultsDir)) {
+          if (f.endsWith(".json")) copies.push([resolve(resultsDir, f), resolve(outRes, f)]);
+        }
+      }
       for (const [from, to] of copies) {
         try {
           copyFileSync(from, to);
