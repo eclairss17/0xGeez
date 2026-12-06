@@ -18,6 +18,7 @@
     "replay": "tsx src/genReplay.ts",
     "pool:fraud": "tsx src/aggregatorFraud.ts",
     "pool:finalize": "tsx src/finalizeBatch.ts",
+    "treasury": "tsx src/treasuryRebalance.ts",
     "smoke:testnet": "tsx src/smoke.ts"
   },
   "keywords": [],
