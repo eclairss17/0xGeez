@@ -161,8 +161,10 @@ export default function SwarmView({
         <div className="card p-4">
           {selected ? (
             <div className="animate-fade-up">
-              <div className="flex items-center justify-between">
-                <span className="mono text-sm font-semibold text-ink">{selected.id}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="mono min-w-0 truncate text-sm font-semibold text-ink" title={selected.id}>
+                  {shortHash(selected.id, 10, 8)}
+                </span>
                 <Badge tone={selected.state === "released" ? "ok" : selected.state === "locked" ? "sim" : "danger"}>
                   {STATE_LABEL[selected.state]}
                 </Badge>
@@ -174,7 +176,10 @@ export default function SwarmView({
                 <Row k="Amount" v={hbar(selected.amountTinybar)} />
                 <Row k="Route" v={selected.route === "pool" ? "Aggregation pool" : "Direct"} />
                 <Row k="XMSS leaf" v={`#${selected.leaf}`} />
-                <Row k="Submitted" v={timeAgo(selected.createdMs)} />
+                <Row
+                  k="Submitted"
+                  v={Date.now() - selected.createdMs > 30 * 86_400_000 ? "recorded run" : timeAgo(selected.createdMs)}
+                />
                 <Row k="Message" v={shortHash(selected.verify.message)} mono />
               </dl>
               {selected.note && (
@@ -205,7 +210,7 @@ export default function SwarmView({
                 </a>
                 {selected.hashscanUrl && (
                   <a href={selected.hashscanUrl} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
-                    HashScan ↗
+                    HashScan{selected.note?.includes("SIMULATED") ? "" : " (recorded tx)"} ↗
                   </a>
                 )}
               </div>
