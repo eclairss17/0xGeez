@@ -7,7 +7,8 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { ContractFactory, JsonRpcProvider, Wallet, type InterfaceAbi } from "ethers";
+import { ContractFactory, JsonRpcProvider, type InterfaceAbi } from "ethers";
+import { loadRoles, resolveRole, type Role } from "./accounts.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DRY = process.env.DRY === "1";
@@ -33,7 +34,10 @@ async function main(): Promise<void> {
   if (!verifier) throw new Error("WotsVerifier not deployed; run full deploy first");
   const minBond = BigInt(d.params.minBondTinybar ?? "10000000");
   const window = Number(d.params.challengeWindowSec ?? 300);
-  const from = env.OPERATOR_EVM_ADDRESS || d.deployer;
+  const roles = loadRoles(env);
+  const deployer = resolveRole(roles, (process.env.DEPLOYER_ROLE as Role) ?? "OPERATOR", "OPERATOR");
+  if (!deployer) throw new Error("no deployer role key in .env");
+  const from = deployer.address;
 
   const provider = new JsonRpcProvider(d.jsonRpc, d.chainId);
   const P = artifact("AggregationPool");
@@ -61,7 +65,7 @@ async function main(): Promise<void> {
   }
   if (DRY) { console.log("[DRY] estimate only; nothing sent."); return; }
 
-  const wallet = new Wallet(env.OPERATOR_KEY.startsWith("0x") ? env.OPERATOR_KEY : `0x${env.OPERATOR_KEY}`, provider);
+  const wallet = deployer.wallet(provider);
   const pool = await new ContractFactory(P.abi, P.bytecode, wallet).deploy(verifier, minBond, window, { gasLimit: gasPool * 110n / 100n });
   await pool.waitForDeployment();
   const poolAddr = await pool.getAddress();
