@@ -192,6 +192,8 @@ Running on Hedera testnet today, against the deployed contracts (Escrow `0.0.117
 | Doc | Contents |
 |---|---|
 | [docs/CONCEPTS.md](docs/CONCEPTS.md) | The pitch vocabulary — one "why" per concept |
+| [docs/NOVELTY.md](docs/NOVELTY.md) | The five contributions — prior art, what we add, evidence, honest limits |
+| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Submission text — short description, how it's made, headline numbers |
 | [docs/WHY.md](docs/WHY.md) | The problem, why now (Nov 30 context), what's new vs prior art, sources |
 | [docs/DESIGN.md](docs/DESIGN.md) | Four layers, two-tier model, pool, escrow, guardian, evidence |
 | [docs/CRYPTO.md](docs/CRYPTO.md) | WOTS+/XMSS parameters, tweaks, RFC 6962, key compaction, leanVM aggregation |
