@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useSnapshot } from "./hooks/useSnapshot";
+import { useEffect, useState } from "react";
+import { useDashboard, type Mode } from "./hooks/useDashboard";
 import { Badge, Dot } from "./components/ui";
 import Hero from "./components/Hero";
 import TwoTier from "./components/TwoTier";
@@ -10,6 +10,7 @@ import VerifyPanel from "./components/VerifyPanel";
 import EvidenceFeed from "./components/EvidenceFeed";
 import Numbers from "./components/Numbers";
 import Footer from "./components/Footer";
+import HowItWorks from "./components/HowItWorks";
 
 const NAV = [
   ["swarm", "Swarm"],
@@ -20,25 +21,74 @@ const NAV = [
   ["numbers", "Numbers"],
 ] as const;
 
+function ModeSwitch({ mode, setMode, online }: { mode: Mode; setMode: (m: Mode) => void; online: boolean }) {
+  return (
+    <div className="flex items-center rounded-lg border border-line bg-bg-raised p-0.5 text-xs">
+      <button
+        onClick={() => setMode("REPLAY")}
+        className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${mode === "REPLAY" ? "bg-bg-hover text-ink" : "text-ink-dim hover:text-ink"}`}
+      >
+        REPLAY
+      </button>
+      <button
+        onClick={() => online && setMode("LIVE")}
+        disabled={!online}
+        title={online ? "Live on Hedera testnet" : "LIVE is available only when the runner is online"}
+        className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+          mode === "LIVE" ? "bg-state-released/15 text-state-released" : online ? "text-ink-dim hover:text-ink" : "cursor-not-allowed text-ink-faint/50"
+        }`}
+      >
+        LIVE
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
-  const { ds, snapshot, loading, refresh } = useSnapshot();
+  const { mode, setMode, runnerOnline, source, snapshot, loading, refresh } = useDashboard();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [route, setRoute] = useState<string>(typeof window !== "undefined" ? window.location.pathname : "/");
+
+  useEffect(() => {
+    const onPop = () => setRoute(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const navigate = (path: string) => {
+    window.history.pushState({}, "", path);
+    setRoute(path);
+    window.scrollTo(0, 0);
+  };
+
   const status = snapshot?.status;
+  const onHow = route === "/how-it-works";
+  const canRun = mode === "REPLAY" || runnerOnline;
 
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-line/80 bg-bg/80 backdrop-blur">
         <div className="section flex h-14 items-center justify-between">
-          <a href="#top" className="flex items-center gap-2.5">
+          <a href="/" onClick={(e) => { e.preventDefault(); navigate("/"); }} className="flex items-center gap-2.5">
             <span className="mono rounded-md border border-brand/40 bg-brand/10 px-1.5 py-0.5 text-sm font-bold text-brand-soft">0x</span>
             <span className="text-sm font-semibold tracking-tight">0xGeez</span>
           </a>
-          <nav className="hidden items-center gap-5 text-sm text-ink-dim md:flex">
-            {NAV.map(([id, label]) => (
-              <a key={id} className="hover:text-ink" href={`#${id}`}>{label}</a>
-            ))}
-          </nav>
+          {!onHow ? (
+            <nav className="hidden items-center gap-5 text-sm text-ink-dim md:flex">
+              {NAV.map(([id, label]) => (
+                <a key={id} className="hover:text-ink" href={`#${id}`}>{label}</a>
+              ))}
+              <a className="hover:text-ink" href="/how-it-works" onClick={(e) => { e.preventDefault(); navigate("/how-it-works"); }}>
+                How it works
+              </a>
+            </nav>
+          ) : (
+            <a href="/" onClick={(e) => { e.preventDefault(); navigate("/"); }} className="text-sm text-ink-dim hover:text-ink">
+              ← Dashboard
+            </a>
+          )}
           <div className="flex items-center gap-2">
+            <ModeSwitch mode={mode} setMode={setMode} online={runnerOnline} />
             <Badge tone="testnet">Testnet</Badge>
             {status && (
               <Badge tone={status.mode === "LIVE" ? "live" : "replay"} title={status.degradedReason ?? "live runner connected"}>
@@ -50,36 +100,35 @@ export default function App() {
         </div>
       </header>
 
-      <main id="top">
-        {loading && !snapshot ? (
-          <div className="section py-32 text-center text-ink-dim">Loading live state…</div>
-        ) : snapshot ? (
-          <div className="space-y-20 py-10">
-            <Hero />
-            <TwoTier />
-            <SwarmView
-              agents={snapshot.agents}
-              merchants={snapshot.merchants}
-              payments={snapshot.payments}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-            />
-            <GuardianPanel guardian={snapshot.guardian} />
-            <AttackConsole
-              ds={ds}
-              canRun={status?.online ?? false}
-              degradedReason={status?.degradedReason ?? null}
-              onComplete={refresh}
-            />
-            <VerifyPanel ds={ds} payments={snapshot.payments} selectedId={selectedId} onSelect={setSelectedId} />
-            <EvidenceFeed evidence={snapshot.evidence} />
-            <Numbers />
-            <Footer deployment={snapshot.deployment} />
-          </div>
-        ) : (
-          <div className="section py-32 text-center text-ink-dim">Could not load data.</div>
-        )}
-      </main>
+      {onHow ? (
+        <HowItWorks onBack={() => navigate("/")} />
+      ) : (
+        <main id="top">
+          {loading && !snapshot ? (
+            <div className="section py-32 text-center text-ink-dim">Loading…</div>
+          ) : snapshot ? (
+            <div className="space-y-20 py-10">
+              <Hero />
+              <TwoTier />
+              <SwarmView
+                agents={snapshot.agents}
+                merchants={snapshot.merchants}
+                payments={snapshot.payments}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+              />
+              <GuardianPanel guardian={snapshot.guardian} />
+              <AttackConsole source={source} mode={mode} canRun={canRun} degradedReason={status?.degradedReason ?? null} onComplete={refresh} />
+              <VerifyPanel ds={source} payments={snapshot.payments} selectedId={selectedId} onSelect={setSelectedId} />
+              <EvidenceFeed evidence={snapshot.evidence} />
+              <Numbers />
+              <Footer deployment={snapshot.deployment} />
+            </div>
+          ) : (
+            <div className="section py-32 text-center text-ink-dim">Could not load data.</div>
+          )}
+        </main>
+      )}
     </div>
   );
 }
