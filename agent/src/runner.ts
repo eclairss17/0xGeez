@@ -30,7 +30,7 @@ import { loadRoles, resolveRole } from "./accounts.js";
 import type { EvidenceVerdict } from "./guardian/types.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const POLL_MS = 3_000, HEARTBEAT_MS = 60_000, AMBIENT_MS = 600_000, EVIDENCE_MS = 600_000;
+const POLL_MS = Number(process.env.POLL_MS ?? 30_000), HEARTBEAT_MS = 60_000, AMBIENT_MS = 600_000, EVIDENCE_MS = 600_000;
 const SPEND_CAP = BigInt(process.env.SPEND_CAP_TINYBAR ?? "2000000000"); // 20 HBAR default
 const PER_SCENARIO = BigInt(process.env.PER_SCENARIO_TINYBAR ?? "200000000"); // 2 HBAR estimate
 
