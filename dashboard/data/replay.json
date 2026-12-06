@@ -1,7 +1,8 @@
 {
   "label": "REPLAY",
-  "recordedAtIso": "2026-12-04T23:15:32.840Z",
+  "recordedAtIso": "2026-12-05T08:10:53.060Z",
   "network": "hedera-testnet",
+  "liveRecordedAtIso": "2026-12-05T05:16:00.609Z",
   "deployments": {
     "contracts": {
       "WotsVerifier": {
@@ -9,12 +10,12 @@
         "txHash": "0xdac0092d21605fa50f97ae527e920d4ba12bdcd5c00b6de8080f09adc6a7818f"
       },
       "AggregationPool": {
-        "address": "0x4d267A224cC7011Aa794E2468b63EAF6Ad3E6c04",
-        "txHash": "0xf0f38d79c60896dd438b60dd07ddafee749a32930b6acea70f97629323722616"
+        "address": "0x24d2820057d32b5d9c144cceE0772221600F6F48",
+        "txHash": "0x6679a23fd1026c745d798fa3f48a6cfd7e4386d1bbac141c12695d033ff5a46f"
       },
       "Escrow": {
-        "address": "0x7Ad8ca3C40AbAC49F04224657513708d6dF8Dec2",
-        "txHash": "0xb50bc84721fe4d663376a6a9c2cfd97af6053514ee523f282043a34f8c25934f"
+        "address": "0xE480285CC3C91336F9001e948F6032216E0b4809",
+        "txHash": "0x6b33fd6e32da35eb0a53ab5f2db142f1de1d3f77166f3e18570b77c8e32520d7"
       },
       "AgentRegistry": {
         "address": "0xd224dfaF2ef8d29d83b18Ecd4F816b16883b8C63",
@@ -54,11 +55,11 @@
       "t": 800,
       "scenario": "honest",
       "kind": "lock",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000002.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
+      "txId": "0x99ba15998bbb8db1041c6079a1976168ef9ea2475a3b03cc48bca96dae8be645",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x99ba15998bbb8db1041c6079a1976168ef9ea2475a3b03cc48bca96dae8be645",
       "summary": "agent escrowed payment, bound to request 0x9a239532"
     },
     {
@@ -81,11 +82,11 @@
       "t": 1600,
       "scenario": "honest",
       "kind": "release-direct",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000003.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000003.000",
+      "txId": "0x69cab3a2340fd1777beaffab33db0bd4b4b873cf38a92f9afec434b80cf31e5e",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x69cab3a2340fd1777beaffab33db0bd4b4b873cf38a92f9afec434b80cf31e5e",
       "summary": "endorsement verified on-chain; payment released to merchant"
     },
     {
@@ -97,11 +98,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 1 dual endorsements verified (0x83691e61449c62c3…)",
+      "summary": "leanVM proof over 1 dual endorsements verified (0x08dfdf57c88c95f0…)",
       "detail": {
-        "proofSha256": "0x83691e61449c62c3a221ab498f5b525c9146031bb5bee7b523d8aa309c348265",
+        "proofSha256": "0x08dfdf57c88c95f0c62a2335c840b47cb3836b79d534160675f4b67672000246",
         "n": 1,
-        "proveMs": 149,
+        "proveMs": 125,
         "claimsRoot": "0x24532b68705f970c7174e3c3b84287b8a54bbc217ffb5095891fbc046cf0bbd4"
       }
     },
@@ -120,11 +121,11 @@
       "t": 4300,
       "scenario": "substitute",
       "kind": "lock",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000002.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
+      "txId": "0x34d0a22f43f20e02ec8640abc1ff0f19fa7d6003a7aa36ee46701efddca76f51",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x34d0a22f43f20e02ec8640abc1ff0f19fa7d6003a7aa36ee46701efddca76f51",
       "summary": "agent escrowed payment, bound to request 0x7351697d"
     },
     {
@@ -147,22 +148,22 @@
       "t": 5100,
       "scenario": "substitute",
       "kind": "refund",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000003.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000003.000",
+      "txId": "0x67982a69ae9e3d367e11f1efe83d6a7237ce97b0cbafbc4eb8a7cf760ad61567",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x67982a69ae9e3d367e11f1efe83d6a7237ce97b0cbafbc4eb8a7cf760ad61567",
       "summary": "merchant served the wrong resource (I3): agent refunded, merchant bond slashed"
     },
     {
       "t": 5500,
       "scenario": "substitute",
       "kind": "slash",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000003.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000003.000",
+      "txId": "0x67982a69ae9e3d367e11f1efe83d6a7237ce97b0cbafbc4eb8a7cf760ad61567",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x67982a69ae9e3d367e11f1efe83d6a7237ce97b0cbafbc4eb8a7cf760ad61567",
       "summary": "merchant bond slashed to the agent"
     },
     {
@@ -174,11 +175,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 1 dual endorsements verified (0x92871c3a2383fde8…)",
+      "summary": "leanVM proof over 1 dual endorsements verified (0x39e43ddad25421e7…)",
       "detail": {
-        "proofSha256": "0x92871c3a2383fde8c00bbe7c5f153a86db33053285e1246a8f6c7c0a3071332e",
+        "proofSha256": "0x39e43ddad25421e7cbecc429b74dabe6d644639ed421df32de383a8fc4e777d7",
         "n": 1,
-        "proveMs": 140,
+        "proveMs": 134,
         "claimsRoot": "0x38fa198dffbabedfb7d9050fcd12ad5398e43272999518e45e491dd009c01eaf"
       }
     },
@@ -197,11 +198,11 @@
       "t": 8200,
       "scenario": "overcharge",
       "kind": "lock",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000002.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
+      "txId": "0x7086f1795b1830a3e76ab58efd5e5e2fa6d4716ba0ed70c8bc1f447cfb185d07",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x7086f1795b1830a3e76ab58efd5e5e2fa6d4716ba0ed70c8bc1f447cfb185d07",
       "summary": "agent escrowed payment, bound to request 0x9ac2be6d"
     },
     {
@@ -224,22 +225,22 @@
       "t": 9000,
       "scenario": "overcharge",
       "kind": "refund",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000003.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000003.000",
+      "txId": "0xa53ecc58629505ec3cad09c6785631dd0ecc7023cb0e137b7ba45cbbc0a98cd4",
+      "hashscan": "https://hashscan.io/testnet/transaction/0xa53ecc58629505ec3cad09c6785631dd0ecc7023cb0e137b7ba45cbbc0a98cd4",
       "summary": "merchant charged above its commitment (I2): agent refunded, merchant bond slashed"
     },
     {
       "t": 9400,
       "scenario": "overcharge",
       "kind": "slash",
-      "simulated": true,
+      "simulated": false,
       "guardianState": "NORMAL",
       "rule": null,
-      "txId": "0.0.SIM@1765000003.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000003.000",
+      "txId": "0xa53ecc58629505ec3cad09c6785631dd0ecc7023cb0e137b7ba45cbbc0a98cd4",
+      "hashscan": "https://hashscan.io/testnet/transaction/0xa53ecc58629505ec3cad09c6785631dd0ecc7023cb0e137b7ba45cbbc0a98cd4",
       "summary": "merchant bond slashed to the agent"
     },
     {
@@ -251,11 +252,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 1 dual endorsements verified (0xb632796ad3bf89de…)",
+      "summary": "leanVM proof over 1 dual endorsements verified (0x9790a954f9eceee4…)",
       "detail": {
-        "proofSha256": "0xb632796ad3bf89de5857357285d7aec95d0edf134a7343916661e0cc17a3e85e",
+        "proofSha256": "0x9790a954f9eceee405a6363f56f349eb816cef783229085f8995145e4f93df33",
         "n": 1,
-        "proveMs": 151,
+        "proveMs": 148,
         "claimsRoot": "0x06681e0532d192af3050e6d8ba0d83ab9c4fb05626a4bfedcf6618b86b6aeb16"
       }
     },
@@ -345,11 +346,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 2 dual endorsements verified (0xd29aa8a920023cf6…)",
+      "summary": "leanVM proof over 2 dual endorsements verified (0xaaed039feae03720…)",
       "detail": {
-        "proofSha256": "0xd29aa8a920023cf6d8bcbc9684b5109042a27ed53cffbec6ced0e1688bb91234",
+        "proofSha256": "0xaaed039feae03720606edde5d46edc3d97150d4ae2ba6013c7319bb494f5dd55",
         "n": 2,
-        "proveMs": 146,
+        "proveMs": 126,
         "claimsRoot": "0x891528a2b865dfd07976ac2388a996cf97bc978f3e9416b1fde8757840775fc2"
       }
     },

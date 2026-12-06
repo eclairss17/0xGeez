@@ -20,6 +20,8 @@ export function buildSnapshot(opts: {
   downgradeFixture: RawFeedItem[];
   online?: boolean;
   lastHeartbeatMs?: number | null;
+  /** HashScan links for payments that settled live on testnet (keyed by scenario). */
+  liveLinks?: { honest?: string; substitute?: string; overcharge?: string };
 }): unknown {
   const key = keygen(keccak256(toUtf8Bytes("snapshot/seed")), keccak256(toUtf8Bytes("snapshot/master")), 6);
   const scheme: Scheme = "wots-xmss-keccak";
@@ -49,12 +51,15 @@ export function buildSnapshot(opts: {
   const pSub = mk(3, "substitute");
   const pOver = mk(4, "overcharge");
 
+  const ll = opts.liveLinks ?? {};
+  const liveNote = (base: string, url?: string) => (url ? `${base} — LIVE on testnet` : `${base} (SIMULATED)`);
+
   const payments = [
-    { id: pHonest.message, agentId: "agent-0", merchantId: "m-honest", amountTinybar: 100_000, state: "released", route: "direct", leaf: 0, createdMs: BASE + 400, note: "endorsed with WOTS+, released directly", verify: directBundle(pHonest) },
-    { id: pooled[0].message, agentId: "agent-1", merchantId: "m-honest", amountTinybar: 100_000, state: "released", route: "pool", leaf: 1, createdMs: BASE + 900, batchId: "1", note: "folded into batch 1", verify: poolBundle(pooled[0], 0) },
-    { id: pooled[1].message, agentId: "agent-2", merchantId: "m-honest", amountTinybar: 100_000, state: "released", route: "pool", leaf: 2, createdMs: BASE + 1000, batchId: "1", note: "folded into batch 1", verify: poolBundle(pooled[1], 1) },
-    { id: pSub.message, agentId: "agent-0", merchantId: "m-cheat", amountTinybar: 100_000, state: "refunded", route: "direct", leaf: 3, createdMs: BASE + 1500, note: "wrong resource (I3): refunded, bond slashed", verify: directBundle(pSub) },
-    { id: pOver.message, agentId: "agent-1", merchantId: "m-cheat", amountTinybar: 100_000, state: "refunded", route: "direct", leaf: 4, createdMs: BASE + 2000, note: "overcharge (I2): refunded, bond slashed", verify: directBundle(pOver) },
+    { id: pHonest.message, agentId: "agent-0", merchantId: "m-honest", amountTinybar: 100_000, state: "released", route: "direct", leaf: 0, createdMs: BASE + 400, note: liveNote("endorsed with WOTS+, released directly", ll.honest), hashscanUrl: ll.honest, verify: directBundle(pHonest) },
+    { id: pooled[0].message, agentId: "agent-1", merchantId: "m-honest", amountTinybar: 100_000, state: "released", route: "pool", leaf: 1, createdMs: BASE + 900, batchId: "1", note: "folded into batch 1 (SIMULATED)", verify: poolBundle(pooled[0], 0) },
+    { id: pooled[1].message, agentId: "agent-2", merchantId: "m-honest", amountTinybar: 100_000, state: "released", route: "pool", leaf: 2, createdMs: BASE + 1000, batchId: "1", note: "folded into batch 1 (SIMULATED)", verify: poolBundle(pooled[1], 1) },
+    { id: pSub.message, agentId: "agent-0", merchantId: "m-cheat", amountTinybar: 100_000, state: "refunded", route: "direct", leaf: 3, createdMs: BASE + 1500, note: liveNote("wrong resource (I3): refunded, bond slashed", ll.substitute), hashscanUrl: ll.substitute, verify: directBundle(pSub) },
+    { id: pOver.message, agentId: "agent-1", merchantId: "m-cheat", amountTinybar: 100_000, state: "refunded", route: "direct", leaf: 4, createdMs: BASE + 2000, note: liveNote("overcharge (I2): refunded, bond slashed", ll.overcharge), hashscanUrl: ll.overcharge, verify: directBundle(pOver) },
   ];
 
   // Guardian trace from the real transition function.
