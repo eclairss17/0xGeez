@@ -2,7 +2,7 @@
 // Holds no Hedera key and never signs or sends a transaction (see docs/API.md §2).
 import { KEYS, kvConfigured, redis, clientIp, type ApiReq, type ApiRes } from "./_kv.js";
 
-const ALLOWED = ["honest", "substitute", "overcharge", "cirg_downgrade", "aggregator_fraud"] as const;
+const ALLOWED = ["honest", "substitute", "overcharge", "cirg_downgrade", "aggregator_fraud", "treasury_rebalance"] as const;
 const RATE_WINDOW_SEC = 10;
 const RATE_MAX = 3; // requests per IP per window
 
