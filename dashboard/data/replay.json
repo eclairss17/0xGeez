@@ -1,6 +1,6 @@
 {
   "label": "REPLAY",
-  "recordedAtIso": "2026-12-04T10:23:32.748Z",
+  "recordedAtIso": "2026-12-04T23:15:32.840Z",
   "network": "hedera-testnet",
   "deployments": {
     "contracts": {
@@ -29,13 +29,13 @@
   },
   "gas": {
     "direct": {
-      "perPaymentGas": 147000,
+      "perPaymentGas": 108000,
       "samples": 1000
     },
     "pool": {
-      "perPaymentGas": 2300,
+      "perPaymentGas": 2742,
       "batchSize": 64,
-      "samples": 0
+      "samples": 1000
     }
   },
   "events": [
@@ -70,7 +70,12 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "agent endorsed the payment with one-time leaf 0"
+      "summary": "agent dual-endorsed the payment (WOTS+ leaf 0, leanXMSS leaf 0)",
+      "detail": {
+        "wotsLeaf": 0,
+        "leanLeaf": 0,
+        "dual": true
+      }
     },
     {
       "t": 1600,
@@ -84,7 +89,24 @@
       "summary": "endorsement verified on-chain; payment released to merchant"
     },
     {
-      "t": 3500,
+      "t": 2000,
+      "scenario": "honest",
+      "kind": "batch-post",
+      "simulated": true,
+      "guardianState": "NORMAL",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "leanVM proof over 1 dual endorsements verified (0x83691e61449c62c3…)",
+      "detail": {
+        "proofSha256": "0x83691e61449c62c3a221ab498f5b525c9146031bb5bee7b523d8aa309c348265",
+        "n": 1,
+        "proveMs": 149,
+        "claimsRoot": "0x24532b68705f970c7174e3c3b84287b8a54bbc217ffb5095891fbc046cf0bbd4"
+      }
+    },
+    {
+      "t": 3900,
       "scenario": "substitute",
       "kind": "guardian",
       "simulated": false,
@@ -95,7 +117,7 @@
       "summary": "gas below threshold: route payments directly"
     },
     {
-      "t": 3900,
+      "t": 4300,
       "scenario": "substitute",
       "kind": "lock",
       "simulated": true,
@@ -106,7 +128,23 @@
       "summary": "agent escrowed payment, bound to request 0x7351697d"
     },
     {
-      "t": 4300,
+      "t": 4700,
+      "scenario": "substitute",
+      "kind": "sign",
+      "simulated": false,
+      "guardianState": "NORMAL",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "agent endorsed the payment (WOTS+ leaf 1, leanXMSS leaf 1)",
+      "detail": {
+        "wotsLeaf": 1,
+        "leanLeaf": 1,
+        "dual": true
+      }
+    },
+    {
+      "t": 5100,
       "scenario": "substitute",
       "kind": "refund",
       "simulated": true,
@@ -117,7 +155,7 @@
       "summary": "merchant served the wrong resource (I3): agent refunded, merchant bond slashed"
     },
     {
-      "t": 4700,
+      "t": 5500,
       "scenario": "substitute",
       "kind": "slash",
       "simulated": true,
@@ -128,7 +166,24 @@
       "summary": "merchant bond slashed to the agent"
     },
     {
-      "t": 6600,
+      "t": 5900,
+      "scenario": "substitute",
+      "kind": "batch-post",
+      "simulated": true,
+      "guardianState": "NORMAL",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "leanVM proof over 1 dual endorsements verified (0x92871c3a2383fde8…)",
+      "detail": {
+        "proofSha256": "0x92871c3a2383fde8c00bbe7c5f153a86db33053285e1246a8f6c7c0a3071332e",
+        "n": 1,
+        "proveMs": 140,
+        "claimsRoot": "0x38fa198dffbabedfb7d9050fcd12ad5398e43272999518e45e491dd009c01eaf"
+      }
+    },
+    {
+      "t": 7800,
       "scenario": "overcharge",
       "kind": "guardian",
       "simulated": false,
@@ -139,7 +194,7 @@
       "summary": "gas below threshold: route payments directly"
     },
     {
-      "t": 7000,
+      "t": 8200,
       "scenario": "overcharge",
       "kind": "lock",
       "simulated": true,
@@ -150,7 +205,23 @@
       "summary": "agent escrowed payment, bound to request 0x9ac2be6d"
     },
     {
-      "t": 7400,
+      "t": 8600,
+      "scenario": "overcharge",
+      "kind": "sign",
+      "simulated": false,
+      "guardianState": "NORMAL",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "agent endorsed the payment (WOTS+ leaf 2, leanXMSS leaf 2)",
+      "detail": {
+        "wotsLeaf": 2,
+        "leanLeaf": 2,
+        "dual": true
+      }
+    },
+    {
+      "t": 9000,
       "scenario": "overcharge",
       "kind": "refund",
       "simulated": true,
@@ -161,7 +232,7 @@
       "summary": "merchant charged above its commitment (I2): agent refunded, merchant bond slashed"
     },
     {
-      "t": 7800,
+      "t": 9400,
       "scenario": "overcharge",
       "kind": "slash",
       "simulated": true,
@@ -172,7 +243,24 @@
       "summary": "merchant bond slashed to the agent"
     },
     {
-      "t": 9700,
+      "t": 9800,
+      "scenario": "overcharge",
+      "kind": "batch-post",
+      "simulated": true,
+      "guardianState": "NORMAL",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "leanVM proof over 1 dual endorsements verified (0xb632796ad3bf89de…)",
+      "detail": {
+        "proofSha256": "0xb632796ad3bf89de5857357285d7aec95d0edf134a7343916661e0cc17a3e85e",
+        "n": 1,
+        "proveMs": 151,
+        "claimsRoot": "0x06681e0532d192af3050e6d8ba0d83ab9c4fb05626a4bfedcf6618b86b6aeb16"
+      }
+    },
+    {
+      "t": 11700,
       "scenario": "cirg_downgrade",
       "kind": "guardian",
       "simulated": false,
@@ -183,7 +271,7 @@
       "summary": "SIMULATED corroborated CIRG-grade downgrade of the current scheme — migration warranted"
     },
     {
-      "t": 10100,
+      "t": 12100,
       "scenario": "cirg_downgrade",
       "kind": "migrate",
       "simulated": true,
@@ -194,7 +282,7 @@
       "summary": "migrating signature scheme to lean-sphincs (SIMULATED trigger)"
     },
     {
-      "t": 10500,
+      "t": 12500,
       "scenario": "cirg_downgrade",
       "kind": "rotate",
       "simulated": true,
@@ -205,7 +293,7 @@
       "summary": "rotating to a fresh key epoch for the new scheme"
     },
     {
-      "t": 12400,
+      "t": 14400,
       "scenario": "aggregator_fraud",
       "kind": "guardian",
       "simulated": false,
@@ -216,7 +304,7 @@
       "summary": "gas above threshold: route through the aggregation pool"
     },
     {
-      "t": 12800,
+      "t": 14800,
       "scenario": "aggregator_fraud",
       "kind": "batch-post",
       "simulated": true,
@@ -224,10 +312,10 @@
       "rule": null,
       "txId": "0.0.SIM@1765000001.000",
       "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000001.000",
-      "summary": "aggregator posted a 2-claim batch, root 0x6ae934ac"
+      "summary": "aggregator posted a 2-claim batch, root 0xc9e12dc4"
     },
     {
-      "t": 13200,
+      "t": 15200,
       "scenario": "aggregator_fraud",
       "kind": "challenge",
       "simulated": true,
@@ -238,7 +326,7 @@
       "summary": "challenger revealed the invalid committed signature for claim 1"
     },
     {
-      "t": 13600,
+      "t": 15600,
       "scenario": "aggregator_fraud",
       "kind": "slash",
       "simulated": true,
@@ -247,6 +335,90 @@
       "txId": "0.0.SIM@1765000002.000",
       "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
       "summary": "aggregator bond slashed to the challenger"
+    },
+    {
+      "t": 16000,
+      "scenario": "aggregator_fraud",
+      "kind": "batch-post",
+      "simulated": true,
+      "guardianState": "AGGREGATING",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "leanVM proof over 2 dual endorsements verified (0xd29aa8a920023cf6…)",
+      "detail": {
+        "proofSha256": "0xd29aa8a920023cf6d8bcbc9684b5109042a27ed53cffbec6ced0e1688bb91234",
+        "n": 2,
+        "proveMs": 146,
+        "claimsRoot": "0x891528a2b865dfd07976ac2388a996cf97bc978f3e9416b1fde8757840775fc2"
+      }
+    },
+    {
+      "t": 17900,
+      "scenario": "treasury_rebalance",
+      "kind": "guardian",
+      "simulated": false,
+      "guardianState": "NORMAL",
+      "rule": "R1:direct",
+      "txId": null,
+      "hashscan": null,
+      "summary": "idle balance above floor — supply to Bonzo"
+    },
+    {
+      "t": 18300,
+      "scenario": "treasury_rebalance",
+      "kind": "treasury",
+      "simulated": true,
+      "guardianState": "NORMAL",
+      "rule": null,
+      "txId": "0.0.SIM@1765000001.000",
+      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000001.000",
+      "summary": "supplied 200000000 tinybar to mock",
+      "detail": {
+        "op": "deposit",
+        "amountTinybar": "200000000"
+      }
+    },
+    {
+      "t": 18700,
+      "scenario": "treasury_rebalance",
+      "kind": "guardian",
+      "simulated": false,
+      "guardianState": "MIGRATING",
+      "rule": "R2:migrate",
+      "txId": null,
+      "hashscan": null,
+      "summary": "SIMULATED downgrade — unwind treasury exposure"
+    },
+    {
+      "t": 19100,
+      "scenario": "treasury_rebalance",
+      "kind": "treasury",
+      "simulated": true,
+      "guardianState": "MIGRATING",
+      "rule": null,
+      "txId": null,
+      "hashscan": null,
+      "summary": "above-cap withdraw: PQ-endorsed (WOTS) approval recorded on HCS (leaf 2)",
+      "detail": {
+        "approvalLeaf": 2,
+        "digest": "0xd1abb2e64c658098f69d911a893087f443e20367b82020063a7c7cab526584f8"
+      }
+    },
+    {
+      "t": 19500,
+      "scenario": "treasury_rebalance",
+      "kind": "treasury",
+      "simulated": true,
+      "guardianState": "MIGRATING",
+      "rule": null,
+      "txId": "0.0.SIM@1765000002.000",
+      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
+      "summary": "unwound 600000000 tinybar from mock",
+      "detail": {
+        "op": "withdraw",
+        "amountTinybar": "600000000"
+      }
     }
   ]
 }
