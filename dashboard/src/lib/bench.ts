@@ -31,6 +31,14 @@ export interface BenchData {
   poolReduction64: number; // × vs direct at N=64
   poolReductionMax: number; // × at the largest N
   poolReductionMaxN: number;
+  keySafety: {
+    compactionX: number;
+    seedBytes: number;
+    naiveBytes: number;
+    cachedTreeBytes: number;
+    crashKills: number;
+    fsyncsPerReserve: number;
+  };
   sources: string[];
 }
 
@@ -118,6 +126,20 @@ function breakEven(agg: AggPoint[]): number {
   return rawPerSigKB > 0 ? Math.round(proofAvgKB / rawPerSigKB) : 73;
 }
 
+function keySafety(): BenchData["keySafety"] {
+  const s = byName("signer.json");
+  const h10 = s?.keygen?.find?.((k: any) => k.height === 10) ?? {};
+  const g = byName("guardian-keystore.json");
+  return {
+    compactionX: num(h10.compaction_vs_naive, 68_608),
+    seedBytes: num(h10.master_seed_bytes, 32),
+    naiveBytes: num(h10.naive_per_leaf_bytes, 2_195_456),
+    cachedTreeBytes: num(h10.cached_tree_bytes, 65_504),
+    crashKills: num(g?.crash_recovery?.n, 20),
+    fsyncsPerReserve: num(g?.keystore_reserve?.fsyncs_per_reserve, 3),
+  };
+}
+
 function build(): BenchData {
   const agg = aggSeries();
   const { tput, lo, hi } = throughputAndLatency();
@@ -137,6 +159,7 @@ function build(): BenchData {
     poolReduction64: pool.red64,
     poolReductionMax: pool.redMax,
     poolReductionMaxN: pool.redMaxN,
+    keySafety: keySafety(),
     sources: sources.length ? sources : ["bench/results"],
   };
 }
