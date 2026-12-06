@@ -27,7 +27,7 @@ export default function EvidenceFeed({ evidence }: { evidence: EvidenceItem[] })
   return (
     <section id="evidence" className="section">
       <SectionHeader
-        index="06"
+        index="04"
         kicker="Evidence feed"
         title="Graded by provenance, not by panic"
         blurb="The guardian migrates only on a CIRG- or Lean-grade, corroborated, practical downgrade of the scheme in use. A preprint or a viral thread can't move it."

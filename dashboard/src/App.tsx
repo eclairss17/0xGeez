@@ -9,16 +9,17 @@ import AttackConsole from "./components/AttackConsole";
 import VerifyPanel from "./components/VerifyPanel";
 import EvidenceFeed from "./components/EvidenceFeed";
 import Numbers from "./components/Numbers";
+import KeySafety from "./components/KeySafety";
 import Footer from "./components/Footer";
 import HowItWorks from "./components/HowItWorks";
 
 const NAV = [
-  ["swarm", "Swarm"],
-  ["guardian", "Guardian"],
-  ["attack", "Attack"],
+  ["numbers", "Results"],
   ["verify", "Verify"],
+  ["guardian", "Guardian"],
   ["evidence", "Evidence"],
-  ["numbers", "Numbers"],
+  ["keysafety", "Keys"],
+  ["attack", "Safety rails"],
 ] as const;
 
 function ModeSwitch({ mode, setMode, online }: { mode: Mode; setMode: (m: Mode) => void; online: boolean }) {
@@ -109,7 +110,12 @@ export default function App() {
           ) : snapshot ? (
             <div className="space-y-20 py-10">
               <Hero />
+              <Numbers />
               <TwoTier />
+              <VerifyPanel ds={source} payments={snapshot.payments} selectedId={selectedId} onSelect={setSelectedId} mode={mode} />
+              <GuardianPanel guardian={snapshot.guardian} />
+              <EvidenceFeed evidence={snapshot.evidence} />
+              <KeySafety />
               <SwarmView
                 agents={snapshot.agents}
                 merchants={snapshot.merchants}
@@ -117,11 +123,7 @@ export default function App() {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
               />
-              <GuardianPanel guardian={snapshot.guardian} />
               <AttackConsole source={source} mode={mode} canRun={canRun} degradedReason={status?.degradedReason ?? null} onComplete={refresh} />
-              <VerifyPanel ds={source} payments={snapshot.payments} selectedId={selectedId} onSelect={setSelectedId} />
-              <EvidenceFeed evidence={snapshot.evidence} />
-              <Numbers />
               <Footer deployment={snapshot.deployment} />
             </div>
           ) : (

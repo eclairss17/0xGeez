@@ -64,7 +64,7 @@ export default function SwarmView({
   return (
     <section id="swarm" className="section">
       <SectionHeader
-        index="02"
+        index="06"
         kicker="Agent swarm"
         title="A swarm paying merchants, live"
         blurb="Agents sign payments; a guardian routes them direct or through the pool. Colour is the payment's state. Click any payment to inspect it."

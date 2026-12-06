@@ -23,7 +23,7 @@ export default function Numbers() {
   return (
     <section id="numbers" className="section">
       <SectionHeader
-        index="07"
+        index="01"
         kicker="Numbers"
         title="Measured, not claimed"
         blurb={`Every figure here is measured on our own hardware (${BENCH.machineLabel}). Gas is local-EVM (Foundry), not Hedera testnet; timings are upper bounds under load.`}
