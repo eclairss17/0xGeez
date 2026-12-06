@@ -1,0 +1,4 @@
+[
+  { "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", "commit": { "message": "lattices: refine module-LWE reduction lemma\n\nTighten the bound used in the quasi-polynomial argument." } },
+  { "sha": "00112233445566778899aabbccddeeff00112233", "commit": { "message": "lattices: formalize quasi-polynomial bound (galactic constants)" } }
+]

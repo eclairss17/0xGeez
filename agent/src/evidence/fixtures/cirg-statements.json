@@ -1,0 +1,7 @@
+[
+  {
+    "id": "statement-1",
+    "title": "CIRG Statement 1: galactic quantum algorithm against Module-LWE",
+    "body": "The quasi-polynomial quantum algorithm is galactic, with astronomical constants, and does not give a practical break of ML-KEM or ML-DSA at current parameters. Long-term confidence in structured lattices is slightly lowered; evidence for unstructured lattices is strengthened."
+  }
+]
