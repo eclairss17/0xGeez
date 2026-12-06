@@ -162,4 +162,4 @@ async function main(): Promise<void> {
   console.log("wrote dashboard/data/live.json");
 }
 
-main().catch((e) => { console.error("[smoke] stopped:", e.message); process.exit(1); });
+main().catch((e) => { console.error("[smoke] stopped:", (e as Error).stack); process.exit(1); });

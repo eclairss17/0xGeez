@@ -32,7 +32,9 @@ export class LeafStore {
   static open(dir: string, init?: { keyId: string; height: number; counters?: string[] }): LeafStore {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     if (existsSync(join(dir, "state.json"))) {
-      const store = new LeafStore(dir, JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as StoreState);
+      const s = JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as StoreState & { nextLeaf?: number };
+      if (!s.counters) s.counters = typeof s.nextLeaf === "number" ? { wots: s.nextLeaf } : {}; // migrate legacy single-counter files
+      const store = new LeafStore(dir, s);
       store.recover();
       return store;
     }
@@ -50,7 +52,7 @@ export class LeafStore {
   get used() { return this.usedOf(DEFAULT); }
   get remaining() { return this.remainingOf(DEFAULT); }
 
-  usedOf(kind = DEFAULT): number { return this.state.counters[kind] ?? 0; }
+  usedOf(kind = DEFAULT): number { return this.state.counters?.[kind] ?? 0; }
   remainingOf(kind = DEFAULT): number { return this.total - this.usedOf(kind); }
 
   /** True once a counter's remaining leaves fall to marginPct% of the tree. */
