@@ -1,19 +1,19 @@
 // Screenshot each dashboard section at 1280x720 for the demo + README.
 // Self-contained: starts a Vite preview server, shoots, shuts it down.
-// Usage: npm run build && npm run shots   (optionally: npm run shots -- mock|replay)
+// Usage: npm run build && npm run shots   (optionally: npm run shots -- mock)
 import { preview } from "vite";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
-const ds = process.argv[2] || "mock";
+const ds = process.argv[2]; // omit for the true default (REPLAY)
 const outDir = new URL("../screenshots/", import.meta.url).pathname;
 mkdirSync(outDir, { recursive: true });
 
 const sections = ["hero", "swarm", "guardian", "attack", "verify", "evidence", "numbers", "footer"];
 
 const server = await preview({ preview: { port: 4173, strictPort: false } });
-const url = server.resolvedUrls.local[0].replace(/\/$/, "");
-const base = `${url}/?ds=${ds}`;
+const origin = server.resolvedUrls.local[0].replace(/\/$/, "");
+const base = ds ? `${origin}/?ds=${ds}` : `${origin}/`;
 console.log("preview:", base);
 
 const browser = await chromium.launch();
@@ -28,15 +28,30 @@ for (let i = 0; i < sections.length; i++) {
   const id = sections[i];
   const el = await page.$(`#${id}`);
   if (!el) {
-    console.log(`skip #${id} (not found)`);
+    console.log(`skip #${id}`);
     continue;
   }
   await el.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(800);
   const name = `${String(i + 1).padStart(2, "0")}-${id}.png`;
   await el.screenshot({ path: `${outDir}${name}` });
   console.log(`saved ${name}`);
 }
+
+// Header (REPLAY|LIVE switch + badges)
+const header = await page.$("header");
+if (header) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  await header.screenshot({ path: `${outDir}09-header.png` });
+  console.log("saved 09-header.png");
+}
+
+// How-it-works page
+await page.goto(ds ? `${origin}/how-it-works?ds=${ds}` : `${origin}/how-it-works`, { waitUntil: "networkidle" });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: `${outDir}10-how-it-works.png`, fullPage: true });
+console.log("saved 10-how-it-works.png");
 
 await browser.close();
 await new Promise((res) => server.httpServer.close(res));
