@@ -76,4 +76,31 @@ describe("RunnerLoop", () => {
     expect(r?.events.some((e) => e.kind === "lock")).toBe(true);
     expect(live).toHaveLength(1);
   });
+
+  it("tracks a queued job: makeJobSink -> running -> recordRun, and pushes a snapshot", async () => {
+    const queue = new InMemoryKvQueue();
+    const calls: string[] = [];
+    let snaps = 0;
+    const sink = {
+      running: async () => { calls.push("running"); },
+      recordRun: async () => { calls.push("recordRun"); },
+      fail: async () => { calls.push("fail"); },
+    };
+    const { loop } = setup({
+      queue,
+      makeJobSink: (id, scenario) => { calls.push(`make:${id}:${scenario}`); return sink; },
+      pushSnapshot: async () => { snaps++; },
+    });
+    queue.push({ id: "job_x", scenario: "honest", ts: 0 });
+    await loop.tick();
+    expect(calls).toEqual(["make:job_x:honest", "running", "recordRun"]);
+    expect(snaps).toBe(1);
+  });
+
+  it("ambient rounds are not tracked as jobs (no job id)", async () => {
+    const calls: string[] = [];
+    const { loop } = setup({ makeJobSink: (id) => { calls.push(id); return { running: async () => {}, recordRun: async () => {}, fail: async () => {} }; } });
+    await loop.ambientRound();
+    expect(calls).toEqual([]);
+  });
 });

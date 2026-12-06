@@ -11,12 +11,18 @@ export interface KvQueue {
   depth(): Promise<number>;
   setHeartbeat(hb: Heartbeat): Promise<void>;
   setProof(batchId: number, payload: ProofPayload): Promise<void>;
+  /** LIVE job record for GET /api/job/:id (docs/API.md §12). TTL ~1 day. `record` is a JobRecord. */
+  setJob(id: string, record: unknown): Promise<void>;
+  /** Full roster snapshot for GET /api/snapshot (docs/API.md §13), pushed after each job. */
+  setSnapshot(snapshot: unknown): Promise<void>;
 }
 
 export interface ProofPayload { proofBase64: string; proofSha256: string; n: number; proveMs: number }
 
-const KEYS = { queue: "0xgeez:queue", heartbeat: "0xgeez:heartbeat", proof: "0xgeez:proof:" };
+const KEYS = { queue: "0xgeez:queue", heartbeat: "0xgeez:heartbeat", proof: "0xgeez:proof:", job: "0xgeez:job:", snapshot: "0xgeez:snapshot" };
 const PROOF_TTL_SEC = 7 * 24 * 60 * 60;
+const JOB_TTL_SEC = 24 * 60 * 60; // ~1 day
+const SNAPSHOT_TTL_SEC = 24 * 60 * 60;
 
 export class HttpKvQueue implements KvQueue {
   constructor(private readonly url: string, private readonly token: string) {}
@@ -47,16 +53,28 @@ export class HttpKvQueue implements KvQueue {
   async setProof(batchId: number, payload: ProofPayload): Promise<void> {
     await this.cmd(["SET", `${KEYS.proof}${batchId}`, JSON.stringify(payload), "EX", PROOF_TTL_SEC]);
   }
+
+  async setJob(id: string, record: unknown): Promise<void> {
+    await this.cmd(["SET", `${KEYS.job}${id}`, JSON.stringify(record), "EX", JOB_TTL_SEC]);
+  }
+
+  async setSnapshot(snapshot: unknown): Promise<void> {
+    await this.cmd(["SET", KEYS.snapshot, JSON.stringify(snapshot), "EX", SNAPSHOT_TTL_SEC]);
+  }
 }
 
 export class InMemoryKvQueue implements KvQueue {
   private jobs: QueueJob[] = [];
   last: Heartbeat | null = null;
   proofs = new Map<number, ProofPayload>();
+  jobRecords = new Map<string, unknown>();
+  snapshot: unknown = null;
 
   push(job: QueueJob): void { this.jobs.push(job); }
   async pop(): Promise<QueueJob | null> { return this.jobs.shift() ?? null; }
   async depth(): Promise<number> { return this.jobs.length; }
   async setHeartbeat(hb: Heartbeat): Promise<void> { this.last = hb; }
   async setProof(batchId: number, payload: ProofPayload): Promise<void> { this.proofs.set(batchId, payload); }
+  async setJob(id: string, record: unknown): Promise<void> { this.jobRecords.set(id, record); }
+  async setSnapshot(snapshot: unknown): Promise<void> { this.snapshot = snapshot; }
 }

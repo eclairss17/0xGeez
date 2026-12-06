@@ -27,7 +27,18 @@ export interface RunnerDeps {
   storeProof?: (batchId: number, payload: { proofBase64: string; proofSha256: string; n: number; proveMs: number }) => Promise<void>;
   writeLive: (r: RunResult) => void;
   onRun?: (r: RunResult) => Promise<void> | void; // optional: publish DA / append HCS audit
+  /** LIVE job tracking: build a per-job sink that persists the record to KV after each step (§12). */
+  makeJobSink?: (id: string, scenario: Scenario) => JobSink;
+  /** Push the full roster snapshot to KV after each job (§13). */
+  pushSnapshot?: () => Promise<void>;
   now?: () => number;
+}
+
+/** Per-job tracking surface the runner wires to a JobTracker (enrich + KV write baked in). */
+export interface JobSink {
+  running(): Promise<void>;
+  recordRun(events: RunResult["events"]): Promise<void>;
+  fail(err: unknown): Promise<void>;
 }
 
 export class RunnerLoop {
@@ -56,12 +67,22 @@ export class RunnerLoop {
     };
   }
 
-  private async run(scenario: Scenario): Promise<RunResult> {
-    const r = await runScenario(scenario, this.scenarioDeps());
+  private async run(scenario: Scenario, jobId?: string): Promise<RunResult> {
+    const sink = jobId ? this.d.makeJobSink?.(jobId, scenario) : undefined;
+    await sink?.running();
+    let r: RunResult;
+    try {
+      r = await runScenario(scenario, this.scenarioDeps());
+    } catch (e) {
+      await sink?.fail(e);
+      throw e;
+    }
     // cirg_downgrade spends no HBAR; everything else settles at least one transaction.
     if (scenario !== "cirg_downgrade") this.spentTinybar += this.d.perScenarioTinybar;
     this.d.writeLive(r);
+    await sink?.recordRun(r.events);
     await this.d.onRun?.(r);
+    await this.d.pushSnapshot?.();
     return r;
   }
 
@@ -72,7 +93,7 @@ export class RunnerLoop {
     if (!this.underCap()) return null; // spend cap reached: drop paid work, stay alive
     this.processingId = job.id;
     try {
-      return await this.run(job.scenario);
+      return await this.run(job.scenario, job.id);
     } finally {
       this.processingId = null;
     }

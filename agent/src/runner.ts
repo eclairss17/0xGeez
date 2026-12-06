@@ -20,8 +20,10 @@ import { LiveChain, type HcsSubmitter } from "./hedera/liveChain.js";
 import { hederaClient, hcsSubmitter, resolveAccountId } from "./hedera/hcs.js";
 import { selectDaSink, type DaSink } from "./hedera/daSink.js";
 import { DEMO_GAS, type ScenarioDeps } from "./swarm/scenario.js";
-import { RunnerLoop } from "./runner/loop.js";
+import type { Scenario } from "./swarm/events.js";
+import { RunnerLoop, type JobSink } from "./runner/loop.js";
 import { HttpKvQueue, InMemoryKvQueue, type KvQueue } from "./runner/kvQueue.js";
+import { JobTracker, enrichStep, type AbiLike, type EnrichTx, type MirrorResultLike } from "./runner/jobTracker.js";
 import { buildSnapshot } from "./swarm/snapshot.js";
 import { MockTreasuryAdapter, type TreasuryAdapter } from "./defi/types.js";
 import { BonzoTreasuryAdapter, WETH_GATEWAY_ABI, ATOKEN_ABI, type GatewayLike, type ATokenLike } from "./defi/bonzo.js";
@@ -68,6 +70,9 @@ async function main(): Promise<void> {
   let merchant: string;
   let treasury: TreasuryAdapter;
   const signers: Pick<ScenarioDeps, "signPrice" | "signServed" | "signCharge"> = {};
+  // LIVE job-tracking enrichment: filled in the live branch (needs the provider + contract ABIs).
+  const abis: AbiLike[] = [];
+  let enrichTx: EnrichTx | undefined;
 
   if (live) {
     const provider = new JsonRpcProvider(deployments.jsonRpc, deployments.chainId);
@@ -79,6 +84,27 @@ async function main(): Promise<void> {
     merchant = merchantWallet.address; // distinct funded MERCHANT account when present, else OPERATOR
     const escrow = new Contract(escrowAddr!, artifactAbi("Escrow"), wallet);
     const pool = new Contract(deployments.contracts.AggregationPool.address, artifactAbi("AggregationPool"), wallet);
+    // Job-step enrichment reads the REAL receipt (from/to/fee/events/status) + mirror contract-result
+    // (amount tinybar, revert error_message); a step only confirms on receipt SUCCESS (docs/API.md §12).
+    for (const iface of [escrow.interface, pool.interface]) {
+      abis.push({
+        parseLog: (l) => { const p = iface.parseLog(l); return p ? { name: p.name, args: p.args as unknown as Record<string, unknown> } : null; },
+        parseError: (dd) => { const e = iface.parseError(dd); return e ? { name: e.name, args: [...e.args] } : null; },
+      });
+    }
+    enrichTx = async (hash) => {
+      const receipt = await provider.getTransactionReceipt(hash);
+      if (!receipt) throw new Error(`no receipt for ${hash}`);
+      let mirror: MirrorResultLike | null = null;
+      try {
+        const r = await fetch(`${deployments.mirrorNode}/api/v1/contracts/results/${hash}`);
+        if (r.ok) mirror = (await r.json()) as MirrorResultLike;
+      } catch { /* mirror is best-effort; receipt already covers from/to/fee/events/status */ }
+      return enrichStep(
+        { from: receipt.from, to: receipt.to, status: receipt.status, gasUsed: receipt.gasUsed, gasPrice: receipt.gasPrice, logs: receipt.logs.map((l) => ({ topics: [...l.topics], data: l.data })) },
+        mirror, abis,
+      );
+    };
     // HCS: submit the heartbeat to the heartbeat topic and publish batch DA to the DA topic when those
     // topics exist (created by `npm run hcs:setup`). Native gRPC may be blocked -> fall back to events.
     let heartbeatSubmit: HcsSubmitter | undefined;
@@ -132,12 +158,25 @@ async function main(): Promise<void> {
     writeFileSync(join(proofsDir, `${batchId}.json`), JSON.stringify(p));
   };
 
+  // LIVE job tracking: persist a per-job record to KV after each step (docs/API.md §12). Live only —
+  // SIMULATED/REPLAY runs never touch the job key. Snapshot push (§13) is assigned once writeSnapshot exists.
+  const makeJobSink: ((id: string, scenario: Scenario) => JobSink) | undefined =
+    live && enrichTx
+      ? (id, scenario) => {
+          const t = new JobTracker(id, scenario, (rec) => queue.setJob(id, rec));
+          return { running: () => t.running(), recordRun: (ev) => t.recordRun(ev, enrichTx!), fail: (e) => t.fail(e, abis) };
+        }
+      : undefined;
+  let pushSnapshotFn: () => Promise<void> = async () => {};
+
   const loop = new RunnerLoop({
     chain, key: agent.key, reserveLeaf: () => leafStore.reserve(),
     agentAddress: deployments.deployer ?? merchant, merchant, gas: DEMO_GAS, simulatedDowngrade: downgrade, cirgEvidence: cirgFixture,
     spendCapTinybar: SPEND_CAP, perScenarioTinybar: PER_SCENARIO, queue,
     treasury, dualSigner, escrowAddr: escrowAddr ?? undefined, storeProof,
     writeLive: (r) => writeFileSync(join(dataDir, "live.json"), JSON.stringify(r, null, 2) + "\n"),
+    makeJobSink,
+    pushSnapshot: () => pushSnapshotFn(),
     ...signers,
   });
 
@@ -171,6 +210,14 @@ async function main(): Promise<void> {
       }
     }
     writeFileSync(join(dataDir, "snapshot.json"), JSON.stringify(snap, null, 2) + "\n");
+    return snap;
+  };
+  // Push the full roster snapshot to KV after each job (docs/API.md §13); the file is written either way.
+  pushSnapshotFn = async () => {
+    try {
+      const snap = writeSnapshot(live);
+      if (live) await queue.setSnapshot(snap);
+    } catch (e) { console.error("[runner] pushSnapshot:", (e as Error).message); }
   };
 
   const beat = async () => {
