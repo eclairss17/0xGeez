@@ -9,10 +9,11 @@ import { AbiCoder, Contract, JsonRpcProvider, Wallet, keccak256, toUtf8Bytes, ty
 import { loadOrCreateAgentKey } from "./agentKey.js";
 import { LeafStore } from "./keystore/leafStore.js";
 import { signLeaf } from "./crypto/xmss.js";
+import { loadRoles, resolveRole } from "./accounts.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FLOOR = 3n * 10n ** 18n;
-const MARGIN = 3_200_000_000_000_000_000n; // 3.2 HBAR: leave room for the in-flight tx's gas
+const MARGIN = 300_000_000_000_000_000n; // 0.3 HBAR per-account floor
 const TINY = 10n ** 15n; // 0.001 HBAR escrow amount (weibar)
 const abi = AbiCoder.defaultAbiCoder();
 const PRICE_TAG = keccak256(toUtf8Bytes("0xgeez/price/v1"));
@@ -36,26 +37,32 @@ async function main(): Promise<void> {
   const provider = new JsonRpcProvider(d.jsonRpc, d.chainId);
   const key = env.OPERATOR_KEY.startsWith("0x") ? env.OPERATOR_KEY : `0x${env.OPERATOR_KEY}`;
   const wallet = new Wallet(key, provider);
-  const me = wallet.address; // operator doubles as merchant counterparty for the smoke
+  const me = wallet.address; // operator = agent (locks, releases, submits fraud proofs)
   const escrow = new Contract(d.contracts.Escrow.address, artifactAbi("Escrow"), wallet);
   const chainId = BigInt(d.chainId);
   const escrowAddr = d.contracts.Escrow.address as string;
   const minBond = BigInt(d.params.minBondTinybar ?? "10000000");
+  const roles = loadRoles(env);
+  const merchantWallet = resolveRole(roles, "MERCHANT", "OPERATOR")!.wallet(provider);
+  const merchant = merchantWallet.address; // distinct funded MERCHANT account
+  const escrowAsMerchant = new Contract(escrowAddr, artifactAbi("Escrow"), merchantWallet);
+  const TINYBAR_TO_WEIBAR = 10_000_000_000n;
 
   const agent = loadOrCreateAgentKey(join(ROOT, "agent", ".keys"), d.agentKey.height);
   const store = LeafStore.open(join(ROOT, "agent", ".keys", "leaves"), { keyId: agent.file.keyId, height: d.agentKey.height, counters: ["wots", "lean"] });
 
   const hbar = (w: bigint) => (Number(w) / 1e18).toFixed(4);
   const link = (hash: string) => `${d.explorer}/transaction/${hash}`;
-  const sign = (digest: string) => wallet.signingKey.sign(digest).serialized;
+  const sign = (digest: string) => merchantWallet.signingKey.sign(digest).serialized; // merchant commitments
   const events: Array<Record<string, unknown>> = [];
   let start = await provider.getBalance(me);
+  const merchantStart = await provider.getBalance(merchant);
   let prev = start;
-  console.log(`[balance] start ${hbar(start)} HBAR`);
+  console.log(`[balance] operator(agent) ${hbar(start)} HBAR, merchant ${hbar(merchantStart)} HBAR`);
 
   async function guard(label: string): Promise<void> {
-    const bal = await provider.getBalance(me);
-    if (bal < MARGIN) throw new Error(`balance ${hbar(bal)} HBAR near the 3 HBAR floor — stopping before ${label}`);
+    const [a, m] = await Promise.all([provider.getBalance(me), provider.getBalance(merchant)]);
+    if (a < MARGIN || m < MARGIN) throw new Error(`account near 0.3 HBAR floor (agent ${hbar(a)}, merchant ${hbar(m)}) — stopping before ${label}`);
   }
   async function note(label: string, hash: string, extra: Record<string, unknown> = {}): Promise<void> {
     const now = await provider.getBalance(me);
@@ -88,10 +95,10 @@ async function main(): Promise<void> {
     console.log(`[hcs] ${hcs.detail}`);
   }
 
-  // 2. Bond the merchant (operator). Required: escrow minBond.
+  // 2. Bond the merchant (from the MERCHANT account). Required: escrow minBond (tinybar).
   await guard("bondMerchant");
-  if ((await escrow.getFunction("bondOf")(me)) < minBond) {
-    const tx = await escrow.getFunction("bondMerchant")({ value: minBond });
+  if ((await escrow.getFunction("bondOf")(merchant)) < minBond) {
+    const tx = await escrowAsMerchant.getFunction("bondMerchant")({ value: minBond * TINYBAR_TO_WEIBAR });
     await tx.wait();
     await note("bondMerchant", tx.hash);
   }
@@ -101,8 +108,8 @@ async function main(): Promise<void> {
     const requestDigest = keccak256(toUtf8Bytes(`req/${tag}/${Date.now()}`));
     const maxPrice = 1000n;
     const deadline = Math.floor(Date.now() / 1000) + 86400;
-    const priceSig = sign(keccak256(abi.encode(["bytes32", "uint256", "address", "address", "bytes32", "uint256"], [PRICE_TAG, chainId, escrowAddr, me, requestDigest, maxPrice])));
-    const tx = await escrow.getFunction("lock")(me, requestDigest, maxPrice, deadline, priceSig, { value: TINY });
+    const priceSig = sign(keccak256(abi.encode(["bytes32", "uint256", "address", "address", "bytes32", "uint256"], [PRICE_TAG, chainId, escrowAddr, merchant, requestDigest, maxPrice])));
+    const tx = await escrow.getFunction("lock")(merchant, requestDigest, maxPrice, deadline, priceSig, { value: TINY });
     const rc = await tx.wait();
     let id = "";
     for (const log of rc.logs) {
@@ -131,8 +138,8 @@ async function main(): Promise<void> {
 
   // 5. re-bond (the slash emptied the bond), then overcharge (I2).
   await guard("re-bond");
-  if ((await escrow.getFunction("bondOf")(me)) < minBond) {
-    const tx = await escrow.getFunction("bondMerchant")({ value: minBond });
+  if ((await escrow.getFunction("bondOf")(merchant)) < minBond) {
+    const tx = await escrowAsMerchant.getFunction("bondMerchant")({ value: minBond * TINYBAR_TO_WEIBAR });
     await tx.wait();
     await note("bondMerchant(re-bond)", tx.hash);
   }
@@ -144,12 +151,13 @@ async function main(): Promise<void> {
   await note("proveOvercharge(I2)", ovTx.hash);
 
   const end = await provider.getBalance(me);
-  console.log(`[balance] end ${hbar(end)} HBAR — total smoke spend ${hbar(start - end)} HBAR`);
+  const merchantEnd = await provider.getBalance(merchant);
+  console.log(`[balance] agent ${hbar(end)} HBAR (spent ${hbar(start - end)}), merchant ${hbar(merchantEnd)} HBAR (spent ${hbar(merchantStart - merchantEnd)})`);
 
   mkdirSync(join(ROOT, "dashboard", "data"), { recursive: true });
   writeFileSync(join(ROOT, "dashboard", "data", "live.json"), JSON.stringify({
     label: "LIVE", recordedAtIso: new Date().toISOString(), network: "hedera-testnet",
-    deployer: me, contracts: d.contracts, hcs, totalSpentHbar: hbar(start - end), events,
+    deployer: me, merchant, contracts: d.contracts, hcs, agentSpentHbar: hbar(start - end), merchantSpentHbar: hbar(merchantStart - merchantEnd), events,
   }, null, 2) + "\n");
   console.log("wrote dashboard/data/live.json");
 }
