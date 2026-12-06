@@ -1,115 +1,103 @@
 # Demo video script
 
-Target: **3:30** runtime (inside the 2–4 minute requirement), **720p** or higher, **audio narration with
-no music**. The script follows the dashboard sections in order so the screen always matches the words.
-Everything shown is Hedera **testnet**; anything modelled is on screen as **SIMULATED**. Keep a HashScan
-tab visible whenever the narration says "on-chain". Numbers below match [BENCHMARKS.md](./BENCHMARKS.md);
-if bench revises them, update this script in the same pass.
+Target **4:00** (inside the 2–4 min requirement), **720p+**, **audio narration, no music**. The script
+leads with the real contribution — affordable on-chain post-quantum authorization and its aggregation —
+and spends only ~30 s on the escrow/bond/fraud "safety rails". Everything is Hedera **testnet**; anything
+modelled shows a **SIMULATED** badge. Keep a HashScan tab visible for on-chain moments. Numbers match
+[BENCHMARKS.md](./BENCHMARKS.md); if bench revises them, update this script in the same pass.
 
 Format: **[mm:ss] SHOT — on screen / narration.**
 
 ---
 
-**[0:00] COLD OPEN — the gas cliff (Hero)**
-*On screen:* the hero gas counter; one agent verifies a single post-quantum payment on-chain, the
-measured gas labelled.
-*Narration:* "An AI agent pays for something on-chain. Its signature is post-quantum — safe against a
-quantum computer — but verifying it costs real gas. Do that for every payment and it doesn't scale.
-That's the problem 0xGeez solves."
+**[0:00] THE PROBLEM — post-quantum signatures are too expensive on-chain**
+*On screen:* a size/cost comparison — ECDSA 65 B, a lattice ML-DSA key 1.3 KB, SPHINCS+ 17 KB — and a gas
+figure ticking up for a post-quantum verify.
+*Narration:* "Agents are starting to pay for things themselves, and the signatures protecting them need
+to go post-quantum. But post-quantum signatures are big, and verifying one on-chain costs a lot of gas —
+so in practice agents can't put one behind every payment. That's the problem 0xGeez solves."
 
-**[0:22] WHAT THIS IS — one line**
-*On screen:* title card — "0xGeez: quantum-safe payments for AI agents, on Hedera."
-*Narration:* "0xGeez gives agents hash-based signatures, batches them so verification stays cheap, binds
-every payment to what it pays for, and runs a guardian that decides when to batch, when to switch
-schemes, and what to do with idle funds. On Hedera testnet — and you can check all of it yourself."
+**[0:22] THE CLAIM**
+*On screen:* title — "0xGeez: affordable quantum-safe authorization for agent payments, on Hedera."
+*Narration:* "We make quantum-safe authorization cheap enough to use: a hash-based signature the Hedera
+contract verifies for about a hundred and eight thousand gas, and an aggregation step that drops the
+per-signature cost far below that. Escrow and fraud proofs are in here too, but those are standard parts —
+the new work is the authorization layer."
 
-**[0:40] THE HAPPY PATH — honest payment (Agent swarm)**
-*On screen:* click **Hire an honest merchant**. Escrow locks; the agent endorses with a one-time key; the
-payment releases green; a HashScan link appears.
-*Narration:* "The agent locks funds in escrow, bound to the exact request and the merchant's signed
-price. It releases with a one-time hash-based signature the Hedera contract verifies directly — about a
-hundred and eight thousand gas, measured, with the leaf burned so it can never sign twice. Here's the
-transaction on HashScan, live on testnet."
+**[0:42] CONTRIBUTION 1 — on-chain post-quantum verification (the core)**
+*On screen:* the "verify in your browser" panel recomputing a WOTS+/XMSS signature; then the on-chain
+`releaseDirect` on HashScan with the `Consumed(leaf=…)` event and gas used.
+*Narration:* "Each payment is authorized by a WOTS+/XMSS one-time signature — hash-based, so its security
+rests only on keccak, not on any lattice assumption. The Hedera contract verifies it and burns its
+one-time leaf in the same call, measured at about a hundred and eight thousand gas over a thousand random
+messages. Your browser recomputes the same signature from the same code — valid; flip one byte and it
+fails. This is the real transaction on HashScan: the leaf is now spent and can never sign again."
 
-**[1:05] CHEATING MERCHANT — fraud proof (Attack console)**
-*On screen:* click **Hire a cheating merchant** (`substitute` or `overcharge`); a fraud proof submits;
-the payment refunds red; the Refunded + MerchantSlashed events show on HashScan.
-*Narration:* "Now a merchant cheats. The agent doesn't argue — the merchant's own signed receipt is the
-proof. The contract refunds the agent and slashes the merchant's bond, in about seventy-three thousand
-gas. Enforced on-chain, not on the agent's word."
+**[1:35] CONTRIBUTION 2 — leanVM aggregation collapses the cost**
+*On screen:* the gas-per-signature curve (direct vs pooled) and the leanVM proof panel (size + verify
+time).
+*Narration:* "One signature per payment still doesn't scale, so we aggregate. A leanVM transparent STARK —
+no trusted setup — folds many agents' signatures into a single proof that stays around a hundred ninety
+kilobytes whether it covers sixteen signatures or five hundred, verified in under twenty milliseconds, at
+about a hundred ninety-five signatures a second. Per signature, the on-chain authorization cost falls
+sixty-two times at a batch of sixty-four, and up to nine hundred ninety-seven times at a thousand. These
+are our measured numbers, and the proofs are committed and re-checkable."
 
-**[1:30] VERIFY IT YOURSELF (Don't-trust-us panel)**
-*On screen:* open the verify panel; the browser recomputes the WOTS+ signature and the Merkle inclusion
-proof — green check. Flip **tamper one byte**; it turns red.
-*Narration:* "Don't take the dashboard's word for it. Your browser recomputes the signature and the proof
-from the same code the contract uses — valid. Change one byte, and it fails. Nothing here is a mock-up."
+**[2:20] CONTRIBUTION 3 — dual endorsement**
+*On screen:* one payment digest `e` → two signatures (WOTS+ on-chain, leanXMSS aggregated).
+*Narration:* "Both signatures are over the same payment digest — WOTS+ for what settles on Hedera,
+leanXMSS for what the aggregate proves — at about a hundred twelve milliseconds a payment. So the proof
+attests exactly the payments that settled, not a separate set."
 
-**[1:52] THE GAS CLIFF, SOLVED — dual endorsement + aggregation (Gas meter)**
-*On screen:* gas-per-payment chart, direct vs pooled, as batch size grows.
-*Narration:* "To stay cheap at scale, agents batch. Each payment is signed twice over one digest —
-keccak WOTS+ on Hedera, and leanXMSS aggregated off-chain by leanVM into one recursive proof: about a
-hundred ninety-five signatures a second, five hundred twelve signatures into one roughly one-hundred-
-ninety-kilobyte proof, verified in under twenty milliseconds. Per payment, pooling cuts authorization gas
-by up to nine hundred ninety-seven times."
+**[2:45] CONTRIBUTION 4 — the crypto-agility guardian**
+*On screen:* the four-state diagram; the live evidence feed showing the real Nov 30 CIRG statement marked
+"no migration"; then a SIMULATED downgrade flipping the state to MIGRATING → leanSPHINCS.
+*Narration:* "Which scheme should an agent trust? A four-state guardian decides from evidence graded by
+source, and the whole machine is model-checked in TLA+. Shown the real November 30th CIRG statement, it
+correctly does nothing — that result is galactic, not a practical break. A simulated, corroborated,
+practical downgrade makes it migrate to leanSPHINCS. That switch is a logged decision: Hedera has no STARK
+verifier, so the scheme change is recorded, not enforced on-chain."
 
-**[2:15] A LYING AGGREGATOR — one signature slashes it (Attack console)**
-*On screen:* click **Make the aggregator lie**; a batch with one bad claim posts; a challenge submits one
-signature; the aggregator is slashed on HashScan.
-*Narration:* "And the batch is trustless. If the aggregator sneaks in one invalid signature, anyone
-submits that single signature to the on-chain verifier and slashes its bond. One bad claim, caught."
+**[3:15] CONTRIBUTION 5 — safe stateful keys**
+*On screen:* a terminal SIGKILL-ing the signer mid-run; on restart, no leaf reused; the 32 B seed vs
+2.19 MB figure.
+*Narration:* "Hash-based one-time keys are only safe if a leaf never signs twice. The contract rejects a
+reused leaf, and the client reserves each leaf to disk before signing — so even killed mid-signature, it
+never reuses one. And the whole secret key is a single thirty-two-byte seed standing in for a two-megabyte
+per-leaf store."
 
-**[2:38] THE GUARDIAN DECIDES — migrate, and move funds (Guardian + Evidence + treasury)**
-*On screen:* the four-state diagram. Show the real Nov 30 CIRG statement in the live evidence feed marked
-"no migration." Then click **Fire a simulated CIRG downgrade** (SIMULATED badge); the guardian moves to
-MIGRATING and rotates keys. Click **Rebalance treasury** to show the Bonzo move: idle escrow funds
-supplied in NORMAL, and unwound on the migrate signal, with the HashScan link.
-*Narration:* "Over it all is the guardian. The real November 30th lattice result is serious but not a
-practical break, so — read live from the actual feed — it correctly does nothing. Feed it a simulated,
-corroborated, practical downgrade and it migrates to a more conservative hash-based scheme and rotates
-keys. And it acts on its money: it supplies idle funds to Bonzo in normal times and unwinds that position
-when it migrates — a real DeFi action on Hedera, with an above-cap withdrawal gated behind a hash-based
-approval on HCS. Every transition is a fixed rule, model-checked in TLA+. The language model only
-narrates."
+**[3:30] SAFETY RAILS (~30 s) — the standard parts that guard the money**
+*On screen:* quickly fire **cheating merchant** (refund + slash) and **lying aggregator** (one signature
+slashes the bond), each with its HashScan link.
+*Narration:* "Around all of this is ordinary escrow: a cheating merchant is refunded against and slashed
+by its own signed receipt, and a lying aggregator is slashed when anyone submits the one bad signature.
+Standard building blocks — they protect the funds while the post-quantum layer does the new work."
 
-**[3:08] CLOSE — measured, checkable, shippable (Measured numbers)**
-*On screen:* the measured-numbers panel; then the live link and repo URL.
-*Narration:* "Quantum-safe payments, cheap to verify, provable when someone cheats, and an agent that
-decides — and acts — on evidence it can defend. It's live, the numbers are reproducible, and you can
-verify every claim yourself."
+**[3:55] CLOSE**
+*Narration:* "Affordable post-quantum authorization for agent payments, aggregated, model-checked, and
+live on Hedera testnet — with every number reproducible."
 
-**[3:30] END CARD.** 0xGeez — live link, GitHub repo, "Hedera testnet · built with AI coding agents."
+**[4:00] END CARD.** 0xGeez — live link, GitHub repo, "Hedera testnet · built with AI coding agents."
 
 ---
 
 ## Live-judging flow (ETHGlobal)
 
-Round 1 is asynchronous review by Dec 5; only projects meeting the requirements proceed to round-2 live
-judging (Dec 6, 17:30 EST per the submission text — confirm with a mentor). What a judge needs, and what
-this video supports:
-
-- **Live deployment** reachable by link — the Vercel dashboard, reading Hedera testnet through the mirror
-  node, with the outbound-only runner driving the scenario buttons; REPLAY fallback if the runner is off.
-- **This video**, 2–4 min, 720p, no music, uploaded to ETHGlobal.com.
-- **Public GitHub repo** with frequent commits; README points judges at the contracts and the measured
-  numbers.
-
-During the live demo, drive the same six scenarios shown here from the attack console so judges trigger
-and verify them in real time; keep HashScan and the HCS topic tabs open for the on-chain moments.
+Round 1 is async review by Dec 5; qualifying projects present at round-2 live judging (Dec 6, 17:30 EST —
+confirm with a mentor). What a judge needs, all satisfied: a reachable **live link** (the dashboard reading
+Hedera testnet), **this video** (2–4 min, 720p, no music, uploaded to ETHGlobal.com), and the **public
+repo** with frequent commits whose README points at the contracts and the measured numbers.
 
 ## Recording notes
 
-- Capture at 1280×720 or higher; keep TESTNET / SIMULATED / REPLAY badges visible in every shot.
-- Trigger scenarios live where possible; the labelled REPLAY of a real recorded run is an acceptable,
-  truthful fallback if the runner is offline.
-- No background music (requirement). One clear voice track.
-- If a section runs long, cut in this order: [2:15] aggregator-fraud, then [0:22] the title card. Never
-  cut the verify panel [1:30] or the guardian [2:38], which are the differentiators.
-- The treasury rebalance at [2:38] runs through a Bonzo (WETHGateway) adapter on LIVE and a mock under
-  SIMULATED; its HBAR-moving leg shares the on-chain settlement gate below, so if the account is not
-  funded at record time, show the SIMULATED/mock run (labelled) or the REPLAY rather than implying a live
-  transfer.
-- On-chain batch *posting* (the aggregator-fraud slash at [2:15], and any posted-batch moment) depends on
-  the tinybar-`minBond` contract redeploy and a funded operator account; if it is not funded at record
-  time, use the labelled REPLAY of a real recorded run for those on-chain moments. The leanVM
-  aggregate/verify shown in the proof panel is real off-chain regardless, and the WOTS+ release at [0:40]
-  is the live on-chain moment.
+- Capture 1280×720+; keep TESTNET / SIMULATED / REPLAY badges visible.
+- The payment and fraud scenarios **settle on-chain today** (Escrow `0.0.11736346`, Pool `0.0.11736345`);
+  use the decoded run in [results/](./results/) for the exact HashScan links and gas/fees. REPLAY of a
+  real recorded run is an acceptable fallback if the runner is offline.
+- The **treasury** rebalance is **simulated** (Bonzo `depositETH` reverts at gas estimation) — do not
+  show it as a live transfer; it is not in this script's spine for that reason.
+- leanSPHINCS migration is a **logged decision**, not an on-chain event — narrate it as such.
+- No background music (requirement). One clear voice track. Gas/throughput figures must match
+  [BENCHMARKS.md](./BENCHMARKS.md).
+- If time runs over, trim the safety-rails segment first (never the §0:42 on-chain verify or §1:35
+  aggregation, which are the contribution).
