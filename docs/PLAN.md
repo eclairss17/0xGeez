@@ -64,3 +64,11 @@ Known deviations / follow-ups (see completion summary): leanPk lives in AgentReg
 rather than folded into the on-chain claims-root leaf (kept the audited pool/escrow stable); the watcher
 is a tested module not yet wired into the runner's per-batch loop; the swarm's aggregator_fraud path
 signs demo messages, not e, end-to-end. P1 gas matrix deferred (cut-first).
+
+## Progress addendum (2026-12-04 PM)
+
+- DeFi (Smartest DeFi Agent): `agent/src/defi/` TreasuryAdapter + Bonzo (Aave-v2 WETHGateway) adapter + mock; `treasuryPolicy` (supply idle / withdraw to pay / unwind on MIGRATING / per-action cap -> PQ-endorsed approval on HCS); `treasury_rebalance` scenario in the enum + API.md. Bonzo testnet addresses recorded in deployments `defi`.
+- Dual endorsement wired into the batch path: `watcher/dualBatch.ts` `buildAndWatch` dual-signs e, folds WOTS into the on-chain claims batch and leanXMSS into one verified leanVM proof; tampered lean -> watcher fail -> guardian ALERT. Tested with real lean-pq.
+- Frugal redeploy: `agent/src/redeploy.ts` (Pool+Escrow only, tinybar minBond, reuses Verifier+Registry), itemized estimate + >=1 HBAR gate + eth_estimateGas-tight gas. `npm run smoke:testnet` alias.
+- Live evidence watcher: `agent/src/evidence/watch.ts` (anthropics/formal-math commits + CIRG statements, ETag cache, deterministic mapping, practical=false unless a CIRG statement says otherwise, never simulated). Fixture tests.
+- No HBAR spent (held at 3.82). Measured redeploy estimate ~5.0 HBAR. Task 4 (ERC-8004/HCS-14) skipped per the <1h rule; AgentRegistry already provides on-chain agent identity (wotsRoot + leanPk).
