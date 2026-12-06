@@ -88,6 +88,16 @@ export class LiveChain implements ChainAdapter {
   }
 
   async postBatch(p: PostBatchParams): Promise<TxRef & { batchId: number }> {
+    const me = await (this.pool.runner as unknown as { getAddress(): Promise<string> }).getAddress();
+    const [bond, min] = await Promise.all([
+      this.pool.getFunction("bondOf")(me) as Promise<bigint>,
+      this.pool.getFunction("minBond")() as Promise<bigint>,
+    ]);
+    if (bond < min) {
+      const b = await this.pool.getFunction("bond")({ value: (min - bond) * TINYBAR_TO_WEIBAR });
+      await b.wait();
+      console.log(`[chain] bonded aggregator ${me}: ${this.explorer}/transaction/${b.hash}`);
+    }
     const tx = await this.pool.getFunction("postBatch")(p.claimsRoot, p.count, p.proofDigest);
     const rc = await tx.wait();
     const batchId = Number(this.eventArg(rc.logs, this.pool, "BatchPosted", "batchId"));
