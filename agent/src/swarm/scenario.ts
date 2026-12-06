@@ -72,8 +72,10 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
   const DEMO_ESCROW = deps.escrowAddr ?? "0x0000000000000000000000000000000000000001";
   const endorsements: DualEndorsement[] = [];
   let nonce = 0;
-  const endorse = async (paymentId: string, requestDigest: string, amount: bigint): Promise<{ wots: { leaf: number; sig: string[]; path: string[] }; leanLeaf?: number }> => {
-    const e = endorseDigest(296, DEMO_ESCROW, paymentId, requestDigest, amount, nonce++);
+  // `verifiedOnChain`: Escrow.releaseDirect verifies the WOTS+ signature over the payment id itself, so the
+  // direct-release path must endorse exactly that id (both tiers sign the same 32 bytes).
+  const endorse = async (paymentId: string, requestDigest: string, amount: bigint, verifiedOnChain = false): Promise<{ wots: { leaf: number; sig: string[]; path: string[] }; leanLeaf?: number }> => {
+    const e = verifiedOnChain ? paymentId : endorseDigest(296, DEMO_ESCROW, paymentId, requestDigest, amount, nonce++);
     if (deps.dualSigner) {
       const d = await deps.dualSigner.endorse(e);
       endorsements.push(d);
@@ -95,7 +97,7 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     tr.push({ kind: "lock", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: locked.txId, hashscan: locked.hashscan, summary: `agent escrowed payment, bound to request ${requestDigest.slice(0, 10)}` });
 
     if (name === "honest") {
-      const d = await endorse(locked.id, requestDigest, 100_000_000n);
+      const d = await endorse(locked.id, requestDigest, 100_000_000n, true);
       tr.push({ kind: "sign", simulated: false, guardianState: state, rule: null, txId: null, hashscan: null, summary: d.leanLeaf !== undefined ? `agent dual-endorsed the payment (WOTS+ leaf ${d.wots.leaf}, leanXMSS leaf ${d.leanLeaf})` : `agent endorsed the payment (WOTS+ leaf ${d.wots.leaf})`, detail: { wotsLeaf: d.wots.leaf, leanLeaf: d.leanLeaf, dual: d.leanLeaf !== undefined } });
       const r = await deps.chain.releaseDirect({ id: locked.id, leaf: d.wots.leaf, sig: d.wots.sig, path: d.wots.path });
       tr.push({ kind: "release-direct", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "endorsement verified on-chain; payment released to merchant" });
