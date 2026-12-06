@@ -16,6 +16,8 @@
     "register:agents": "tsx src/registerAgents.ts",
     "redeploy": "tsx src/redeploy.ts",
     "replay": "tsx src/genReplay.ts",
+    "pool:fraud": "tsx src/aggregatorFraud.ts",
+    "pool:finalize": "tsx src/finalizeBatch.ts",
     "smoke:testnet": "tsx src/smoke.ts"
   },
   "keywords": [],
