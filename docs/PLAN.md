@@ -8,11 +8,11 @@ Track: Hedera, Smartest DeFi Agent. Categories: Security, Wallets/Payments, AI, 
 AI agents sign millions of payments; post-quantum signatures are 2-8 KB and cost ~150k+ gas each to verify; the lattice scheme the industry planned to migrate to (ML-DSA) lost confidence on Nov 30 (Anthropic lattice papers, CIRG Statement 1). 0xGeez agents (1) sign with hash-based WOTS+/XMSS, (2) batch endorsements through a fraud-provable aggregation pool that uses HCS for data availability, (3) pay through request-bound escrow that refunds cheating merchants by fraud proof, and (4) run a deterministic guardian that decides routing, migration, key rotation and treasury moves, logging every decision to HCS.
 
 ## Done (commits 1-10, local, not pushed)
-- contracts/src/WotsVerifier.sol: WOTS+ (n=32,w=16,len=67) keccak, RFC 6962 0x00/0x01 prefixes, leaf bitmap. 147k gas median.
+- contracts/src/WotsVerifier.sol: WOTS+ (n=32,w=16,len=67) keccak, RFC 6962 0x00/0x01 prefixes, leaf bitmap. ~108k gas median (bench/results/gas-wots.json).
 - contracts/test: fuzz (forgery, bit flip, cross-leaf, reuse, path length, oob) 1000 runs; CrossLang test: TS signatures verify on-chain.
 - contracts/src/IAggregationPool.sol, IEscrow.sol (interfaces).
 - agent/src/crypto/wots.ts, xmss.ts (signer, keygen, master-seed compaction); agent/src/guardian/types.ts, policy.ts (stub); agent/src/evidence/grade.ts (stub); agent/src/keygen.ts.
-- bench/leanagg: leanVM aggregation harness; bench/results: 16 sigs 163 KB/9.2 s, 64 sigs 175 KB/22.6 s, 256 sigs 191 KB/77.6 s on 8-core x86. Break-even ~70 sigs.
+- bench/leanagg: leanVM aggregation harness; bench/results: ~195 signatures/s into a near-constant ~163–197 KB proof (N=16→512), decode+verify 16–19 ms, break-even ≈73 sigs (AVX2; bench/results/leanvm.json, docs/BENCHMARKS.md).
 
 ## Design decisions (fixed)
 - leanVM proof (165-190 KB, Poseidon/KoalaBear) cannot be verified on Hedera. On-chain enforcement uses keccak WOTS+. Aggregator posts a 32-byte claims root per batch; full signatures go to HCS (data availability). Anyone can challenge a claim by submitting its signature + inclusion proof; invalid -> aggregator bond slashed. leanVM aggregate is the watcher-side validity check and the EIP-8288 migration path.
