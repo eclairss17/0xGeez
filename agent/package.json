@@ -12,7 +12,9 @@
     "smoke": "tsx src/smoke.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "register": "tsx src/register.ts"
+    "register": "tsx src/register.ts",
+    "redeploy": "tsx src/redeploy.ts",
+    "smoke:testnet": "tsx src/smoke.ts"
   },
   "keywords": [],
   "author": "",
