@@ -69,7 +69,7 @@ runner feeds to the guardian as `aggregateVerifyFailed` → ALERT (rule R3) with
 per-signature on-chain verification. Crucially, **settlement never depends on the watcher**: money moves
 on the tier-1 keccak WOTS+ path, which the Hedera contract verifies itself. A withholding or lying
 watcher degrades the tier-2 validity signal and is evidence against that watcher; it cannot cause an
-incorrect payment. (Live-batch wiring is in progress; see Known limitations.)
+incorrect payment. (Live on-chain batch posting is gated on a redeploy + account top-up; see Known limitations.)
 
 ### Key mismatch between the two tiers
 Dual endorsement signs one payment digest with two different keys (keccak WOTS+ and leanXMSS). An attacker
@@ -151,16 +151,17 @@ if the runner is offline, so the link never exposes a key and never shows a brok
 
 ## 4. Known limitations
 
-- **leanVM aggregation of live payments: components landed, live wiring in progress.** The dual-
-  endorsement primitives are implemented and tested — the shared digest `e` (`EndorseLib.sol` /
-  `endorse.ts`, byte-identical, cross-language fixture), `DualSigner` (both leaf counters reserved before
-  either signature), the leanVM watcher's aggregate/verify round-trip with proof SHA-256 → HCS and proof
-  bytes at `GET /api/proof/:batchId`, and `AgentRegistry` (each agent's `wotsRoot`+`leanPk`). Not yet
-  wired: the demo runner dual-signing every payment and routing live batches through the watcher. So live
-  payments are currently authorized by the tier-1 keccak WOTS+ endorsement only, and the pool's
-  `proofDigest` is a data-availability commitment, not a leanVM proof
-  ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). Settlement does not depend on the watcher in either
-  case.
+- **Dual endorsement: crypto path tested; live on-chain posting gated.** The full path is implemented and
+  tested end to end against real `lean-pq` — the shared digest `e` (`EndorseLib.sol` / `endorse.ts`,
+  byte-identical, cross-language fixture), `DualSigner` (both leaf counters reserved before either
+  signature), `dualBatch.ts::buildAndWatch` (WOTS+ → claims batch, leanXMSS → leanVM aggregate+verify →
+  proof SHA-256 for HCS, bytes at `GET /api/proof/:batchId`), `AgentRegistry`, and a tampered leanXMSS
+  signature driving the guardian to ALERT (`agent/test/dualBatch.test.ts`, `watcher.test.ts`). What is
+  **not yet live** is on-chain batch *posting*: the escrow/pool need the tinybar-`minBond` redeploy and
+  the operator account is under a no-spend hold, so posted live batches appear after a top-up. Until then
+  the current deployment's pool `proofDigest` is a data-availability commitment, not a posted leanVM
+  proof. Settlement rests on the tier-1 keccak WOTS+ path in either case
+  ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)).
 - **Gas is measured on a local EVM**, not Hedera testnet, until the operator account is funded; treat it
   as EVM-indicative. This is footnoted in [BENCHMARKS.md](./BENCHMARKS.md).
 - **On-chain data availability is untested end-to-end** until a funded account confirms paid HCS over the

@@ -21,9 +21,10 @@ rotate keys — logging every decision to Hedera Consensus Service.
 An agent locks HBAR into an **escrow** contract, bound to a request digest and the merchant's signed
 price. To release the payment, the agent signs the payment id with a **hash-based WOTS+/XMSS** one-time
 key that the Hedera EVM verifies directly — no lattice assumption, no trusted setup. Each payment is
-**dual-endorsed** by design: the same digest is also signed with **leanXMSS** and folded off-chain by a
-**leanVM** recursive STARK watcher (implemented and tested; live-batch wiring is landing — see
-[In progress](#in-progress)). When gas per signature rises, the guardian routes payments through an
+**dual-endorsed**: the same digest is also signed with **leanXMSS** and folded off-chain by a **leanVM**
+recursive STARK watcher that aggregates and verifies the batch (tested end to end; live on-chain batch
+posting awaits a contract redeploy + account top-up — see [In progress](#in-progress)). When gas per
+signature rises, the guardian routes payments through an
 **optimistic aggregation pool**: the aggregator bonds and posts one 32-byte root for a whole batch,
 publishes the signatures to **HCS**, and anyone can slash a bad batch by submitting a single signature to
 the on-chain verifier. If a merchant serves the wrong thing or overcharges, its own signed commitment is
@@ -145,11 +146,13 @@ holds no key and falls back to a labelled **REPLAY** when the runner is offline.
 
 Landing in the agent/contract code and marked as such in the docs until they do:
 
-- **Live-batch leanVM aggregation wiring.** The dual-endorsement primitives are implemented and tested —
-  the shared digest (`EndorseLib.sol` / `endorse.ts`, cross-language fixture), `DualSigner`, the leanVM
-  `watchBatch` aggregate/verify round-trip, `AgentRegistry`, and `GET /api/proof/:batchId`. Not yet wired:
-  the demo runner dual-signing every payment and routing live batches through the watcher, so we do not
-  yet claim live batches are leanVM-aggregated ([docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design)).
+- **Live on-chain batch posting.** Dual endorsement is wired and tested end to end — the shared digest
+  (`EndorseLib.sol` / `endorse.ts`, cross-language fixture), `DualSigner`, `dualBatch.ts::buildAndWatch`
+  (WOTS+ → claims batch, leanXMSS → leanVM aggregate+verify → proof SHA-256 for HCS), `AgentRegistry`, and
+  `GET /api/proof/:batchId`, with a tampered proof driving the guardian to ALERT. The one remaining gate is
+  posting batches on-chain: the escrow/pool need the tinybar-`minBond` redeploy and the operator account
+  is under a no-spend hold, so posted live batches appear after a top-up
+  ([docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design)).
 - **Guardian-driven DeFi treasury action** (SaucerSwap or Bonzo on testnet): when the guardian migrates
   or when escrowed funds sit idle, it executes a treasury move, so its decisions include an on-chain DeFi
   action and not only routing. The `treasury` action type exists in `agent/src/guardian/types.ts`; the

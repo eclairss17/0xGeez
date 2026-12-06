@@ -80,25 +80,26 @@ each payment is *also* signed over the same payment digest `e` with **leanXMSS**
 endorse tag, chain id, escrow, payment id, request digest, amount and a nonce, byte-identically in
 `contracts/src/EndorseLib.sol` and `agent/src/crypto/endorse.ts`, so the leanVM aggregate covers the
 actual payment rather than an opaque id. `agent/src/crypto/dualSigner.ts` reserves both leaf counters
-durably, then signs `e` with keccak WOTS+ and leanXMSS; `agent/src/watcher/watcher.ts` folds a batch of
-the leanXMSS endorsements into one transparent recursive STARK (via `agent/src/crypto/lean.ts` over
-`@kevaundray/lean-pq`, DKKW 2025 Construction 4, [CRYPTO.md §9](./CRYPTO.md)), verifies it, posts the
-proof's **SHA-256 to HCS** (the full proof exceeds the 1024-byte HCS message limit), and the proof bytes
-are served at **`GET /api/proof/:batchId`** (`dashboard/api/proof/[batchId].ts`). `AgentRegistry.sol`
-records each agent's `(wotsRoot, leanPk)` so a watcher knows which leanXMSS key to expect. If aggregation
-or verification fails, the watcher returns `ok:false`, which the runner feeds to the guardian as
+durably, then signs `e` with keccak WOTS+ and leanXMSS; `agent/src/watcher/dualBatch.ts::buildAndWatch`
+folds the WOTS+ endorsements into the on-chain claims batch (each claim's `message === e`) and runs the
+leanXMSS endorsements through `agent/src/watcher/watcher.ts::watchBatch`, which aggregates them into one
+transparent recursive STARK (via `agent/src/crypto/lean.ts` over `@kevaundray/lean-pq`, DKKW 2025
+Construction 4, [CRYPTO.md §9](./CRYPTO.md)), verifies it, and emits the proof's **SHA-256 for HCS** (the
+full proof exceeds the 1024-byte HCS message limit); the proof bytes are served at
+**`GET /api/proof/:batchId`** (`dashboard/api/proof/[batchId].ts`). `AgentRegistry.sol` records each
+agent's `(wotsRoot, leanPk)` so a watcher knows which leanXMSS key to expect. If aggregation or
+verification fails, `watchBatch` returns `ok:false`, which the runner feeds to the guardian as
 `aggregateVerifyFailed` → ALERT (rule R3) and a fall back to per-signature on-chain verification. Because
 leanXMSS/leanVM is Ethereum's own scheme, this tier is also the **EIP-8288 migration path**.
 
-> **Status.** The dual-endorsement primitives above are **implemented and tested** at the component level
-> — the shared digest (cross-language fixture), `DualSigner`, the leanVM `watchBatch` aggregate/verify
-> round-trip (agent test suite), `AgentRegistry`, and the `/api/proof/:batchId` endpoint — and the
-> dual-sign cost is measured ([BENCHMARKS.md §8](./BENCHMARKS.md)). What is **still landing** is the live
-> wiring: the demo runner/scenario does not yet dual-sign every payment or route live batches through the
-> watcher, so this document does **not** yet claim that live payment batches are leanVM-aggregated. On the
-> current live path, payments are authorized by the tier-1 keccak WOTS+ endorsement and the pool's
-> `proofDigest` is a data-availability commitment over the committed signatures
-> (`agent/src/aggregator/aggregator.ts`), not a leanVM proof.
+> **Status.** The dual-endorsement crypto path — sign `e` under both schemes, fold the WOTS+ half into the
+> claims batch, aggregate and verify the leanXMSS half with leanVM, and drive the guardian to ALERT on a
+> bad proof — is **implemented and tested end to end** against real `lean-pq` (`agent/test/dualBatch.test.ts`,
+> `agent/test/watcher.test.ts`), with the dual-sign cost measured ([BENCHMARKS.md §8](./BENCHMARKS.md)).
+> The one remaining gate is **live on-chain batch posting**: the escrow/pool need the tinybar-`minBond`
+> redeploy and the operator account is under a no-spend hold, so *posted* live batches appear once the
+> account is topped up. The off-chain aggregate/verify path is real now; until a batch is posted on-chain,
+> the pool's `proofDigest` on the current deployment remains a data-availability commitment.
 
 **Why two tiers rather than one.** Tier 1 is the only thing the EVM can enforce cheaply; tier 2 is where
 Ethereum is going. Separating them means the on-chain security does not wait on a STARK verifier, and the
@@ -190,7 +191,7 @@ Rules, evaluated in fixed precedence (highest first), so every decision is repla
 | **R2** | migration warranted (§8) **and** cooldown elapsed | → MIGRATING, rotate to a hash-based alternative |
 | **R1** | rolling gas per signature over threshold | → AGGREGATING (route via pool); else NORMAL (route direct) |
 
-Thresholds (`policy.ts::DEFAULTS`): `gasThreshold = 300,000`, `minBatch = 15`, `maxWaitMs = 30,000`,
+Thresholds (`policy.ts::DEFAULTS`): `gasThreshold = 300,000`, `minFlush = 15`, `maxWaitMs = 30,000`,
 `leafMarginPct = 10`, `cooldownMs = 3,600,000` (1 hour). Key rotation is scheduled as an action whenever
 the leaf margin is reached, independently of the state transition.
 
@@ -271,13 +272,13 @@ a keystore bug cannot cause a reused leaf to settle.
 
 Aggregation is not free: below a break-even batch size, a leanVM proof is *larger* than the signatures it
 replaces, and small batches add latency. The guardian batches **only above the measured break-even** and
-flushes on either a fill threshold or a deadline (`policy.ts`: `pendingSigs >= minBatch ||
+flushes on either a fill threshold or a deadline (`policy.ts`: `pendingSigs >= minFlush ||
 oldestPendingMs >= maxWaitMs`; `aggregator.ts::ready`).
 
 The break-even batch size, the compression curve, and the per-payment gas against batch size are measured
 in [BENCHMARKS.md](./BENCHMARKS.md): the leanVM proof first beats the raw signatures it replaces at a
 batch of **≈73**, and pooling cuts per-signature authorization gas by up to **~997×** at large batches
 (**≈62×** at a batch of 64). These are not re-derived here so this document does not drift as the sweep is
-extended. One consistency note for whoever runs the system: the policy default `minBatch` (15) is the
-queue-fill trigger and is **not** the economic break-even (≈73); the runner should set the batching
-threshold from the bench-reported break-even. See the open items in the internal design notes.
+extended. The code keeps the two thresholds distinct by name: `minFlush` (15, the queue-fill flush
+trigger in `policy.ts`) is **not** the economic break-even, and the watcher's break-even constant
+(`watcher.ts::WATCHER_DEFAULTS.breakEven`) is set to the measured **73**.

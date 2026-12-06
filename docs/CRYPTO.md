@@ -272,13 +272,15 @@ digest `e` twice: once with keccak WOTS+ (tier 1, verified on Hedera) and once w
 `e` binds the endorse tag, chain id, escrow, payment id, request digest, amount and nonce, byte-identical
 in `agent/src/crypto/endorse.ts` and `contracts/src/EndorseLib.sol`, so the leanVM aggregate attests the
 actual payments. `agent/src/crypto/dualSigner.ts` reserves both leaf counters durably, then signs `e`
-under both schemes; `agent/src/watcher/watcher.ts` folds a batch's leanXMSS endorsements into one
-recursive STARK (`agent/src/crypto/lean.ts`), verifies it, posts the proof's SHA-256 to HCS, and serves
-the proof bytes at `GET /api/proof/:batchId`. _Status: these primitives are implemented and tested
-(cross-language digest fixture, a real leanVM aggregate/verify round-trip in the agent suite, dual-sign
-timing in [BENCHMARKS.md §8](./BENCHMARKS.md)); the live runner does not yet dual-sign every demo payment
-or route live batches through the watcher, so the live pool's `proofDigest` is still a data-availability
-commitment, not a leanVM proof. See [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
+under both schemes; `agent/src/watcher/dualBatch.ts` folds the WOTS+ half into the on-chain claims batch
+and runs the leanXMSS half through `agent/src/watcher/watcher.ts::watchBatch`, which aggregates it into
+one recursive STARK (`agent/src/crypto/lean.ts`), verifies it, and emits the proof's SHA-256 for HCS; the
+proof bytes are served at `GET /api/proof/:batchId`. _Status: this sign→aggregate→verify path is
+implemented and tested end to end against real `lean-pq` (`agent/test/dualBatch.test.ts`,
+`agent/test/watcher.test.ts`), and a tampered leanXMSS signature drives the guardian to ALERT. Live
+**on-chain** batch posting is gated on the tinybar-`minBond` redeploy and the operator topping up the
+account; until a batch is posted, the current deployment's pool `proofDigest` is a data-availability
+commitment. See [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
 
 Measured proof sizes, aggregation time, decode-and-verify time, and the batch-size break-even point are
 in [BENCHMARKS.md](./BENCHMARKS.md). They are not restated here so that this document does not drift as
@@ -294,6 +296,7 @@ the measurements are extended.
   is listed as an open item in the internal design notes; until then these numbers are intentionally
   absent rather than guessed.
 - The pitch phrasing "ZK-aggregated" refers to the transparent recursive STARK aggregation above, applied
-  to the leanXMSS half of each payment's dual endorsement. While that path is in progress (thread 71), or
-  in any build that ships without the leanVM watcher, aggregation falls back to a plain keccak Merkle
-  batch (see [DESIGN.md](./DESIGN.md)); the "ZK" wording applies only to the leanVM path.
+  to the leanXMSS half of each payment's dual endorsement, which is implemented and tested. If the native
+  `lean-pq` binding is unavailable (for example on Windows, which `agent/src/crypto/lean.ts` rejects), the
+  on-chain claims batch still stands as a plain keccak Merkle batch (see [DESIGN.md](./DESIGN.md)); the
+  "ZK" wording applies only to the leanVM path.

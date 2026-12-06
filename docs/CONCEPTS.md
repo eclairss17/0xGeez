@@ -87,9 +87,10 @@ transparent recursive STARK, DKKW 2025 Construction 4). The watcher posts the pr
 serves the proof bytes at `GET /api/proof/:batchId`. So the two tiers cover the *same* payments: tier 1
 is what the EVM can verify cheaply today, and tier 2 aggregates those same endorsements and is the
 EIP-8288 migration path ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). _Status: the dual-endorsement
-primitives (shared digest, `DualSigner`, the leanVM watcher, `AgentRegistry`, `GET /api/proof/:batchId`)
-are implemented and tested; the live runner does not yet dual-sign every payment or route live batches
-through the watcher, so we do not yet claim live batches are leanVM-aggregated._
+path — sign the shared digest under both schemes, aggregate and verify the leanXMSS half with leanVM,
+guardian to ALERT on a bad proof — is implemented and tested end to end against real `lean-pq`. Live
+on-chain batch posting is gated on a contract redeploy and the operator funding the account; the off-chain
+aggregate/verify is real now._
 
 *Say it in the pitch:* "Every payment is signed twice over one digest — keccak WOTS+ enforced on Hedera,
 leanXMSS aggregated by a leanVM watcher — same payments, two tiers."

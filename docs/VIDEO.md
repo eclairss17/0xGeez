@@ -104,3 +104,8 @@ and verify them in real time; keep HashScan and the HCS topic tabs open for the 
   cut the verify panel [1:30] or the guardian [2:38], which are the differentiators.
 - The treasury move at [2:38] is in progress in the agent code; if it is not live at record time, narrate
   the migration + rotation and drop the "moves its treasury" clause rather than showing an unlabelled mock.
+- On-chain batch *posting* (the aggregator-fraud slash at [2:15], and any posted-batch moment) depends on
+  the tinybar-`minBond` contract redeploy and a funded operator account; if it is not funded at record
+  time, use the labelled REPLAY of a real recorded run for those on-chain moments. The leanVM
+  aggregate/verify shown in the proof panel is real off-chain regardless, and the WOTS+ release at [0:40]
+  is the live on-chain moment.
