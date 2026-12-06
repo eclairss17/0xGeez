@@ -9,7 +9,7 @@ const ds = process.argv[2]; // omit for the true default (REPLAY)
 const outDir = new URL("../screenshots/", import.meta.url).pathname;
 mkdirSync(outDir, { recursive: true });
 
-const sections = ["hero", "swarm", "guardian", "attack", "verify", "evidence", "numbers", "footer"];
+const sections = ["hero", "numbers", "verify", "guardian", "evidence", "keysafety", "swarm", "attack", "footer"];
 
 const server = await preview({ preview: { port: 4173, strictPort: false } });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, "");
