@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DataSource, ScenarioName, ScenarioRun, ScenarioStep } from "../lib/datasource";
 import type { Mode } from "../hooks/useDashboard";
+import { loadDeployments, makeLabeler } from "../lib/onchain";
 import { Badge, SectionHeader } from "./ui";
-import { hbar, shortHash } from "../lib/format";
+import { hbar } from "../lib/format";
 
 interface ScenarioMeta {
   name: ScenarioName;
@@ -22,7 +23,7 @@ const SCENARIOS: ScenarioMeta[] = [
   { name: "treasury_rebalance", title: "Treasury rebalance", blurb: "Guardian moves idle funds into yield on SaucerSwap/Bonzo — a real DeFi action.", plain: "Idle funds go to work for yield, and come home when risk rises.", tone: "ok" },
 ];
 
-const addr = (s: string) => (s.startsWith("0x") && s.length > 14 ? shortHash(s, 5, 4) : s);
+const defaultLabeler = makeLabeler(null);
 
 function StepIcon({ status }: { status: ScenarioStep["status"] }) {
   if (status === "done") return <span className="text-state-released">✓</span>;
@@ -47,6 +48,14 @@ export default function AttackConsole({
   const [runs, setRuns] = useState<Record<string, ScenarioRun>>({});
   const [active, setActive] = useState<ScenarioName | null>(null);
   const [cooldown, setCooldown] = useState(false);
+  const [label, setLabel] = useState<(a?: string | null) => string>(() => defaultLabeler);
+  useEffect(() => {
+    let alive = true;
+    void loadDeployments().then((d) => alive && setLabel(() => makeLabeler(d)));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function trigger(name: ScenarioName) {
     if (active || cooldown || !canRun) return;
@@ -65,19 +74,20 @@ export default function AttackConsole({
   return (
     <section id="attack" className="section">
       <SectionHeader
-        index="04"
-        kicker="Attack console"
-        title="Try to break it"
-        blurb={
-          liveLabel
-            ? "Each button enqueues a real job on the live runner and renders the on-chain steps as they confirm."
-            : "Each button replays a recorded testnet run step by step, with the real HashScan links. No job is enqueued."
-        }
+        index="07"
+        kicker="Safety rails"
+        title="What happens when someone cheats"
+        blurb="Escrow, bonds and fraud proofs are standard DeFi safety rails — not the novel part. What's new sits underneath: the payment each agent authorizes is a quantum-safe WOTS+/XMSS signature Hedera verifies on-chain. These buttons exercise the rails on top of it."
         right={
           <Badge tone={liveLabel ? "live" : "replay"}>{liveLabel ? "Live on Hedera testnet" : "Replay of a recorded testnet run"}</Badge>
         }
       />
 
+      <div className="mb-4 text-[12px] text-ink-faint">
+        {liveLabel
+          ? "Each button enqueues a real job on the live runner and renders the on-chain steps as they confirm."
+          : "Each button replays a recorded testnet run step by step with the real HashScan links — no job is enqueued."}
+      </div>
       {mode === "LIVE" && !canRun && (
         <div className="mb-4 rounded-xl border border-state-locked/30 bg-state-locked/5 px-4 py-3 text-sm text-ink-dim">
           Live runner offline{degradedReason ? ` (${degradedReason})` : ""}. Switch to REPLAY to watch the recorded run.
@@ -115,7 +125,7 @@ export default function AttackConsole({
                           <span className={st.status === "fail" ? "text-state-slashed" : ""}>{st.label}</span>
                           {(st.from || st.amountTinybar) && (
                             <span className="mono block text-[10px] text-ink-faint">
-                              {st.from && st.to ? `${addr(st.from)} → ${addr(st.to)}` : ""}
+                              {st.from && st.to ? `${label(st.from)} → ${label(st.to)}` : ""}
                               {st.amountTinybar ? ` · ${hbar(st.amountTinybar)}` : ""}
                             </span>
                           )}
