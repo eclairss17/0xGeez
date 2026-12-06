@@ -1,0 +1,692 @@
+{
+  "generatedAtIso": "2026-12-06T03:42:19.586Z",
+  "source": "Hedera testnet mirror node https://testnet.mirrornode.hedera.com (UI-click run 2026-12-06)",
+  "network": "hedera-testnet",
+  "explorer": "https://hashscan.io/testnet",
+  "accounts": {
+    "0.0.11726648": "agent/operator (EVM alias 0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE)",
+    "0.0.11736226": "merchant (EVM alias 0x837b03850dFeb3ded1A546346A24206DC04c4403)",
+    "0.0.11736346": "Escrow contract (0xE480285CC3C91336F9001e948F6032216E0b4809)",
+    "0.0.11736345": "AggregationPool contract (0x24d2820057d32b5d9c144cceE0772221600F6F48)",
+    "0.0.802": "Hedera fee-collection account"
+  },
+  "contracts": {
+    "WotsVerifier": "0x24eC004563dCb4b613DF364b099C786b302706c4",
+    "AggregationPool": "0x24d2820057d32b5d9c144cceE0772221600F6F48",
+    "Escrow": "0xE480285CC3C91336F9001e948F6032216E0b4809",
+    "AgentRegistry": "0xd224dfaF2ef8d29d83b18Ecd4F816b16883b8C63"
+  },
+  "payment_tinybar": 100000000,
+  "min_bond_tinybar": 10000000,
+  "scenarios": {
+    "honest": {
+      "on_chain": true,
+      "steps": [
+        {
+          "step": "lock",
+          "txHash": "0x916bbc1dbb32f10e786ce36c1badc19d3d09d1a166b8c9aecb7f231f6cd9a3a3",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0x916bbc1dbb32f10e786ce36c1badc19d3d09d1a166b8c9aecb7f231f6cd9a3a3",
+          "transactionId": "0.0.7314364-1796525589-209233308",
+          "utc": "2026-12-06T02:53:16.000Z",
+          "consensusTimestamp": "1796525596.503674976",
+          "function": "lock",
+          "selector": "0x21f030a5",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 100000000,
+          "gasUsed": 176485,
+          "feeTinybar": 28237600,
+          "feeHbar": "0.28237600",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 28237600,
+              "amount_hbar": "0.28237600"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -128237600,
+              "amount_hbar": "-1.28237600"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": 100000000,
+              "amount_hbar": "1.00000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "Locked",
+              "args": {
+                "id": "0x3ac1f3fa0996489e5f96edc359cfcc0248741f00fdd59120830d4c175824cdba",
+                "agent": "0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE",
+                "merchant": "0x837b03850dFeb3ded1A546346A24206DC04c4403",
+                "amount": "100000000",
+                "requestDigest": "0x9a2395320652f2fabaf6ef92d3a204280500a6b704ae3a43f34a73acc601e325"
+              }
+            }
+          ],
+          "cryptoNote": "Merchant's ECDSA price commitment verified on-chain (ecrecover, EIP-2 low-s); HBAR bound to requestDigest. No PQ signature at lock."
+        },
+        {
+          "step": "release",
+          "txHash": "0xc8faf59459ec0b9e592b1d69f72fa7512cab7a6685ceabe196bdeedc69f19929",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0xc8faf59459ec0b9e592b1d69f72fa7512cab7a6685ceabe196bdeedc69f19929",
+          "transactionId": "0.0.7314364-1796525596-006384266",
+          "utc": "2026-12-06T02:53:23.000Z",
+          "consensusTimestamp": "1796525603.216199550",
+          "function": "releaseDirect",
+          "selector": "0x86884b86",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 0,
+          "gasUsed": 177344,
+          "feeTinybar": 28375040,
+          "feeHbar": "0.28375040",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 28375040,
+              "amount_hbar": "0.28375040"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -28375040,
+              "amount_hbar": "-0.28375040"
+            },
+            {
+              "account": "0.0.11736226",
+              "role": "merchant",
+              "amount_tinybar": 100000000,
+              "amount_hbar": "1.00000000"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": -100000000,
+              "amount_hbar": "-1.00000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "Consumed",
+              "args": {
+                "leaf": "18",
+                "message": "0x3ac1f3fa0996489e5f96edc359cfcc0248741f00fdd59120830d4c175824cdba"
+              }
+            },
+            {
+              "event": "Released",
+              "args": {
+                "id": "0x3ac1f3fa0996489e5f96edc359cfcc0248741f00fdd59120830d4c175824cdba",
+                "amount": "100000000"
+              }
+            }
+          ],
+          "cryptoNote": "Agent's WOTS+/XMSS one-time signature verified on-chain (verifyAndConsume) and its leaf burned in the used-leaf bitmap (Consumed event) — the hash-based, keccak256 post-quantum authorization. The same payment digest is also leanXMSS-endorsed and aggregated off-chain by the leanVM transparent STARK watcher on the pooled path; a direct release does not post a batch."
+        }
+      ],
+      "totals": {
+        "net_by_account": {
+          "0.0.11726648": {
+            "tinybar": "-156612640",
+            "hbar": "-1.56612640"
+          },
+          "0.0.11736346": {
+            "tinybar": "0",
+            "hbar": "0.00000000"
+          },
+          "0.0.11736226": {
+            "tinybar": "100000000",
+            "hbar": "1.00000000"
+          }
+        },
+        "fees_tinybar": "56612640",
+        "fees_hbar": "0.56612640",
+        "gas_used_total": 353829,
+        "slashed_tinybar": "0",
+        "slashed_hbar": "0.00000000",
+        "slashed_to": null
+      }
+    },
+    "substitute": {
+      "on_chain": true,
+      "steps": [
+        {
+          "step": "lock",
+          "txHash": "0xe10d9de4a8d717b4c36128af950caa1d430616379cd3a8a3c7729a4f3ea202d2",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0xe10d9de4a8d717b4c36128af950caa1d430616379cd3a8a3c7729a4f3ea202d2",
+          "transactionId": "0.0.7314364-1796525681-267797817",
+          "utc": "2026-12-06T02:54:46.000Z",
+          "consensusTimestamp": "1796525686.450509104",
+          "function": "lock",
+          "selector": "0x21f030a5",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 100000000,
+          "gasUsed": 176471,
+          "feeTinybar": 28235360,
+          "feeHbar": "0.28235360",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 28235360,
+              "amount_hbar": "0.28235360"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -128235360,
+              "amount_hbar": "-1.28235360"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": 100000000,
+              "amount_hbar": "1.00000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "Locked",
+              "args": {
+                "id": "0xd0e8dbf3dc352e8f53375bcffccf8416e75efbb01e3af4e5bc86621a1e0722b0",
+                "agent": "0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE",
+                "merchant": "0x837b03850dFeb3ded1A546346A24206DC04c4403",
+                "amount": "100000000",
+                "requestDigest": "0x7351697d8b55fad1cbd30e10d78b4e30591d4649290cfa38a0de9001f1d088e9"
+              }
+            }
+          ],
+          "cryptoNote": "Merchant's ECDSA price commitment verified (ecrecover); HBAR bound to requestDigest."
+        },
+        {
+          "step": "proveSubstitution",
+          "txHash": "0x4593b137759d3e0ba0b07008221c98f2deb27ce0ff268313c07a7e906cc43a51",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0x4593b137759d3e0ba0b07008221c98f2deb27ce0ff268313c07a7e906cc43a51",
+          "transactionId": "0.0.7314364-1796525684-369348821",
+          "utc": "2026-12-06T02:54:51.000Z",
+          "consensusTimestamp": "1796525691.783846104",
+          "function": "proveSubstitution",
+          "selector": "0x3cc9ab73",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 0,
+          "gasUsed": 59772,
+          "feeTinybar": 9563520,
+          "feeHbar": "0.09563520",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 9563520,
+              "amount_hbar": "0.09563520"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": 100436480,
+              "amount_hbar": "1.00436480"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": -110000000,
+              "amount_hbar": "-1.10000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "MerchantSlashed",
+              "args": {
+                "merchant": "0x837b03850dFeb3ded1A546346A24206DC04c4403",
+                "id": "0xd0e8dbf3dc352e8f53375bcffccf8416e75efbb01e3af4e5bc86621a1e0722b0",
+                "amount": "10000000"
+              }
+            },
+            {
+              "event": "Refunded",
+              "args": {
+                "id": "0xd0e8dbf3dc352e8f53375bcffccf8416e75efbb01e3af4e5bc86621a1e0722b0",
+                "reasonCode": "3"
+              }
+            }
+          ],
+          "cryptoNote": "Merchant's own ECDSA-signed served-digest commitment verified (ecrecover); it differs from the bound requestDigest (invariant I3), so the contract refunds the agent and slashes the merchant bond. No PQ signature on the refund path."
+        }
+      ],
+      "totals": {
+        "net_by_account": {
+          "0.0.11726648": {
+            "tinybar": "-27798880",
+            "hbar": "-0.27798880"
+          },
+          "0.0.11736346": {
+            "tinybar": "-10000000",
+            "hbar": "-0.10000000"
+          }
+        },
+        "fees_tinybar": "37798880",
+        "fees_hbar": "0.37798880",
+        "gas_used_total": 236243,
+        "slashed_tinybar": "10000000",
+        "slashed_hbar": "0.10000000",
+        "slashed_to": "agent/operator (0.0.11726648)"
+      }
+    },
+    "overcharge": {
+      "on_chain": true,
+      "steps": [
+        {
+          "step": "re-bond",
+          "txHash": "0x2d673caa385c2092142d7e7229604ffd3f1343b1609d759b7f50ce2b78ae6b02",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0x2d673caa385c2092142d7e7229604ffd3f1343b1609d759b7f50ce2b78ae6b02",
+          "transactionId": "0.0.7314364-1796525738-442518895",
+          "utc": "2026-12-06T02:55:46.000Z",
+          "consensusTimestamp": "1796525746.444122104",
+          "function": "bondMerchant",
+          "selector": "0x911b768d",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 10000000,
+          "gasUsed": 67218,
+          "feeTinybar": 10754880,
+          "feeHbar": "0.10754880",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 10754880,
+              "amount_hbar": "0.10754880"
+            },
+            {
+              "account": "0.0.11736226",
+              "role": "merchant",
+              "amount_tinybar": -20754880,
+              "amount_hbar": "-0.20754880"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": 10000000,
+              "amount_hbar": "0.10000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "MerchantBonded",
+              "args": {
+                "merchant": "0x837b03850dFeb3ded1A546346A24206DC04c4403",
+                "amount": "10000000"
+              }
+            }
+          ],
+          "cryptoNote": "No signature; merchant re-posts its HBAR bond (its previous bond was slashed in the substitute scenario)."
+        },
+        {
+          "step": "lock",
+          "txHash": "0x3ffaefd8e96f554287e3136b71c65eb4595f1e04af4ec2dfd3b7e9c241224723",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0x3ffaefd8e96f554287e3136b71c65eb4595f1e04af4ec2dfd3b7e9c241224723",
+          "transactionId": "0.0.7314364-1796525745-284158798",
+          "utc": "2026-12-06T02:55:51.000Z",
+          "consensusTimestamp": "1796525751.416202695",
+          "function": "lock",
+          "selector": "0x21f030a5",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 100000000,
+          "gasUsed": 176497,
+          "feeTinybar": 28239520,
+          "feeHbar": "0.28239520",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 28239520,
+              "amount_hbar": "0.28239520"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -128239520,
+              "amount_hbar": "-1.28239520"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": 100000000,
+              "amount_hbar": "1.00000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "Locked",
+              "args": {
+                "id": "0xf044f3b54ffcfcace09cf65721f81dcb0f792035c20c6ecacf35a129cbb80dd6",
+                "agent": "0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE",
+                "merchant": "0x837b03850dFeb3ded1A546346A24206DC04c4403",
+                "amount": "100000000",
+                "requestDigest": "0x9ac2be6dd55ff3d40feec93cc6494f3bd4b2d34d9eb982cdbf4abcbd09b9f09e"
+              }
+            }
+          ],
+          "cryptoNote": "Merchant's ECDSA price commitment verified (ecrecover); HBAR bound to requestDigest."
+        },
+        {
+          "step": "proveOvercharge",
+          "txHash": "0xd4c9b4c908de687fd3d157ac383da5105a65ce6df552921dee93f997aee49b7b",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0xd4c9b4c908de687fd3d157ac383da5105a65ce6df552921dee93f997aee49b7b",
+          "transactionId": "0.0.7314364-1796525752-420102061",
+          "utc": "2026-12-06T02:55:56.000Z",
+          "consensusTimestamp": "1796525756.564748104",
+          "function": "proveOvercharge",
+          "selector": "0x9aac61a2",
+          "contract": "escrow (0.0.11736346)",
+          "result": "SUCCESS",
+          "valueTinybar": 0,
+          "gasUsed": 59587,
+          "feeTinybar": 9533920,
+          "feeHbar": "0.09533920",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 9533920,
+              "amount_hbar": "0.09533920"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": 100466080,
+              "amount_hbar": "1.00466080"
+            },
+            {
+              "account": "0.0.11736346",
+              "role": "escrow contract",
+              "amount_tinybar": -110000000,
+              "amount_hbar": "-1.10000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "MerchantSlashed",
+              "args": {
+                "merchant": "0x837b03850dFeb3ded1A546346A24206DC04c4403",
+                "id": "0xf044f3b54ffcfcace09cf65721f81dcb0f792035c20c6ecacf35a129cbb80dd6",
+                "amount": "10000000"
+              }
+            },
+            {
+              "event": "Refunded",
+              "args": {
+                "id": "0xf044f3b54ffcfcace09cf65721f81dcb0f792035c20c6ecacf35a129cbb80dd6",
+                "reasonCode": "2"
+              }
+            }
+          ],
+          "cryptoNote": "Merchant's own ECDSA-signed charge commitment verified (ecrecover); charged amount exceeds the committed maxPrice (invariant I2) → refund + slash. No PQ signature on the refund path."
+        }
+      ],
+      "totals": {
+        "net_by_account": {
+          "0.0.11736226": {
+            "tinybar": "-20754880",
+            "hbar": "-0.20754880"
+          },
+          "0.0.11736346": {
+            "tinybar": "0",
+            "hbar": "0.00000000"
+          },
+          "0.0.11726648": {
+            "tinybar": "-27773440",
+            "hbar": "-0.27773440"
+          }
+        },
+        "fees_tinybar": "48528320",
+        "fees_hbar": "0.48528320",
+        "gas_used_total": 303302,
+        "slashed_tinybar": "10000000",
+        "slashed_hbar": "0.10000000",
+        "slashed_to": "agent/operator (0.0.11726648)"
+      }
+    },
+    "aggregator_fraud": {
+      "on_chain": true,
+      "steps": [
+        {
+          "step": "bond",
+          "txHash": "0xec937a416fb5dcf7fb2b5024b95ba9c44f21f3252d25af120f5290a127f15ad8",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0xec937a416fb5dcf7fb2b5024b95ba9c44f21f3252d25af120f5290a127f15ad8",
+          "transactionId": "0.0.7314364-1796525833-847820496",
+          "utc": "2026-12-06T02:57:18.000Z",
+          "consensusTimestamp": "1796525838.123978842",
+          "function": "bond",
+          "selector": "0x64c9ec6f",
+          "contract": "0.0.11736345",
+          "result": "SUCCESS",
+          "valueTinybar": 10000000,
+          "gasUsed": 65675,
+          "feeTinybar": 10508000,
+          "feeHbar": "0.10508000",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 10508000,
+              "amount_hbar": "0.10508000"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -20508000,
+              "amount_hbar": "-0.20508000"
+            },
+            {
+              "account": "0.0.11736345",
+              "role": "pool contract",
+              "amount_tinybar": 10000000,
+              "amount_hbar": "0.10000000"
+            }
+          ],
+          "events": [],
+          "cryptoNote": "No signature; aggregator posts an HBAR bond to the pool."
+        },
+        {
+          "step": "postBatch",
+          "txHash": "0xc9d2ae8fbbe060514a6c36d3a5d36c837ed2998685f5a69ca6b4ed3714ad163f",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0xc9d2ae8fbbe060514a6c36d3a5d36c837ed2998685f5a69ca6b4ed3714ad163f",
+          "transactionId": "0.0.7314364-1796525837-241173236",
+          "utc": "2026-12-06T02:57:25.000Z",
+          "consensusTimestamp": "1796525845.315970356",
+          "function": "postBatch",
+          "selector": "0x94e52f1b",
+          "contract": "0.0.11736345",
+          "result": "SUCCESS",
+          "valueTinybar": 0,
+          "gasUsed": 99471,
+          "feeTinybar": 15915360,
+          "feeHbar": "0.15915360",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 15915360,
+              "amount_hbar": "0.15915360"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -15915360,
+              "amount_hbar": "-0.15915360"
+            }
+          ],
+          "events": [
+            {
+              "event": "BatchPosted",
+              "args": {
+                "batchId": "2",
+                "aggregator": "0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE",
+                "claimsRoot": "0x06f15fcb5f0378b07c249bb504fae259e7f748d3f4873452adda6fb473cf1367",
+                "count": "2",
+                "proofDigest": "0x0085a90a0f2ee628458a1c813c141353adff40d706d25f20fa68cdab1d8d54bf"
+              }
+            }
+          ],
+          "cryptoNote": "Posts a 32-byte claims root over the agents' WOTS+ endorsements plus a data-availability proofDigest (keccak commitment over the committed signatures — not a leanVM proof on this path). Optimistic: nothing is verified at post time."
+        },
+        {
+          "step": "challenge",
+          "txHash": "0x7a456e586a4eb79a18eb990caa075f41a041af1526a9f07a116b623bc687c017",
+          "hashscanUrl": "https://hashscan.io/testnet/transaction/0x7a456e586a4eb79a18eb990caa075f41a041af1526a9f07a116b623bc687c017",
+          "transactionId": "0.0.7314364-1796525850-900801330",
+          "utc": "2026-12-06T02:57:34.000Z",
+          "consensusTimestamp": "1796525854.324081104",
+          "function": "challenge",
+          "selector": "0xfe31f6d2",
+          "contract": "0.0.11736345",
+          "result": "SUCCESS",
+          "valueTinybar": 0,
+          "gasUsed": 186876,
+          "feeTinybar": 29900160,
+          "feeHbar": "0.29900160",
+          "transfers": [
+            {
+              "account": "0.0.802",
+              "role": "Hedera fee account",
+              "amount_tinybar": 29900160,
+              "amount_hbar": "0.29900160"
+            },
+            {
+              "account": "0.0.11726648",
+              "role": "agent/operator",
+              "amount_tinybar": -19900160,
+              "amount_hbar": "-0.19900160"
+            },
+            {
+              "account": "0.0.11736345",
+              "role": "pool contract",
+              "amount_tinybar": -10000000,
+              "amount_hbar": "-0.10000000"
+            }
+          ],
+          "events": [
+            {
+              "event": "BatchChallenged",
+              "args": {
+                "batchId": "2",
+                "challenger": "0x9D3309a88ACf0885F409B2eA1653a64081EaFEbE",
+                "claimIndex": "1"
+              }
+            }
+          ],
+          "cryptoNote": "Re-verifies claim #1's committed WOTS+/XMSS signature on-chain (non-consuming verify). It is invalid, so the aggregator's bond is slashed to the challenger. Hash-based keccak verification is the fraud check."
+        }
+      ],
+      "totals": {
+        "net_by_account": {
+          "0.0.11726648": {
+            "tinybar": "-56323520",
+            "hbar": "-0.56323520"
+          },
+          "0.0.11736345": {
+            "tinybar": "0",
+            "hbar": "0.00000000"
+          }
+        },
+        "fees_tinybar": "56323520",
+        "fees_hbar": "0.56323520",
+        "gas_used_total": 352022,
+        "slashed_tinybar": "10000000",
+        "slashed_hbar": "0.10000000",
+        "slashed_to": "challenger = aggregator = agent/operator (0.0.11726648) — same account in this run"
+      }
+    },
+    "cirg_downgrade": {
+      "on_chain": false,
+      "note": "Off-chain guardian decisions (dashboard/data/live.json). No Hedera transactions.",
+      "decisions": [
+        {
+          "t": 400,
+          "state": "NORMAL",
+          "rule": "R1:direct",
+          "simulated": false,
+          "summary": "Real CIRG Statement 1 is galactic (not practically exploitable): hold scheme, NO migration."
+        },
+        {
+          "t": 800,
+          "state": "MIGRATING",
+          "rule": "R2:migrate",
+          "simulated": true,
+          "summary": "SIMULATED corroborated CIRG-grade downgrade of the current scheme: migration warranted."
+        },
+        {
+          "t": 1200,
+          "state": "MIGRATING",
+          "rule": "R2:migrate",
+          "simulated": true,
+          "summary": "Migrate signature scheme to lean-sphincs (SIMULATED trigger)."
+        },
+        {
+          "t": 1600,
+          "state": "MIGRATING",
+          "rule": null,
+          "simulated": true,
+          "summary": "Rotate to a fresh key epoch for the new scheme (SIMULATED)."
+        }
+      ],
+      "cryptoNote": "Evidence is provenance-graded; migration requires a CIRG/Lean-grade, corroborated, practical, lowering verdict. The real Nov 30 2026 CIRG Statement 1 is galactic (practical=false) and about module-lattices, so it does not migrate hash-based agents. The downgrade that does migrate is a clearly-labelled SIMULATED fixture."
+    },
+    "treasury_rebalance": {
+      "on_chain": false,
+      "note": "Off-chain guardian + treasury decisions (dashboard/data/replay.json). The Bonzo depositETH reverted at estimateGas (require(false)), so the treasury adapter used the MOCK path and NO HBAR was sent; amounts below are SIMULATED.",
+      "decisions": [
+        {
+          "t": 19100,
+          "state": "NORMAL",
+          "rule": "R1:direct",
+          "simulated": false,
+          "summary": "Idle balance above floor: supply to Bonzo."
+        },
+        {
+          "t": 19500,
+          "state": "NORMAL",
+          "op": "deposit",
+          "amountTinybar": "200000000",
+          "simulated": true,
+          "summary": "SIMULATED: supplied 200000000 tinybar (2 HBAR) to the mock adapter (Bonzo depositETH reverted at estimateGas)."
+        },
+        {
+          "t": 19900,
+          "state": "MIGRATING",
+          "rule": "R2:migrate",
+          "simulated": false,
+          "summary": "SIMULATED downgrade: unwind treasury exposure."
+        },
+        {
+          "t": 20300,
+          "state": "MIGRATING",
+          "simulated": true,
+          "summary": "Above-cap withdraw: PQ-endorsed (WOTS) approval recorded on HCS (leaf 2).",
+          "approvalLeaf": 2,
+          "digest": "0xd1abb2e64c658098f69d911a893087f443e20367b82020063a7c7cab526584f8"
+        },
+        {
+          "t": 20700,
+          "state": "MIGRATING",
+          "op": "withdraw",
+          "amountTinybar": "600000000",
+          "simulated": true,
+          "summary": "SIMULATED: unwound 600000000 tinybar (6 HBAR) from the mock adapter."
+        }
+      ],
+      "cryptoNote": "The treasury decision is the pure decideTreasury policy keyed to guardian state; an above-cap withdrawal is gated behind a WOTS+ one-time approval recorded on HCS. Bonzo execution is a real adapter on LIVE but reverted here, so the mock path ran and no HBAR moved."
+    }
+  },
+  "global_crypto_note": "On-chain authorization and fraud checks use keccak WOTS+/XMSS one-time signatures (post-quantum, hash-based; leaf burned on use) and merchants' ECDSA commitments (ecrecover). Off-chain, each payment is dual-endorsed and the leanXMSS half is aggregated by the leanVM transparent recursive STARK watcher (no trusted setup). See docs/CRYPTO.md and docs/DESIGN.md."
+}
