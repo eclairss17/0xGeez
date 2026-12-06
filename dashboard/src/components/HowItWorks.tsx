@@ -131,6 +131,42 @@ const TONE: Record<Section["tone"], string> = {
   sim: "border-state-locked/40",
 };
 
+const proofLo = BENCH.agg.length ? Math.min(...BENCH.agg.map((p) => p.proofKB)) : 163;
+const proofHi = BENCH.agg.length ? Math.max(...BENCH.agg.map((p) => p.proofKB)) : 197;
+
+const CONTRIBUTIONS: { title: string; metric: string; what: string; evidence: string }[] = [
+  {
+    title: "Quantum-safe on-chain authorization",
+    metric: `~${Math.round(BENCH.verifierGasMedian / 1000)}k gas`,
+    what: "The payment itself is authorized by a hash-based WOTS+/XMSS one-time signature, verified on-chain by Hedera — no elliptic curves, no lattices. To our knowledge, verifying a post-quantum signature as the payment authorization at this gas cost is the new part; escrow around it is standard.",
+    evidence: `${BENCH.verifierGasMedian.toLocaleString()} gas median of 1,000 (h=10) — contracts/src/WotsVerifier.sol, bench/results/gas-wots.json.`,
+  },
+  {
+    title: "leanVM signature aggregation",
+    metric: `${BENCH.poolReduction64}× / ~${BENCH.aggThroughput} sig·s⁻¹`,
+    what: `Agent signatures are aggregated with leanVM into one near-constant ${proofLo}–${proofHi} KB proof: ${BENCH.poolReduction64}× cheaper authorization per signature at N=64 (up to ${BENCH.poolReductionMax}×), decoded+verified in ${BENCH.verifyMsLo}–${BENCH.verifyMsHi} ms, byte break-even ≈${BENCH.breakEvenN}, gas break-even N=2 (auth) / N=4 (settlement).`,
+    evidence: "bench/results/leanvm.json + cost-curve.json; committed proofs in bench/results/proofs/ with negative checks in leanvm-verify.json.",
+  },
+  {
+    title: "Dual endorsement (on- and off-chain)",
+    metric: "112 ms / payment",
+    what: "Each payment is endorsed twice over one shared 32-byte digest: a keccak WOTS+ signature Hedera enforces on-chain, and a leanXMSS signature the watcher folds into the leanVM proof off-chain — so the aggregate proof covers the actual payments.",
+    evidence: "contracts/src/EndorseLib.sol and agent/src/crypto/endorse.ts (identical digest); bench/results/dual-sign.json.",
+  },
+  {
+    title: "Crypto-agility guardian",
+    metric: "4 states, TLC-checked",
+    what: "A deterministic 4-state guardian (NORMAL/AGGREGATING/MIGRATING/ALERT) decides when to migrate signing schemes. The real Nov 30 CIRG statement produces no migration (galactic, not practical); a simulated corroborated downgrade does. The LLM only narrates.",
+    evidence: "spec/Guardian.tla model-checked with TLC (no deadlock, cooldown, ALERT liveness); agent/src/guardian/policy.ts + evidence grader tests.",
+  },
+  {
+    title: "Stateful-key safety",
+    metric: `${BENCH.keySafety.compactionX.toLocaleString()}× smaller`,
+    what: `Hash-based keys are one-time: reusing a leaf breaks security. A crash-safe reserve-then-sign leaf store is SIGKILL-injected ${BENCH.keySafety.crashKills}× mid-sign and never reuses a leaf, and the secret state is one 32-byte seed instead of a 2.19 MB per-leaf store at height 10.`,
+    evidence: "agent/src/keystore + agent/test/crash (SIGKILL); bench/results/signer.json + guardian-keystore.json.",
+  },
+];
+
 function hbarFromTinybar(tinybar?: number) {
   if (!tinybar) return "—";
   return (tinybar / 100_000_000).toLocaleString(undefined, { maximumFractionDigits: 4 });
@@ -237,6 +273,29 @@ export default function HowItWorks({ onBack }: { onBack: () => void }) {
         cryptography at each step, and the ledger of the latest real testnet run. Everything is testnet; simulated legs
         are labelled.
       </p>
+
+      <section className="mt-8">
+        <h2 className="text-xl font-semibold text-ink">What is actually new</h2>
+        <p className="mt-1 max-w-3xl text-[13px] text-ink-dim">
+          Escrow, bonds and fraud proofs are standard. To our knowledge, the novel contribution is the quantum-safe
+          machinery underneath — five pieces, each with a measured number and the real file or test behind it. We make
+          no "first in the world" claim.
+        </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {CONTRIBUTIONS.map((c) => (
+            <div key={c.title} className="card p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-semibold text-ink">{c.title}</h3>
+                <span className="mono shrink-0 text-sm font-bold text-brand-soft">{c.metric}</span>
+              </div>
+              <p className="mt-1.5 text-[13px] text-ink-dim">{c.what}</p>
+              <p className="mt-2 text-[11px] text-ink-faint">
+                <span className="text-ink-dim">Evidence:</span> {c.evidence}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="mt-8 space-y-6">
         {SECTIONS.map((s) => {
