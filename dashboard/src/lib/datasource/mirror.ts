@@ -185,8 +185,13 @@ export class MirrorDataSource implements DataSource {
         const job = await getJson<JobResponse>(`${this.cfg.jobBase}/${body.id}`);
         if (!job) continue;
         const steps = job.steps?.length ? job.steps.map(mapJobStep) : run.steps;
-        run.steps = steps;
         const finished = job.status === "done" || job.status === "failed";
+        // The runner emits only pending|confirmed|failed; show a spinner on the first in-flight step.
+        if (!finished) {
+          const idx = steps.findIndex((s) => s.status === "pending");
+          if (idx >= 0) steps[idx].status = "active";
+        }
+        run.steps = steps;
         run.done = finished;
         onStep({ ...run, steps: [...steps], done: finished });
         if (finished) return run;

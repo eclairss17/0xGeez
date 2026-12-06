@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { DataSource, ScenarioName, ScenarioRun, ScenarioStep } from "../lib/datasource";
 import type { Mode } from "../hooks/useDashboard";
 import { Badge, SectionHeader } from "./ui";
-import { hbar } from "../lib/format";
+import { hbar, shortHash } from "../lib/format";
 
 interface ScenarioMeta {
   name: ScenarioName;
@@ -21,6 +21,8 @@ const SCENARIOS: ScenarioMeta[] = [
   { name: "aggregator_fraud", title: "Aggregator fraud", blurb: "Aggregator posts a bad batch claim; a challenge slashes its bond on-chain.", plain: "A batcher lies about a batch. Watch anyone prove it and burn its bond.", tone: "danger" },
   { name: "treasury_rebalance", title: "Treasury rebalance", blurb: "Guardian moves idle funds into yield on SaucerSwap/Bonzo — a real DeFi action.", plain: "Idle funds go to work for yield, and come home when risk rises.", tone: "ok" },
 ];
+
+const addr = (s: string) => (s.startsWith("0x") && s.length > 14 ? shortHash(s, 5, 4) : s);
 
 function StepIcon({ status }: { status: ScenarioStep["status"] }) {
   if (status === "done") return <span className="text-state-released">✓</span>;
@@ -113,7 +115,7 @@ export default function AttackConsole({
                           <span className={st.status === "fail" ? "text-state-slashed" : ""}>{st.label}</span>
                           {(st.from || st.amountTinybar) && (
                             <span className="mono block text-[10px] text-ink-faint">
-                              {st.from && st.to ? `${st.from} → ${st.to}` : ""}
+                              {st.from && st.to ? `${addr(st.from)} → ${addr(st.to)}` : ""}
                               {st.amountTinybar ? ` · ${hbar(st.amountTinybar)}` : ""}
                             </span>
                           )}
