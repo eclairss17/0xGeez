@@ -12,12 +12,12 @@
       "txHash": "0xdac0092d21605fa50f97ae527e920d4ba12bdcd5c00b6de8080f09adc6a7818f"
     },
     "AggregationPool": {
-      "address": "0x4d267A224cC7011Aa794E2468b63EAF6Ad3E6c04",
-      "txHash": "0xf0f38d79c60896dd438b60dd07ddafee749a32930b6acea70f97629323722616"
+      "address": "0x24d2820057d32b5d9c144cceE0772221600F6F48",
+      "txHash": "0x6679a23fd1026c745d798fa3f48a6cfd7e4386d1bbac141c12695d033ff5a46f"
     },
     "Escrow": {
-      "address": "0x7Ad8ca3C40AbAC49F04224657513708d6dF8Dec2",
-      "txHash": "0xb50bc84721fe4d663376a6a9c2cfd97af6053514ee523f282043a34f8c25934f"
+      "address": "0xE480285CC3C91336F9001e948F6032216E0b4809",
+      "txHash": "0x6b33fd6e32da35eb0a53ab5f2db142f1de1d3f77166f3e18570b77c8e32520d7"
     },
     "AgentRegistry": {
       "address": "0xd224dfaF2ef8d29d83b18Ecd4F816b16883b8C63",
@@ -48,5 +48,6 @@
     "wethGateway": "0xA824820e35D6AE4D368153e83b7920B2DC3Cf964",
     "aWHBAR": "0xe65dAF55D9A2F7768bdd27d430726b2Df7144636",
     "whbar": "0x0000000000000000000000000000000000003ad2"
-  }
+  },
+  "redeployedAtIso": "2026-12-04T23:20:35.067Z"
 }
