@@ -219,7 +219,7 @@ export class MockDataSource implements DataSource {
     this.busy = true;
     const plan = SCENARIOS[name];
     const steps: ScenarioStep[] = plan.steps.map((label) => ({ label, status: "pending" }));
-    const run: ScenarioRun = { name, steps, done: false };
+    const run: ScenarioRun = { name, steps, done: false, label: this.live ? "Live on Hedera testnet" : "Replay of a recorded testnet run" };
     try {
       for (let i = 0; i < steps.length; i++) {
         steps[i].status = "active";

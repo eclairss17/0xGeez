@@ -143,12 +143,40 @@ export interface ScenarioStep {
   status: "pending" | "active" | "done" | "fail";
   hashscanUrl?: string;
   detail?: string;
+  amountTinybar?: number;
+  from?: string;
+  to?: string;
+  reason?: string;
+  simulated?: boolean;
 }
 
 export interface ScenarioRun {
   name: ScenarioName;
   steps: ScenarioStep[];
   done: boolean;
+  /** "Replay of a recorded testnet run" | "Live on Hedera testnet" */
+  label: string;
+  jobId?: string;
+}
+
+/** Live job (GET /api/job/:id) — proposed shape, coordinated with the coder (thread 75). */
+export interface JobStep {
+  label: string;
+  kind?: string;
+  status: "pending" | "active" | "confirmed" | "failed";
+  amountTinybar?: string | number;
+  from?: string;
+  to?: string;
+  txId?: string;
+  hashscan?: string;
+  reason?: string;
+  simulated?: boolean;
+}
+export interface JobResponse {
+  id: string;
+  scenario: ScenarioName;
+  status: "queued" | "running" | "done" | "failed";
+  steps: JobStep[];
 }
 
 export type Mode = "LIVE" | "REPLAY";
