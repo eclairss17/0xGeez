@@ -27,7 +27,7 @@
   "params": {
     "minBondTinybar": "10000000",
     "challengeWindowSec": 300,
-    "note": "Hedera EVM msg.value is in TINYBAR (1e8/HBAR), not wei. minBond is tinybar (0.1 HBAR). The live contracts below were deployed with a 1e18 wei-convention minBond, so bonded flows (escrow lock, pool postBatch) revert InsufficientBond; a redeploy with this tinybar minBond fixes it."
+    "note": "Hedera EVM msg.value is in TINYBAR (1e8/HBAR), not wei. minBond is 0.1 HBAR (10,000,000 tinybar), confirmed on-chain via minBond() on both contracts. Escrow (0.0.11736346) and AggregationPool (0.0.11736345) are live on testnet; the honest, substitute, overcharge and aggregator-fraud scenarios settle on-chain against these addresses (see docs/results/)."
   },
   "agentKey": {
     "scheme": "wots-xmss-keccak",
