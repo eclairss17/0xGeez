@@ -124,7 +124,7 @@ path, e.g. `BadState`, `BatchClosed`).
 
 ### Griefing the public demo
 Someone spams the public "attack console" to drain the demo wallet or wedge the page.
-**Stopped by** a fixed, enumerated scenario set (the API rejects anything not in the five allowed names),
+**Stopped by** a fixed, enumerated scenario set (the API rejects anything not in the allowed names),
 per-IP rate limiting, and a runner spend cap; the worst case is an empty testnet faucet wallet
 (`docs/API.md §2`, `dashboard/api/scenario.ts`). The page holds **no** Hedera key — all signing happens
 in the operator's outbound-only runner — and falls back to a labelled **REPLAY** of a real recorded run
@@ -172,13 +172,17 @@ if the runner is offline, so the link never exposes a key and never shows a brok
   soundness bits.
 - **Demo parameters are not production values.** Challenge windows, bond minimums and the leaf height
   (`h = 10`, ~1,024 one-time signatures per key epoch) are sized for a testnet demo.
-- **Guardian-driven treasury action is in progress.** Thread 71 is adding a Hedera testnet DeFi move
-  (SaucerSwap or Bonzo) as a guardian action. It must run under spending-limit guardrails and only
-  pre-approved targets, so a mis-graded signal cannot move funds beyond a capped amount; the action is
-  bounded exactly like the public-demo scenarios (fixed, capped, rate-limited). Until it lands the
-  guardian's outputs are routing, migration and rotation only.
-- **Live evidence watcher is in progress.** The grader and two-source bar are complete and tested; the
-  feed currently reads fixtures. A live watcher that polls real sources must treat fetched content as
-  untrusted data (provenance is assigned by the grader, not by the source's own claim), and the simulated
-  downgrade stays clearly labelled SIMULATED. This does not change the migration bar
+- **Guardian-gated treasury action: tested offline; live settlement shares the on-chain gate.** The
+  `treasury_rebalance` scenario supplies idle escrow funds on NORMAL and unwinds on MIGRATING, deciding via
+  the pure `decideTreasury` policy (`agent/src/defi/treasuryPolicy.ts`) and executing through a Bonzo
+  (WETHGateway) adapter on LIVE / a mock under SIMULATED; an above-cap withdrawal needs a WOTS-endorsed
+  approval recorded on HCS. It is a bounded, enumerated scenario (capped, rate-limited), not a free-form
+  spend, and the guardian's model-checked `step()` is unchanged (it does not emit a treasury action). On
+  LIVE, the HBAR-moving leg shares the on-chain settlement gate below.
+- **Live evidence watcher is real.** `agent/src/evidence/watch.ts` polls the actual feeds
+  (`anthropics/formal-math`, `cirg.org`) into the grader, ETag-cached. It treats fetched content as
+  untrusted: provenance is assigned by deterministic rules, `practical` defaults to false and is set true
+  only when a CIRG statement's own text asserts a practical (non-galactic) result, and it never emits
+  `simulated:true` nor reads the SIMULATED fixtures — so a live feed alone cannot clear the migration bar.
+  The simulated downgrade stays confined to the `cirg_downgrade` scenario and labelled
   ([DESIGN.md §8](./DESIGN.md#8-evidence-grading)).

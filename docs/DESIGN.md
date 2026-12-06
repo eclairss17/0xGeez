@@ -92,14 +92,19 @@ verification fails, `watchBatch` returns `ok:false`, which the runner feeds to t
 `aggregateVerifyFailed` → ALERT (rule R3) and a fall back to per-signature on-chain verification. Because
 leanXMSS/leanVM is Ethereum's own scheme, this tier is also the **EIP-8288 migration path**.
 
-> **Status.** The dual-endorsement crypto path — sign `e` under both schemes, fold the WOTS+ half into the
-> claims batch, aggregate and verify the leanXMSS half with leanVM, and drive the guardian to ALERT on a
-> bad proof — is **implemented and tested end to end** against real `lean-pq` (`agent/test/dualBatch.test.ts`,
-> `agent/test/watcher.test.ts`), with the dual-sign cost measured ([BENCHMARKS.md §8](./BENCHMARKS.md)).
-> The one remaining gate is **live on-chain batch posting**: the escrow/pool need the tinybar-`minBond`
-> redeploy and the operator account is under a no-spend hold, so *posted* live batches appear once the
-> account is topped up. The off-chain aggregate/verify path is real now; until a batch is posted on-chain,
-> the pool's `proofDigest` on the current deployment remains a data-availability commitment.
+> **Status.** Dual endorsement is **wired into the scenarios and the runner**: `agent/src/swarm/scenario.ts`
+> dual-signs the digest `e` for every payment via `DualSigner`, settles the WOTS+ endorsement on the
+> tier-1 path, routes the batch through `buildAndWatch` → leanVM aggregate+verify, emits a `batch-post`
+> event carrying the `proofSha256`, and stores the proof via `storeProof` for `GET /api/proof/:batchId`; a
+> failed verify emits the guardian ALERT event. The runner caches the agent's leanXMSS key
+> (`agent/.keys/lean.json`) and builds the `DualSigner`. The whole sign → aggregate → verify → ALERT path
+> is tested end to end against real `lean-pq` (`agent/test/dualBatch.test.ts`, `watcher.test.ts`,
+> `scenarioDual.test.ts`), with the dual-sign cost measured ([BENCHMARKS.md §8](./BENCHMARKS.md)). It
+> falls back to WOTS-only when no leanXMSS key is present (fast tests). The one remaining gate is **live
+> on-chain batch posting**: the escrow/pool need the tinybar-`minBond` redeploy and the operator account
+> is under a no-spend hold, so *posted* live batches appear once it is topped up. The off-chain
+> aggregate/verify is real now; until a batch is posted on-chain, the current deployment's pool
+> `proofDigest` remains a data-availability commitment.
 
 **Why two tiers rather than one.** Tier 1 is the only thing the EVM can enforce cheaply; tier 2 is where
 Ethereum is going. Separating them means the on-chain security does not wait on a STARK verifier, and the
@@ -210,12 +215,16 @@ inputs. A language model is used only to *narrate* a decision for the dashboard;
 transition. This is the property that makes the demo defensible: asked "why did the agent do that?", the
 answer is the exact rule that fired and its inputs, not a model's prose.
 
-> **In progress — guardian-driven DeFi treasury action.** The `treasury` action type exists in
-> `agent/src/guardian/types.ts` (`deposit`/`withdraw`). The policy does not emit it yet; thread 71 is
-> adding a treasury move on a Hedera testnet DeFi protocol (SaucerSwap or Bonzo) so that when the guardian
-> migrates, or when escrowed funds sit idle, it executes an on-chain DeFi action under spending-limit
-> guardrails — making a DeFi decision part of the guardian's output, not only routing. This document will
-> move it from "in progress" to the rules table once the code lands.
+> **Guardian-gated DeFi treasury action.** A treasury rebalance runs as its own scenario
+> (`treasury_rebalance`) and reacts to the guardian's state: in NORMAL it supplies idle escrow funds to a
+> Hedera testnet lending protocol, and on a MIGRATING signal it unwinds that exposure. The decision is a
+> separate pure policy, `decideTreasury` in `agent/src/defi/treasuryPolicy.ts`, and execution goes through
+> a `TreasuryAdapter` — a Bonzo (WETHGateway) adapter on a LIVE run, a mock under SIMULATED. An above-cap
+> withdrawal additionally requires a WOTS-endorsed approval recorded on HCS (the same one-time hash-based
+> signature, applied as a treasury guardrail). Note the separation: the guardian's own `step()` transition
+> function still does **not** emit a treasury action — the `treasury` type in `agent/src/guardian/types.ts`
+> is reserved — so the model-checked state machine stays unchanged while the DeFi move is gated on its
+> state. Tested offline (no HBAR spent); live settlement shares the on-chain gate in §4.
 
 ---
 
@@ -248,11 +257,15 @@ the UI.
 hash-based alternative (`wots-xmss-keccak` ↔ `lean-sphincs`), never to a lattice scheme — the point of
 migrating away from a weakened assumption is not to adopt another instance of it.
 
-> **In progress — live evidence watcher.** The grader and bar above are complete and tested; the feed
-> currently reads fixtures (`agent/src/evidence/fixtures/`). Thread 71 is adding a watcher that polls the
-> real research sources into the same grading pipeline, so "the agent is reading the real repo right now"
-> is a true live statement. The simulated downgrade stays a clearly-labelled SIMULATED fixture whatever
-> the watcher reads.
+> **Live evidence watcher.** `agent/src/evidence/watch.ts` polls two real feeds — `anthropics/formal-math`
+> commits under `lattices/` (mapped to a `lean-checked`, `neutral`, non-practical verdict) and the CIRG
+> statements index at `cirg.org` (a `cirg`-grade verdict whose `practical` flag is true only if the
+> statement's own text asserts a practical/feasible result and not a galactic one) — ETag-cached, with a
+> fetch failure falling back to the cache. The runner polls every ~10 minutes and merges the verdicts into
+> the feed. By construction the watcher never emits `simulated:true` and never reads the SIMULATED
+> fixtures, and `practical` defaults to false, so a live feed on its own cannot clear the migration bar
+> (which needs a top-tier, practical, corroborated, lowering verdict). The SIMULATED downgrade stays
+> confined to the `cirg_downgrade` scenario and stays labelled.
 
 ---
 

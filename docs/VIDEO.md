@@ -59,15 +59,17 @@ signature; the aggregator is slashed on HashScan.
 submits that single signature to the on-chain verifier and slashes its bond. One bad claim, caught."
 
 **[2:38] THE GUARDIAN DECIDES — migrate, and move funds (Guardian + Evidence + treasury)**
-*On screen:* the four-state diagram. Show the real Nov 30 CIRG statement in the evidence feed marked "no
-migration." Then click **Fire a simulated CIRG downgrade** (SIMULATED badge); the guardian moves to
-MIGRATING, rotates keys, and executes a **treasury move** (a SaucerSwap/Bonzo testnet deposit or
-withdrawal) with the HashScan link.
+*On screen:* the four-state diagram. Show the real Nov 30 CIRG statement in the live evidence feed marked
+"no migration." Then click **Fire a simulated CIRG downgrade** (SIMULATED badge); the guardian moves to
+MIGRATING and rotates keys. Click **Rebalance treasury** to show the Bonzo move: idle escrow funds
+supplied in NORMAL, and unwound on the migrate signal, with the HashScan link.
 *Narration:* "Over it all is the guardian. The real November 30th lattice result is serious but not a
-practical break, so it correctly does nothing. Feed it a simulated, corroborated, practical downgrade and
-it migrates to a more conservative hash-based scheme, rotates keys, and moves its treasury out of the
-exposed position — a real DeFi action on Hedera. Every transition is a fixed rule, model-checked in TLA+.
-The language model only narrates."
+practical break, so — read live from the actual feed — it correctly does nothing. Feed it a simulated,
+corroborated, practical downgrade and it migrates to a more conservative hash-based scheme and rotates
+keys. And it acts on its money: it supplies idle funds to Bonzo in normal times and unwinds that position
+when it migrates — a real DeFi action on Hedera, with an above-cap withdrawal gated behind a hash-based
+approval on HCS. Every transition is a fixed rule, model-checked in TLA+. The language model only
+narrates."
 
 **[3:08] CLOSE — measured, checkable, shippable (Measured numbers)**
 *On screen:* the measured-numbers panel; then the live link and repo URL.
@@ -91,7 +93,7 @@ this video supports:
 - **Public GitHub repo** with frequent commits; README points judges at the contracts and the measured
   numbers.
 
-During the live demo, drive the same five scenarios shown here from the attack console so judges trigger
+During the live demo, drive the same six scenarios shown here from the attack console so judges trigger
 and verify them in real time; keep HashScan and the HCS topic tabs open for the on-chain moments.
 
 ## Recording notes
@@ -102,8 +104,10 @@ and verify them in real time; keep HashScan and the HCS topic tabs open for the 
 - No background music (requirement). One clear voice track.
 - If a section runs long, cut in this order: [2:15] aggregator-fraud, then [0:22] the title card. Never
   cut the verify panel [1:30] or the guardian [2:38], which are the differentiators.
-- The treasury move at [2:38] is in progress in the agent code; if it is not live at record time, narrate
-  the migration + rotation and drop the "moves its treasury" clause rather than showing an unlabelled mock.
+- The treasury rebalance at [2:38] runs through a Bonzo (WETHGateway) adapter on LIVE and a mock under
+  SIMULATED; its HBAR-moving leg shares the on-chain settlement gate below, so if the account is not
+  funded at record time, show the SIMULATED/mock run (labelled) or the REPLAY rather than implying a live
+  transfer.
 - On-chain batch *posting* (the aggregator-fraud slash at [2:15], and any posted-batch moment) depends on
   the tinybar-`minBond` contract redeploy and a funded operator account; if it is not funded at record
   time, use the labelled REPLAY of a real recorded run for those on-chain moments. The leanVM

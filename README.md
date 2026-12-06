@@ -144,21 +144,20 @@ holds no key and falls back to a labelled **REPLAY** when the runner is offline.
 
 ## In progress
 
-Landing in the agent/contract code and marked as such in the docs until they do:
+Wired and tested offline (no HBAR spent); one gate remains before posting on-chain:
 
-- **Live on-chain batch posting.** Dual endorsement is wired and tested end to end — the shared digest
-  (`EndorseLib.sol` / `endorse.ts`, cross-language fixture), `DualSigner`, `dualBatch.ts::buildAndWatch`
-  (WOTS+ → claims batch, leanXMSS → leanVM aggregate+verify → proof SHA-256 for HCS), `AgentRegistry`, and
-  `GET /api/proof/:batchId`, with a tampered proof driving the guardian to ALERT. The one remaining gate is
-  posting batches on-chain: the escrow/pool need the tinybar-`minBond` redeploy and the operator account
-  is under a no-spend hold, so posted live batches appear after a top-up
-  ([docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design)).
-- **Guardian-driven DeFi treasury action** (SaucerSwap or Bonzo on testnet): when the guardian migrates
-  or when escrowed funds sit idle, it executes a treasury move, so its decisions include an on-chain DeFi
-  action and not only routing. The `treasury` action type exists in `agent/src/guardian/types.ts`; the
-  policy does not emit it yet.
-- **Live evidence watcher:** replacing the fixture feed with a watcher that polls the real research
-  sources; the simulated downgrade stays clearly labelled SIMULATED.
+- **Live on-chain batch posting / settlement.** Dual endorsement is wired into the scenarios and the
+  runner and tested end to end — the shared digest (`EndorseLib.sol` / `endorse.ts`, cross-language
+  fixture), `DualSigner`, `dualBatch.ts::buildAndWatch` (WOTS+ → claims batch, leanXMSS → leanVM
+  aggregate+verify → proof SHA-256 for HCS, stored for `GET /api/proof/:batchId`), `AgentRegistry`, a
+  tampered proof driving the guardian to ALERT, the Bonzo treasury rebalance, and the live evidence
+  watcher. The remaining gate is posting/settling on-chain: the escrow/pool need the tinybar-`minBond`
+  redeploy and the operator account is under a no-spend hold, so posted live batches and HBAR-moving legs
+  appear after a top-up ([docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design)).
+
+Already wired and tested: the **Bonzo treasury rebalance** (guardian-state-gated, via `decideTreasury` +
+a Bonzo/mock adapter) and the **live evidence watcher** (`evidence/watch.ts` polling `anthropics/formal-math`
+and `cirg.org`, ETag-cached; it can never trigger a migration on its own).
 
 ---
 
