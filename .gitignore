@@ -14,3 +14,5 @@ spec/tla2tools.jar
 spec/states/
 spec/*.toolbox/
 agent/data/proofs/
+.env.*
+!.env.example
