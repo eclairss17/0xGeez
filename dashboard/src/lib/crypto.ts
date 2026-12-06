@@ -54,12 +54,7 @@ export function verifyBundle(b: VerifyBundle, message = b.message): VerifyResult
     ok: rootOk,
   });
 
-  // 3. Match the agent's published key.
-  steps.push({
-    label: "Match agent's published XMSS public key",
-    detail: rootOk ? "signature authentic" : "root mismatch — forged or tampered",
-    ok: rootOk,
-  });
+  // 3. (The agent-key / AgentRegistry comparison is done by the verify panel, on-chain.)
 
   // 4. Optional: RFC 6962 inclusion of the claim in the finalized batch root.
   if (b.pool) {

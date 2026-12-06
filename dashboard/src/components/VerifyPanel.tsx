@@ -1,54 +1,56 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BatchProof, DataSource, Payment } from "../lib/datasource";
-import { verifyBundle, tamperMessage, type VerifyStep } from "../lib/crypto";
-import { Badge, SectionHeader, ExternalLink } from "./ui";
+import type { Mode } from "../hooks/useDashboard";
+import { verifyBundle, tamperMessage } from "../lib/crypto";
+import { loadRegistryRoots, type RegistryState } from "../lib/onchain";
+import { Badge, SectionHeader } from "./ui";
 import { shortHash } from "../lib/format";
+
+type DispState = "pending" | "active" | "ok" | "bad" | "info";
+interface Disp {
+  label: string;
+  detail: string;
+  state: DispState;
+}
 
 export default function VerifyPanel({
   ds,
   payments,
   selectedId,
   onSelect,
+  mode,
 }: {
   ds: DataSource;
   payments: Payment[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  mode: Mode;
 }) {
-  const selected = useMemo(
-    () => payments.find((p) => p.id === selectedId) ?? payments[0] ?? null,
-    [payments, selectedId],
+  const newest = useMemo(
+    () => (payments.length ? payments.reduce((a, b) => (b.createdMs > a.createdMs ? b : a)) : null),
+    [payments],
   );
+  const selected = useMemo(
+    () => payments.find((p) => p.id === selectedId) ?? newest,
+    [payments, selectedId, newest],
+  );
+
   const [tamper, setTamper] = useState(false);
   const [reveal, setReveal] = useState(0);
   const [running, setRunning] = useState(false);
   const timer = useRef<number>(0);
 
-  const result = useMemo(() => {
-    if (!selected) return null;
-    const msg = tamper ? tamperMessage(selected.verify.message) : selected.verify.message;
-    return verifyBundle(selected.verify, msg);
-  }, [selected, tamper]);
-
-  // Animate the reveal of steps whenever the payment or tamper toggle changes.
+  // On-chain AgentRegistry roots (read once via eth_call).
+  const [reg, setReg] = useState<RegistryState | null>(null);
   useEffect(() => {
-    if (!result) return;
-    setRunning(true);
-    setReveal(0);
-    window.clearInterval(timer.current);
-    timer.current = window.setInterval(() => {
-      setReveal((r) => {
-        if (r >= result.steps.length) {
-          window.clearInterval(timer.current);
-          setRunning(false);
-          return r;
-        }
-        return r + 1;
-      });
-    }, 480);
-    return () => window.clearInterval(timer.current);
-  }, [result]);
+    let alive = true;
+    void loadRegistryRoots().then((r) => alive && setReg(r));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
+  // Tier-2 leanVM proof.
   const [proof, setProof] = useState<BatchProof | null>(null);
   const [proofLoading, setProofLoading] = useState(false);
   useEffect(() => {
@@ -70,21 +72,67 @@ export default function VerifyPanel({
     };
   }, [ds, selected?.batchId]);
 
+  const result = useMemo(() => {
+    if (!selected) return null;
+    const msg = tamper ? tamperMessage(selected.verify.message) : selected.verify.message;
+    return verifyBundle(selected.verify, msg);
+  }, [selected, tamper]);
+
+  // Step 3: compare the recomputed key root to the keys registered on-chain in AgentRegistry.
+  const regRow: Disp = useMemo(() => {
+    const base = "Check agent key on-chain (AgentRegistry eth_call)";
+    if (!selected) return { label: base, detail: "", state: "pending" };
+    if (!reg) return { label: base, detail: "querying AgentRegistry…", state: "active" };
+    if (!reg.rpcOk)
+      return { label: base, detail: "on-chain read unavailable — key checked against the signature only", state: "info" };
+    const root = selected.verify.root.toLowerCase();
+    if (reg.roots.has(root))
+      return { label: base, detail: `root registered on-chain in AgentRegistry · ${shortHash(selected.verify.root, 8, 6)}`, state: "ok" };
+    return { label: base, detail: "recorded/demo key — not among the on-chain-registered agent keys", state: "info" };
+  }, [selected, reg]);
+
+  const display: Disp[] = useMemo(() => {
+    if (!result) return [];
+    const sig = result.steps.slice(0, 2).map<Disp>((s) => ({ label: s.label, detail: s.detail, state: s.ok ? "ok" : "bad" }));
+    const pool = result.steps.slice(2).map<Disp>((s) => ({ label: s.label, detail: s.detail, state: s.ok ? "ok" : "bad" }));
+    return [...sig, regRow, ...pool];
+  }, [result, regRow]);
+
+  useEffect(() => {
+    if (!display.length) return;
+    setRunning(true);
+    setReveal(0);
+    window.clearInterval(timer.current);
+    timer.current = window.setInterval(() => {
+      setReveal((r) => {
+        if (r >= display.length) {
+          window.clearInterval(timer.current);
+          setRunning(false);
+          return r;
+        }
+        return r + 1;
+      });
+    }, 460);
+    return () => window.clearInterval(timer.current);
+    // re-run reveal only when the payment or tamper toggle changes, not on reg load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id, tamper, result]);
+
   if (!selected || !result) return null;
-  const done = !running && reveal >= result.steps.length;
-  const verdict = done ? result.ok : null;
+  const done = !running && reveal >= display.length;
+  const verdict = done ? result.ok : null; // crypto verdict; registry step is informational
+  const onChain = Boolean(selected.hashscanUrl);
 
   return (
     <section id="verify" className="section">
       <SectionHeader
-        index="05"
+        index="02"
         kicker="Don't trust us"
         title="Verify a payment in your own browser"
-        blurb="This runs the exact WOTS+/XMSS and RFC 6962 code the signer and the Solidity contract use — no server, no API. Toggle one tampered byte and watch it fail."
+        blurb="This runs the exact WOTS+/XMSS and RFC 6962 code the signer and the Solidity contract use. Step 3 reads the agent's key from the on-chain AgentRegistry. Toggle one tampered byte and watch it fail."
       />
 
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        {/* picker + verdict */}
         <div className="card flex flex-col p-4">
           <span className="section-title">Pick a payment</span>
           <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
@@ -96,8 +144,8 @@ export default function VerifyPanel({
                   p.id === selected.id ? "border-brand/50 bg-brand/10" : "border-line bg-bg-raised hover:bg-bg-hover"
                 }`}
               >
-                <span className="mono text-ink">{p.id}</span>
-                <span className="text-ink-faint">{p.route}</span>
+                <span className="mono text-ink">{shortHash(p.id, 6, 4)}</span>
+                <span className="text-ink-faint">{p.hashscanUrl ? p.route : `${p.route} · recorded`}</span>
               </button>
             ))}
           </div>
@@ -111,48 +159,39 @@ export default function VerifyPanel({
               type="checkbox"
               checked={tamper}
               onChange={(e) => setTamper(e.target.checked)}
-              className="h-4 w-8 cursor-pointer appearance-none rounded-full bg-line transition-colors checked:bg-brand relative before:absolute before:left-0.5 before:top-0.5 before:h-3 before:w-3 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+              className="relative h-4 w-8 cursor-pointer appearance-none rounded-full bg-line transition-colors before:absolute before:left-0.5 before:top-0.5 before:h-3 before:w-3 before:rounded-full before:bg-white before:transition-transform checked:bg-brand checked:before:translate-x-4"
             />
           </label>
 
           <div
             className={`mt-4 rounded-xl border p-4 text-center transition-colors ${
-              verdict === null
-                ? "border-line bg-bg-raised"
-                : verdict
-                  ? "border-state-released/40 bg-state-released/10"
-                  : "border-state-slashed/40 bg-state-slashed/10"
+              verdict === null ? "border-line bg-bg-raised" : verdict ? "border-state-released/40 bg-state-released/10" : "border-state-slashed/40 bg-state-slashed/10"
             }`}
           >
-            <div className="text-4xl">{verdict === null ? "⏳" : verdict ? "✓" : "✕"}</div>
-            <div
-              className={`mt-1 text-sm font-semibold ${
-                verdict === null ? "text-ink-dim" : verdict ? "text-state-released" : "text-state-slashed"
-              }`}
-            >
+            <div className="text-4xl">{verdict === null ? "⏳" : verdict ? "✓" : "✗"}</div>
+            <div className={`mt-1 text-sm font-semibold ${verdict === null ? "text-ink-dim" : verdict ? "text-state-released" : "text-state-slashed"}`}>
               {verdict === null ? "Recomputing…" : verdict ? "Signature verified" : "Verification failed"}
             </div>
-            {done && tamper && !verdict && (
-              <div className="mt-1 text-[11px] text-ink-dim">One flipped byte breaks the hash chain — exactly as it should.</div>
-            )}
+            {done && tamper && !verdict && <div className="mt-1 text-[11px] text-ink-dim">One flipped byte breaks the hash chain — exactly as it should.</div>}
           </div>
         </div>
 
-        {/* steps */}
         <div className="space-y-4">
           <div className="card p-4">
             <div className="mb-3 flex items-center justify-between">
               <span className="section-title">
-                Tier 1 · WOTS+ / keccak <span className="text-ink-faint">— verified on Hedera</span>
+                Tier 1 · WOTS+ / keccak{" "}
+                <span className="text-ink-faint">{onChain ? "— verified on Hedera" : "— recomputed in your browser"}</span>
               </span>
               <div className="flex items-center gap-2">
                 {tamper && <Badge tone="danger">tampered input</Badge>}
+                {onChain ? <Badge tone="ok">on-chain tx</Badge> : <Badge tone="replay">recorded</Badge>}
                 {selected.verify.pool && <Badge tone="neutral">pooled claim</Badge>}
               </div>
             </div>
             <ol className="space-y-2">
-              {result.steps.map((s, i) => (
-                <StepRow key={i} step={s} shown={i < reveal} active={i === reveal - 1 && running} />
+              {display.map((s, i) => (
+                <StepRow key={i} step={s} shown={i < reveal} spinning={i === reveal - 1 && running} regLoading={!reg} />
               ))}
             </ol>
             <div className="mt-4 rounded-lg border border-line bg-bg px-3 py-2 text-[11px] text-ink-faint">
@@ -165,7 +204,30 @@ export default function VerifyPanel({
           <Tier2 proof={proof} loading={proofLoading} pooled={Boolean(selected.batchId)} index={selected.verify.pool?.index} />
         </div>
       </div>
+      {mode === "LIVE" && <p className="mt-3 text-[11px] text-ink-faint">LIVE: showing the newest payment by default.</p>}
     </section>
+  );
+}
+
+function icon(state: DispState) {
+  if (state === "ok") return <span className="text-state-released">✓</span>;
+  if (state === "bad") return <span className="text-state-slashed">✗</span>;
+  if (state === "info") return <span className="text-state-locked">ℹ</span>;
+  return <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" />;
+}
+
+function StepRow({ step, shown, spinning, regLoading }: { step: Disp; shown: boolean; spinning: boolean; regLoading: boolean }) {
+  const isReg = step.label.startsWith("Check agent key");
+  const show = shown;
+  const state: DispState = !show ? "pending" : spinning ? "active" : isReg && regLoading ? "active" : step.state;
+  return (
+    <li className={`flex items-start gap-3 rounded-lg border px-3 py-2 transition-all duration-300 ${show ? "border-line bg-bg-raised opacity-100" : "border-transparent opacity-30"}`}>
+      <span className="mt-0.5 w-4 shrink-0 text-center">{!show ? <span className="text-ink-faint">○</span> : icon(state)}</span>
+      <div className="min-w-0">
+        <div className="text-[13px] text-ink">{step.label}</div>
+        <div className="mono truncate text-[11px] text-ink-faint">{step.detail}</div>
+      </div>
+    </li>
   );
 }
 
@@ -177,8 +239,8 @@ function Tier2({ proof, loading, pooled, index }: { proof: BatchProof | null; lo
           Tier 2 · leanXMSS / leanVM <span className="text-ink-faint">— aggregated off-chain</span>
         </span>
         <p className="mt-2 text-[12px] text-ink-dim">
-          Direct payment — settled with a single Tier-1 signature, not folded into a batch. Pooled payments carry a
-          second, aggregated endorsement here.
+          Direct payment — settled with a single Tier-1 signature, not folded into a batch. Pooled payments carry a second,
+          aggregated endorsement here.
         </p>
       </div>
     );
@@ -186,7 +248,6 @@ function Tier2({ proof, loading, pooled, index }: { proof: BatchProof | null; lo
   const kb = proof ? Math.round(proof.proofBytes / 1024) : null;
   const shaMatch = proof ? proof.sha256 === proof.hcsMessageSha256 : null;
   const covers = proof ? (proof.claimIndices ? (index === undefined ? true : proof.claimIndices.includes(index)) : true) && shaMatch : null;
-
   return (
     <div className="card p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -210,11 +271,6 @@ function Tier2({ proof, loading, pooled, index }: { proof: BatchProof | null; lo
             <Check ok={!!shaMatch} label="Proof sha256 matches the HCS data-availability message" detail={shortHash(proof.sha256, 8, 6)} />
             <Check ok={!!covers} label="Proof covers this payment (claim present in the batch)" />
           </ul>
-          {proof.hcsUrl && (
-            <div className="mt-2 text-[11px]">
-              <ExternalLink href={proof.hcsUrl}>HCS data-availability anchor</ExternalLink>
-            </div>
-          )}
         </>
       )}
     </div>
@@ -233,37 +289,11 @@ function Mini({ label, value }: { label: string; value: string }) {
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
   return (
     <li className="flex items-start gap-2">
-      <span className={`mt-0.5 ${ok ? "text-state-released" : "text-state-slashed"}`}>{ok ? "✓" : "✕"}</span>
+      <span className={`mt-0.5 ${ok ? "text-state-released" : "text-state-slashed"}`}>{ok ? "✓" : "✗"}</span>
       <span className="text-ink-dim">
         {label}
         {detail && <span className="mono text-ink-faint"> · {detail}</span>}
       </span>
-    </li>
-  );
-}
-
-function StepRow({ step, shown, active }: { step: VerifyStep; shown: boolean; active: boolean }) {
-  return (
-    <li
-      className={`flex items-start gap-3 rounded-lg border px-3 py-2 transition-all duration-300 ${
-        shown ? "border-line bg-bg-raised opacity-100" : "border-transparent opacity-30"
-      }`}
-    >
-      <span className="mt-0.5 w-4 shrink-0 text-center">
-        {!shown ? (
-          <span className="text-ink-faint">○</span>
-        ) : active ? (
-          <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-        ) : step.ok ? (
-          <span className="text-state-released">✓</span>
-        ) : (
-          <span className="text-state-slashed">✕</span>
-        )}
-      </span>
-      <div className="min-w-0">
-        <div className="text-[13px] text-ink">{step.label}</div>
-        <div className="mono truncate text-[11px] text-ink-faint">{step.detail}</div>
-      </div>
     </li>
   );
 }
