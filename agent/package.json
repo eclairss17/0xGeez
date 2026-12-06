@@ -19,6 +19,7 @@
     "pool:fraud": "tsx src/aggregatorFraud.ts",
     "pool:finalize": "tsx src/finalizeBatch.ts",
     "treasury": "tsx src/treasuryRebalance.ts",
+    "hcs:setup": "tsx src/hedera/createTopics.ts",
     "smoke:testnet": "tsx src/smoke.ts"
   },
   "keywords": [],

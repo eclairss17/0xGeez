@@ -16,7 +16,9 @@ import { loadOrCreateAgentKey } from "./agentKey.js";
 import { LeafStore } from "./keystore/leafStore.js";
 import { DualSigner } from "./crypto/dualSigner.js";
 import { SimulatedChain, type ChainAdapter } from "./swarm/chain.js";
-import { LiveChain } from "./hedera/liveChain.js";
+import { LiveChain, type HcsSubmitter } from "./hedera/liveChain.js";
+import { hederaClient, hcsSubmitter, resolveAccountId } from "./hedera/hcs.js";
+import { selectDaSink, type DaSink } from "./hedera/daSink.js";
 import { DEMO_GAS, type ScenarioDeps } from "./swarm/scenario.js";
 import { RunnerLoop } from "./runner/loop.js";
 import { HttpKvQueue, InMemoryKvQueue, type KvQueue } from "./runner/kvQueue.js";
@@ -77,7 +79,23 @@ async function main(): Promise<void> {
     merchant = merchantWallet.address; // distinct funded MERCHANT account when present, else OPERATOR
     const escrow = new Contract(escrowAddr!, artifactAbi("Escrow"), wallet);
     const pool = new Contract(deployments.contracts.AggregationPool.address, artifactAbi("AggregationPool"), wallet);
-    chain = new LiveChain(escrow, pool, deployments.explorer);
+    // HCS: submit the heartbeat to the heartbeat topic and publish batch DA to the DA topic when those
+    // topics exist (created by `npm run hcs:setup`). Native gRPC may be blocked -> fall back to events.
+    let heartbeatSubmit: HcsSubmitter | undefined;
+    let daSink: DaSink = selectDaSink(null);
+    const hcsCfg = deployments.hcs ?? {};
+    if (hcsCfg.heartbeatTopicId || hcsCfg.daTopicId) {
+      try {
+        const accountId = await resolveAccountId(deployments.mirrorNode, wallet.address);
+        const hcsClient = hederaClient(accountId, env.OPERATOR_KEY, false);
+        if (hcsCfg.heartbeatTopicId) heartbeatSubmit = hcsSubmitter(hcsClient, hcsCfg.heartbeatTopicId, deployments.explorer);
+        if (hcsCfg.daTopicId) daSink = selectDaSink(hcsCfg.daTopicId, hcsSubmitter(hcsClient, hcsCfg.daTopicId, deployments.explorer));
+        console.log(`[runner] HCS DA via ${daSink.mode}; heartbeat topic ${hcsCfg.heartbeatTopicId ?? "none"}`);
+      } catch (e) {
+        console.log(`[runner] HCS unavailable (${(e as Error).message}); DA via contract events`);
+      }
+    }
+    chain = new LiveChain(escrow, pool, deployments.explorer, heartbeatSubmit, daSink);
     const gw = new Contract(deployments.defi.wethGateway, WETH_GATEWAY_ABI, wallet) as unknown as GatewayLike;
     const aToken = new Contract(deployments.defi.aWHBAR, ATOKEN_ABI, wallet) as unknown as ATokenLike;
     treasury = new BonzoTreasuryAdapter({ gateway: gw, aToken, lendingPool: deployments.defi.lendingPool, gatewayAddress: deployments.defi.wethGateway, onBehalfOf: wallet.address, explorer: deployments.explorer });

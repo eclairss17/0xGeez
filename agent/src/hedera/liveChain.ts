@@ -6,6 +6,7 @@ import type {
   ChainAdapter, LockParams, DirectParams, BatchReleaseParams, SubstitutionParams, OverchargeParams,
   PostBatchParams, ChallengeParams, TxRef,
 } from "../swarm/chain.js";
+import type { DaSink } from "./daSink.js";
 
 const TINYBAR_TO_WEIBAR = 10_000_000_000n;
 
@@ -20,6 +21,7 @@ export class LiveChain implements ChainAdapter {
     private readonly pool: Contract,
     private readonly explorer: string,
     private readonly submitHcs?: HcsSubmitter,
+    private readonly daSink?: DaSink,
   ) {}
 
   private ref(hash: string): TxRef {
@@ -74,6 +76,9 @@ export class LiveChain implements ChainAdapter {
     const tx = await this.pool.getFunction("postBatch")(p.claimsRoot, p.count, p.proofDigest);
     const rc = await tx.wait();
     const batchId = Number(this.eventArg(rc.logs, this.pool, "BatchPosted", "batchId"));
+    // Data availability: publish the compact commitment to HCS when a DA topic is configured, else the
+    // BatchPosted event above is the on-chain DA record (contract-events fallback).
+    await this.daSink?.publish({ batchId, claimsRoot: p.claimsRoot, proofDigest: p.proofDigest, count: p.count }).catch(() => {});
     return { batchId, ...this.ref(tx.hash) };
   }
 

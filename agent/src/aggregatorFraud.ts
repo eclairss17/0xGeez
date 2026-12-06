@@ -19,6 +19,8 @@ import { LeafStore } from "./keystore/leafStore.js";
 import { signLeaf } from "./crypto/xmss.js";
 import { Aggregator, type Endorsement } from "./aggregator/aggregator.js";
 import { loadRoles } from "./accounts.js";
+import { selectDaSink, type DaSink } from "./hedera/daSink.js";
+import { hederaClient, hcsSubmitter, resolveAccountId } from "./hedera/hcs.js";
 import { loadOrInitLive, addSpend, saveLive } from "./swarm/liveRecord.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -75,6 +77,18 @@ async function main(): Promise<void> {
 
   const livePath = join(ROOT, "dashboard", "data", "live.json");
   const rec = loadOrInitLive(livePath, d.contracts);
+
+  // DA sink: publish each batch's compact commitment to the HCS DA topic when configured, else the
+  // on-chain BatchPosted event is the DA record (contract-events fallback). Native gRPC may be blocked.
+  let daSink: DaSink = selectDaSink(null);
+  if (d.hcs?.daTopicId) {
+    try {
+      const accountId = await resolveAccountId(d.mirrorNode, aggregator.address);
+      const client = hederaClient(accountId, env.AGGREGATOR_KEY, false);
+      daSink = selectDaSink(d.hcs.daTopicId, hcsSubmitter(client, d.hcs.daTopicId, d.explorer));
+    } catch (e) { console.log(`[da] HCS unavailable (${(e as Error).message}); DA via contract events`); }
+  }
+  console.log(`[da] data availability via ${daSink.mode}${d.hcs?.daTopicId ? ` (topic ${d.hcs.daTopicId})` : ""}`);
   const writeBatchDA = (root: string, batch: ReturnType<Aggregator["build"]>, postedAt: number, kind: string) => {
     mkdirSync(join(ROOT, "dashboard", "data"), { recursive: true });
     const file = join(ROOT, "dashboard", "data", `batch-${root.slice(2, 14)}.json`);
@@ -108,7 +122,8 @@ async function main(): Promise<void> {
   console.log(`[post] honest batch #${honestBatchId} root ${honestBatch.claimsRoot.slice(0, 12)} tx ${tx.hash} — ${hbar(prev - now)} HBAR`);
   console.log(`       ${link(tx.hash)}`);
   writeBatchDA(honestBatch.claimsRoot, honestBatch, honestPostedAt, "honest");
-  rec.events.push({ label: "postBatch(honest)", scenario: "aggregator_fraud", txId: tx.hash, hashscan: link(tx.hash), detail: { batchId: honestBatchId, claimsRoot: honestBatch.claimsRoot, count: honestBatch.count, postedAtMs: honestPostedAt, challengeWindowSec: Number(d.params.challengeWindowSec) } });
+  await daSink.publish({ batchId: honestBatchId, claimsRoot: honestBatch.claimsRoot, proofDigest: honestBatch.proofDigest, count: honestBatch.count }).catch(() => {});
+  rec.events.push({ label: "postBatch(honest)", scenario: "aggregator_fraud", txId: tx.hash, hashscan: link(tx.hash), detail: { batchId: honestBatchId, claimsRoot: honestBatch.claimsRoot, count: honestBatch.count, postedAtMs: honestPostedAt, challengeWindowSec: Number(d.params.challengeWindowSec), da: daSink.mode } });
 
   // 3. Fraud batch: one valid claim + one with a tampered committed signature.
   prev = now;
@@ -127,7 +142,8 @@ async function main(): Promise<void> {
   console.log(`[post] fraud batch #${fraudBatchId} root ${fraudBatch.claimsRoot.slice(0, 12)} tx ${tx.hash} — ${hbar(prev - now)} HBAR`);
   console.log(`       ${link(tx.hash)}`);
   writeBatchDA(fraudBatch.claimsRoot, fraudBatch, Date.now(), "fraud");
-  rec.events.push({ label: "postBatch(fraud)", scenario: "aggregator_fraud", txId: tx.hash, hashscan: link(tx.hash), detail: { batchId: fraudBatchId, claimsRoot: fraudBatch.claimsRoot, invalidClaimIndex: 1 } });
+  await daSink.publish({ batchId: fraudBatchId, claimsRoot: fraudBatch.claimsRoot, proofDigest: fraudBatch.proofDigest, count: fraudBatch.count }).catch(() => {});
+  rec.events.push({ label: "postBatch(fraud)", scenario: "aggregator_fraud", txId: tx.hash, hashscan: link(tx.hash), detail: { batchId: fraudBatchId, claimsRoot: fraudBatch.claimsRoot, invalidClaimIndex: 1, da: daSink.mode } });
 
   // 4. Challenger reveals the invalid committed signature -> aggregator slashed.
   const fraudClaim = fraudBatch.claims[1];
