@@ -313,9 +313,9 @@ derived entirely from the real Hedera receipt + mirror node — nothing is hard-
       "status": "confirmed",            // pending | confirmed | failed  — confirmed ONLY after receipt SUCCESS
       "txId": "0x…",                    // 0x EVM tx hash (same field name as live.json/replay.json); null off-chain
       "hashscan": "https://hashscan.io/testnet/transaction/0x…", // null if txId null
-      "from": "0x…",                    // real EVM sender from the receipt (not a role label)
-      "to": "0x…",                      // real EVM recipient (the contract) from the receipt
-      "amountTinybar": "100000",        // HBAR moved, from the mirror contract-result / transfers (not hard-coded)
+      "from": "0x…",                    // actual HBAR-movement sender from the mirror actions (escrow on a release/refund), else the tx-level sender
+      "to": "0x…",                      // actual HBAR-movement recipient (merchant on a release, agent on a prove*), else the contract
+      "amountTinybar": "100000000",     // the real HBAR moved, from the mirror /contracts/results/{hash}/actions transfers (not hard-coded)
       "amountHbar": "0.001",            // amountTinybar / 1e8, convenience
       "feeTinybar": "4231000",          // gas fee from the receipt: gasUsed * effectiveGasPrice (weibar→tinybar)
       "events": [                       // decoded from receipt.logs via the contract ABIs
@@ -342,10 +342,13 @@ Step semantics:
   (The frontend may also treat `queued`/`active` as in-progress; the runner emits only
   `pending`/`confirmed`/`failed`.)
 - Off-chain steps (signing, guardian decisions) have `txId: null`, `fn: ""`, `simulated` as recorded, and go
-  straight to `confirmed` with `amount*`/`fee`/`from`/`to` null.
-- `from` / `to` are the **real EVM addresses** from the receipt (sender → contract), not role labels; the
-  dashboard may map them to roles. `amountTinybar` / `feeTinybar` / `events` are read from the real receipt +
-  mirror node (`/api/v1/contracts/results/{hash}`), never hard-coded. Any field the mirror does not provide is `null`.
+  straight to `confirmed` with `amount*`/`fee`/`from`/`to` null. A step marked `simulated: true` (e.g. the
+  treasury supply/unwind, which Bonzo testnet reverts) is **never** `confirmed` — it stays non-confirmed and
+  its summary says it was modeled, not executed.
+- `from` / `to` / `amountTinybar` come from the actual HBAR movement in the mirror
+  `/contracts/results/{hash}/actions` (escrow→merchant on a release, escrow→agent on a prove*), falling back
+  to the tx-level sender→contract + the mirror top-level amount when there are no internal transfers. `events`
+  are decoded from `receipt.logs`. Nothing is hard-coded; any field the mirror does not provide is `null`.
 
 ---
 
