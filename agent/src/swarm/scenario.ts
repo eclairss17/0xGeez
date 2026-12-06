@@ -10,6 +10,9 @@ import { step, DEFAULTS, type PolicyConfig } from "../guardian/policy.js";
 import { grade } from "../evidence/feed.js";
 import { migrationWarranted } from "../evidence/grade.js";
 import { decideTreasury } from "../defi/treasuryPolicy.js";
+import { endorseDigest } from "../crypto/endorse.js";
+import type { DualSigner, DualEndorsement } from "../crypto/dualSigner.js";
+import { buildAndWatch } from "../watcher/dualBatch.js";
 import type { TreasuryAdapter } from "../defi/types.js";
 import type { GuardianState, Observation } from "../guardian/types.js";
 import type { ChainAdapter } from "./chain.js";
@@ -29,6 +32,9 @@ export interface ScenarioDeps {
   signServed?: (id: string, servedDigest: string) => Promise<string>;
   signCharge?: (id: string, charged: bigint) => Promise<string>;
   treasury?: TreasuryAdapter; // required for the treasury_rebalance scenario
+  dualSigner?: DualSigner;    // required for payment scenarios: dual-signs the endorse digest e
+  escrowAddr?: string;        // escrow address bound into e (defaults to a demo address off-chain)
+  storeProof?: (batchId: number, payload: { proofBase64: string; proofSha256: string; n: number; proveMs: number }) => Promise<void>;
 }
 
 class Trace {
@@ -62,6 +68,21 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     return d;
   };
 
+  const DEMO_ESCROW = deps.escrowAddr ?? "0x0000000000000000000000000000000000000001";
+  const endorsements: DualEndorsement[] = [];
+  let nonce = 0;
+  const endorse = async (paymentId: string, requestDigest: string, amount: bigint): Promise<{ wots: { leaf: number; sig: string[]; path: string[] }; leanLeaf?: number }> => {
+    const e = endorseDigest(296, DEMO_ESCROW, paymentId, requestDigest, amount, nonce++);
+    if (deps.dualSigner) {
+      const d = await deps.dualSigner.endorse(e);
+      endorsements.push(d);
+      return { wots: d.wots, leanLeaf: d.lean.leaf };
+    }
+    const leaf = deps.reserveLeaf();
+    const s = signLeaf(deps.key, leaf, e);
+    return { wots: { leaf, sig: s.sig, path: s.path } };
+  };
+
   if (name === "honest" || name === "substitute" || name === "overcharge") {
     guardian(baseObs(Date.now(), scheme), "gas below threshold: route payments directly");
     const requestDigest = keccak256(toUtf8Bytes(`req/${name}`));
@@ -73,18 +94,21 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     tr.push({ kind: "lock", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: locked.txId, hashscan: locked.hashscan, summary: `agent escrowed payment, bound to request ${requestDigest.slice(0, 10)}` });
 
     if (name === "honest") {
-      const leaf = deps.reserveLeaf();
-      const s = signLeaf(deps.key, leaf, locked.id);
-      tr.push({ kind: "sign", simulated: false, guardianState: state, rule: null, txId: null, hashscan: null, summary: `agent endorsed the payment with one-time leaf ${leaf}` });
-      const r = await deps.chain.releaseDirect({ id: locked.id, leaf, sig: s.sig, path: s.path });
+      const d = await endorse(locked.id, requestDigest, 100_000_000n);
+      tr.push({ kind: "sign", simulated: false, guardianState: state, rule: null, txId: null, hashscan: null, summary: d.leanLeaf !== undefined ? `agent dual-endorsed the payment (WOTS+ leaf ${d.wots.leaf}, leanXMSS leaf ${d.leanLeaf})` : `agent endorsed the payment (WOTS+ leaf ${d.wots.leaf})`, detail: { wotsLeaf: d.wots.leaf, leanLeaf: d.leanLeaf, dual: d.leanLeaf !== undefined } });
+      const r = await deps.chain.releaseDirect({ id: locked.id, leaf: d.wots.leaf, sig: d.wots.sig, path: d.wots.path });
       tr.push({ kind: "release-direct", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "endorsement verified on-chain; payment released to merchant" });
     } else if (name === "substitute") {
+      const d = await endorse(locked.id, requestDigest, 100_000_000n);
+      tr.push({ kind: "sign", simulated: false, guardianState: state, rule: null, txId: null, hashscan: null, summary: `agent endorsed the payment (WOTS+ leaf ${d.wots.leaf}${d.leanLeaf !== undefined ? `, leanXMSS leaf ${d.leanLeaf}` : ""})`, detail: { wotsLeaf: d.wots.leaf, leanLeaf: d.leanLeaf, dual: d.leanLeaf !== undefined } });
       const servedDigest = keccak256(toUtf8Bytes("req/other-resource"));
       const merchantSig = deps.signServed ? await deps.signServed(locked.id, servedDigest) : "0x";
       const r = await deps.chain.proveSubstitution({ id: locked.id, servedDigest, merchantSig });
       tr.push({ kind: "refund", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant served the wrong resource (I3): agent refunded, merchant bond slashed" });
       tr.push({ kind: "slash", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant bond slashed to the agent" });
     } else {
+      const d = await endorse(locked.id, requestDigest, 100_000_000n);
+      tr.push({ kind: "sign", simulated: false, guardianState: state, rule: null, txId: null, hashscan: null, summary: `agent endorsed the payment (WOTS+ leaf ${d.wots.leaf}${d.leanLeaf !== undefined ? `, leanXMSS leaf ${d.leanLeaf}` : ""})`, detail: { wotsLeaf: d.wots.leaf, leanLeaf: d.leanLeaf, dual: d.leanLeaf !== undefined } });
       const merchantSig = deps.signCharge ? await deps.signCharge(locked.id, 1001n) : "0x";
       const r = await deps.chain.proveOvercharge({ id: locked.id, charged: 1001n, merchantSig });
       tr.push({ kind: "refund", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant charged above its commitment (I2): agent refunded, merchant bond slashed" });
@@ -105,6 +129,8 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     }
   } else if (name === "aggregator_fraud") {
     guardian({ ...baseObs(Date.now(), scheme), rollingGasPerSig: 450_000 }, "gas above threshold: route through the aggregation pool");
+    await endorse(keccak256(toUtf8Bytes("pay/agg-1")), keccak256(toUtf8Bytes("req/agg")), 100_000_000n);
+    await endorse(keccak256(toUtf8Bytes("pay/agg-2")), keccak256(toUtf8Bytes("req/agg")), 100_000_000n);
     const agg = new Aggregator({ minFlush: 1, maxWaitMs: 0 });
     const good = signLeaf(deps.key, deps.reserveLeaf(), keccak256(toUtf8Bytes("pay/good")));
     agg.add({ agent: deps.agentAddress, leaf: good.leaf, message: keccak256(toUtf8Bytes("pay/good")), sig: good.sig, path: good.path });
@@ -146,6 +172,17 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
         const r = await treasury.withdraw(wd.amountTinybar);
         tr.push({ kind: "treasury", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: `unwound ${wd.amountTinybar} tinybar from ${treasury.protocol}`, detail: { op: "withdraw", amountTinybar: wd.amountTinybar.toString() } });
       }
+    }
+  }
+
+  if (endorsements.length > 0 && deps.dualSigner) {
+    const batchId = 1;
+    const { batch, watcher } = await buildAndWatch(batchId, deps.agentAddress, endorsements);
+    if (watcher.ok) {
+      tr.push({ kind: "batch-post", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: null, hashscan: null, summary: `leanVM proof over ${watcher.n} dual endorsements verified (${watcher.proofSha256.slice(0, 18)}…)`, detail: { proofSha256: watcher.proofSha256, n: watcher.n, proveMs: watcher.proveMs, claimsRoot: batch.claimsRoot } });
+      await deps.storeProof?.(batchId, { proofBase64: watcher.proofBase64, proofSha256: watcher.proofSha256, n: watcher.n, proveMs: watcher.proveMs });
+    } else {
+      tr.push({ kind: "guardian", simulated: false, guardianState: "ALERT", rule: "R3:verify-failed", txId: null, hashscan: null, summary: "leanVM batch verification failed — guardian ALERT" });
     }
   }
 
