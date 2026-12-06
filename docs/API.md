@@ -19,7 +19,7 @@ No body. Returns the runner's liveness and the queue. Safe to poll every 3–5 s
   "network": "hedera-testnet",
   "serverTimeMs": 1765000000000,
   "runner": {
-    "online": true,              // false once the heartbeat is older than 15 min
+    "online": true,              // false once the heartbeat is older than 3 min
     "lastHeartbeatMs": 1764999970000,  // null if never seen
     "ageMs": 30000,              // serverTimeMs - lastHeartbeatMs, or null
     "spentTinybar": "41230000",  // cumulative spend this runner session
@@ -33,7 +33,11 @@ No body. Returns the runner's liveness and the queue. Safe to poll every 3–5 s
 ```
 
 Behaviour:
-- `runner.online` is `ageMs <= 900000` (15 min). When false, the page switches to REPLAY (§4).
+- `runner.online` is `ageMs <= 180000` (3 min). When false, the page switches to REPLAY (§4), so a dead
+  runner greys LIVE out within ~3 minutes instead of 15.
+- **REPLAY is the default; LIVE is opt-in and only active while `runner.online`.** REPLAY never touches the
+  queue — only a LIVE scenario click reaches `POST /api/scenario` (§2). The dashboard disables the scenario
+  buttons whenever the runner is offline.
 - When `kvConfigured` is `false` the API runs an in-memory no-op: `queue.depth` is `0`,
   `runner.online` is `false`, `mode` is `"replay"`. The dashboard should show REPLAY.
 - Always `200`. Transport/cold-start failures are the only non-200s; treat any non-200 as REPLAY.
@@ -280,3 +284,91 @@ evidence are real, not derived.
 payment's `pool.proof` reconstructs `claimsRoot` by RFC 6962 folding of `claimLeaf(leaf, message, sigHash)`.
 The committed file is a **REPLAY** roster; the runner overwrites it with a LIVE one (status `online:true`)
 while it runs.
+
+---
+
+## 12. LIVE job tracking — KV `0xgeez:job:<id>` and `GET /api/job/:id`
+
+When a LIVE scenario is clicked, `POST /api/scenario` (§2) enqueues a job with an `id` (`job_<uuid>`).
+As the runner executes that job it writes a **job record** to Upstash under `0xgeez:job:<id>` (TTL ~1 day),
+updating it **after every step** so the dashboard can poll the job to a live progress view. The record is
+derived entirely from the real Hedera receipt + mirror node — nothing is hard-coded.
+
+`GET /api/job/:id` returns the record (read-only; see §14). Poll it every 1–2 s while a LIVE job runs.
+
+```jsonc
+// 200 — JobRecord
+{
+  "id": "job_8f3a-...",
+  "scenario": "honest",                 // the §2 enum
+  "status": "running",                  // queued | running | done | failed
+  "startedMs": 1765000000000,
+  "updatedMs": 1765000004200,
+  "error": null,                        // set (decoded) when status === "failed"
+  "steps": [
+    {
+      "label": "agent escrowed the payment (lock)",
+      "fn": "lock",                     // contract function, or "" for off-chain steps (sign/guardian)
+      "status": "confirmed",            // pending | confirmed | failed  — confirmed ONLY after receipt SUCCESS
+      "txHash": "0x…",                  // null for off-chain steps
+      "hashscanUrl": "https://hashscan.io/testnet/transaction/0x…", // null if txHash null
+      "from": "0x…",                    // receipt.from (real sender)
+      "to": "0x…",                      // receipt.to (contract called)
+      "amountTinybar": "100000",        // HBAR moved, from the mirror contract-result / transfers (not hard-coded)
+      "amountHbar": "0.001",            // amountTinybar / 1e8, convenience
+      "feeTinybar": "4231000",          // gas fee from the receipt: gasUsed * effectiveGasPrice (weibar→tinybar)
+      "events": [                       // decoded from receipt.logs via the contract ABIs
+        { "name": "Locked", "args": { "id": "0x…", "merchant": "0x…" } }
+      ],
+      "error": null,                    // decoded custom-error reason when this step's status === "failed"
+      "cryptoNote": "WOTS+ one-time endorsement is verified on-chain before release"
+    }
+  ]
+}
+
+// 404 — unknown / expired job id
+{ "error": "not_found", "id": "job_8f3a-..." }
+
+// 503 — KV not configured
+{ "error": "kv_unconfigured" }
+```
+
+Step semantics:
+- `status` is `pending` until the step's transaction receipt reports **SUCCESS**; only then does it become
+  `confirmed`. A reverted/failed transaction sets `failed` and fills `error` with the decoded custom-error
+  reason (e.g. `InsufficientBond`, `SigMismatch`) from the mirror `error_message` / the contract ABIs.
+- Off-chain steps (signing, guardian decisions) have `txHash: null`, `fn: ""`, and go straight to
+  `confirmed` with `amount*/fee`/`from`/`to` null.
+- `amountTinybar` / `from` / `to` / `feeTinybar` / `events` are read from the real receipt + mirror node
+  (`/api/v1/contracts/results/{hash}`), never hard-coded. Any field the mirror does not provide is `null`.
+
+---
+
+## 13. LIVE roster snapshot — KV `0xgeez:snapshot` and `GET /api/snapshot`
+
+After **each job** the runner also pushes the full roster snapshot (payments, swarm, guardian trace,
+evidence — the §11 `Snapshot` shape) to Upstash under `0xgeez:snapshot`. This is the live counterpart of
+the committed `data/snapshot.json`: when the runner is online the dashboard reads the live snapshot from
+`GET /api/snapshot`; when offline it falls back to the bundled `data/snapshot.json` (REPLAY).
+
+```jsonc
+// 200 — the §11 Snapshot object, with status.mode "LIVE" and status.online true
+{ "status": { "mode": "LIVE", "online": true, ... }, "agents": [...], "merchants": [...],
+  "payments": [...], "guardian": {...}, "evidence": [...], "deployment": {...} }
+
+// 404 — no live snapshot yet (runner has not pushed one) → dashboard uses data/snapshot.json (REPLAY)
+{ "error": "not_found" }
+
+// 503 — KV not configured
+{ "error": "kv_unconfigured" }
+```
+
+---
+
+## 14. Read-only token on the read path
+
+The read endpoints (`GET /api/status`, `/api/job/:id`, `/api/snapshot`, `/api/proof/:batchId`) use the
+Upstash **read-only** REST token (`UPSTASH_REDIS_REST_READONLY_TOKEN`) so a compromised dashboard/API can
+never write to KV. Only `POST /api/scenario` uses the read-write token (`UPSTASH_REDIS_REST_TOKEN`) to push
+a job onto the queue. If `UPSTASH_REDIS_REST_READONLY_TOKEN` is unset, the read path falls back to the
+read-write token so the dashboard still works out of the box. No Hedera key is ever held by the API.
