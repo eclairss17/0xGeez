@@ -159,8 +159,13 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     const idle = 300_000_000n; // 3 HBAR idle (SIMULATED balance)
     const dep = decideTreasury("NORMAL", { idleTinybar: idle, suppliedTinybar: await treasury.supplied() });
     if (dep?.op === "deposit") {
-      const r = await treasury.deposit(dep.amountTinybar);
-      tr.push({ kind: "treasury", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: `supplied ${dep.amountTinybar} tinybar to ${treasury.protocol}`, detail: { op: "deposit", amountTinybar: dep.amountTinybar.toString() } });
+      let r: { txId: string | null; hashscan: string | null }; let simulatedDep = deps.chain.simulated;
+      try { r = await treasury.deposit(dep.amountTinybar); }
+      catch (e) { // Bonzo testnet reverts deposits: record it and continue SIMULATED rather than failing the job
+        r = { txId: null, hashscan: null }; simulatedDep = true;
+        tr.push({ kind: "treasury", simulated: true, guardianState: state, rule: null, txId: null, hashscan: null, summary: `Bonzo testnet deposit reverted (${String((e as Error).message).slice(0, 80)}); continuing SIMULATED`, detail: { op: "deposit-reverted" } });
+      }
+      tr.push({ kind: "treasury", simulated: simulatedDep, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: `supplied ${dep.amountTinybar} tinybar to ${treasury.protocol}`, detail: { op: "deposit", amountTinybar: dep.amountTinybar.toString() } });
     }
 
     // MIGRATING: a SIMULATED downgrade unwinds the whole position.
