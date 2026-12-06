@@ -2,7 +2,7 @@
 // and the scenario enum is the only accepted POST /api/scenario value.
 import type { GuardianState } from "../guardian/types.js";
 
-export const SCENARIOS = ["honest", "substitute", "overcharge", "cirg_downgrade", "aggregator_fraud"] as const;
+export const SCENARIOS = ["honest", "substitute", "overcharge", "cirg_downgrade", "aggregator_fraud", "treasury_rebalance"] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
 export function isScenario(x: unknown): x is Scenario {
@@ -11,7 +11,7 @@ export function isScenario(x: unknown): x is Scenario {
 
 export type EventKind =
   | "sign" | "lock" | "release-direct" | "release-batch" | "batch-post" | "challenge"
-  | "slash" | "refund" | "guardian" | "migrate" | "rotate" | "heartbeat";
+  | "slash" | "refund" | "guardian" | "migrate" | "rotate" | "heartbeat" | "treasury";
 
 export interface RunEvent {
   t: number;                 // ms since run start

@@ -5,6 +5,7 @@ import type { XmssKey } from "../crypto/xmss.js";
 import { runScenario, type ScenarioDeps } from "../swarm/scenario.js";
 import type { ChainAdapter } from "../swarm/chain.js";
 import type { GasSummary, RunResult, Scenario } from "../swarm/events.js";
+import type { TreasuryAdapter } from "../defi/types.js";
 import type { Heartbeat, KvQueue } from "./kvQueue.js";
 
 export interface RunnerDeps {
@@ -18,6 +19,7 @@ export interface RunnerDeps {
   simulatedDowngrade: unknown[];
   spendCapTinybar: bigint;
   perScenarioTinybar: bigint; // conservative estimate charged against the cap per run
+  treasury?: TreasuryAdapter; // for treasury_rebalance jobs
   writeLive: (r: RunResult) => void;
   onRun?: (r: RunResult) => Promise<void> | void; // optional: publish DA / append HCS audit
   now?: () => number;
@@ -40,6 +42,7 @@ export class RunnerLoop {
       chain: this.d.chain, key: this.d.key, reserveLeaf: this.d.reserveLeaf,
       agentAddress: this.d.agentAddress, merchant: this.d.merchant, gas: this.d.gas,
       simulatedDowngrade: this.d.simulatedDowngrade,
+      treasury: this.d.treasury,
     };
   }
 

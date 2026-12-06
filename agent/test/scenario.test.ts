@@ -5,6 +5,7 @@ import { keygen } from "../src/crypto/xmss.js";
 import { SimulatedChain } from "../src/swarm/chain.js";
 import { runScenario, DEMO_GAS, type ScenarioDeps } from "../src/swarm/scenario.js";
 import { SCENARIOS } from "../src/swarm/events.js";
+import { MockTreasuryAdapter } from "../src/defi/types.js";
 
 const key = keygen(keccak256(toUtf8Bytes("scn/seed")), keccak256(toUtf8Bytes("scn/master")), 8);
 const downgrade = JSON.parse(readFileSync(new URL("../src/evidence/fixtures/simulated-downgrade.json", import.meta.url), "utf8"));
@@ -19,6 +20,7 @@ function deps(): ScenarioDeps {
     merchant: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
     gas: DEMO_GAS,
     simulatedDowngrade: downgrade,
+    treasury: new MockTreasuryAdapter(400_000_000n),
   };
 }
 
@@ -62,5 +64,14 @@ describe("swarm scenarios", () => {
     const r = await runScenario("aggregator_fraud", deps());
     expect(kinds(r.events)).toEqual(["guardian", "batch-post", "challenge", "slash"]);
     expect(r.events[0].guardianState).toBe("AGGREGATING");
+  });
+
+  it("treasury_rebalance supplies idle then unwinds on migration with a PQ-endorsed approval", async () => {
+    const r = await runScenario("treasury_rebalance", deps());
+    const treasury = r.events.filter((e) => e.kind === "treasury");
+    expect(treasury.some((e) => e.detail?.op === "deposit")).toBe(true);
+    expect(treasury.some((e) => e.detail?.op === "withdraw")).toBe(true);
+    expect(treasury.some((e) => typeof e.detail?.approvalLeaf === "number")).toBe(true); // above-cap unwind needs approval
+    expect(r.events.at(-1)!.guardianState).toBe("MIGRATING");
   });
 });
