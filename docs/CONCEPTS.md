@@ -88,9 +88,9 @@ serves the proof bytes at `GET /api/proof/:batchId`. So the two tiers cover the 
 is what the EVM can verify cheaply today, and tier 2 aggregates those same endorsements and is the
 EIP-8288 migration path ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)). _Status: the dual-endorsement
 path — sign the shared digest under both schemes, aggregate and verify the leanXMSS half with leanVM,
-guardian to ALERT on a bad proof — is implemented and tested end to end against real `lean-pq`. Live
-on-chain batch posting is gated on a contract redeploy and the operator funding the account; the off-chain
-aggregate/verify is real now._
+guardian to ALERT on a bad proof — is implemented and tested end to end against real `lean-pq`, and the
+payment and fraud scenarios settle on Hedera testnet ([results/](./results/)). The leanVM proof is
+verified off-chain by the watcher; Hedera has no STARK verifier, so it is not checked on-chain._
 
 *Say it in the pitch:* "Every payment is signed twice over one digest — keccak WOTS+ enforced on Hedera,
 leanXMSS aggregated by a leanVM watcher — same payments, two tiers."

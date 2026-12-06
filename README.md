@@ -22,8 +22,8 @@ An agent locks HBAR into an **escrow** contract, bound to a request digest and t
 price. To release the payment, the agent signs the payment id with a **hash-based WOTS+/XMSS** one-time
 key that the Hedera EVM verifies directly — no lattice assumption, no trusted setup. Each payment is
 **dual-endorsed**: the same digest is also signed with **leanXMSS** and folded off-chain by a **leanVM**
-recursive STARK watcher that aggregates and verifies the batch (tested end to end; live on-chain batch
-posting awaits a contract redeploy + account top-up — see [In progress](#in-progress)). When gas per
+recursive STARK watcher that aggregates and verifies the batch (the payment and fraud scenarios settle on
+Hedera testnet today — see [Live on testnet](#live-on-testnet)). When gas per
 signature rises, the guardian routes payments through an
 **optimistic aggregation pool**: the aggregator bonds and posts one 32-byte root for a whole batch,
 publishes the signatures to **HCS**, and anyone can slash a bad batch by submitting a single signature to
@@ -142,22 +142,27 @@ holds no key and falls back to a labelled **REPLAY** when the runner is offline.
 
 ---
 
-## In progress
+## Live on testnet
 
-Wired and tested offline (no HBAR spent); one gate remains before posting on-chain:
+Running on Hedera testnet today, against the deployed contracts (Escrow `0.0.11736346` /
+`0xE480285CC3C91336F9001e948F6032216E0b4809`, AggregationPool `0.0.11736345` /
+`0x24d2820057d32b5d9c144cceE0772221600F6F48`, `minBond` 0.1 HBAR confirmed on-chain):
 
-- **Live on-chain batch posting / settlement.** Dual endorsement is wired into the scenarios and the
-  runner and tested end to end — the shared digest (`EndorseLib.sol` / `endorse.ts`, cross-language
-  fixture), `DualSigner`, `dualBatch.ts::buildAndWatch` (WOTS+ → claims batch, leanXMSS → leanVM
-  aggregate+verify → proof SHA-256 for HCS, stored for `GET /api/proof/:batchId`), `AgentRegistry`, a
-  tampered proof driving the guardian to ALERT, the Bonzo treasury rebalance, and the live evidence
-  watcher. The remaining gate is posting/settling on-chain: the escrow/pool need the tinybar-`minBond`
-  redeploy and the operator account is under a no-spend hold, so posted live batches and HBAR-moving legs
-  appear after a top-up ([docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design)).
-
-Already wired and tested: the **Bonzo treasury rebalance** (guardian-state-gated, via `decideTreasury` +
-a Bonzo/mock adapter) and the **live evidence watcher** (`evidence/watch.ts` polling `anthropics/formal-math`
-and `cirg.org`, ETag-cached; it can never trigger a migration on its own).
+- **On-chain settlement.** The **honest**, **substitution**, **overcharge** and **aggregator-fraud**
+  scenarios settle on-chain — escrow lock/release, fraud-proof refund + merchant-bond slash, and the pool
+  bond/post/challenge/slash. Dual endorsement is wired into the scenarios and runner (shared digest
+  `EndorseLib.sol` / `endorse.ts`, `DualSigner`, `dualBatch.ts::buildAndWatch` → leanVM aggregate+verify →
+  proof SHA-256 for HCS, served at `GET /api/proof/:batchId`; a tampered proof drives the guardian to
+  ALERT). The decoded transactions, transfers, events, gas and fees are in
+  [docs/results/](docs/results/).
+- **Bonzo treasury rebalance.** Runs through `decideTreasury` + a Bonzo (WETHGateway) adapter, gated on
+  guardian state. The deposit is currently **simulated**: Bonzo's `depositETH` reverts at gas estimation,
+  so the mock path runs and no HBAR is sent ([docs/results/treasury.md](docs/results/treasury.md)).
+- **Live evidence watcher.** `evidence/watch.ts` polls the real feeds (`anthropics/formal-math`,
+  `cirg.org`), ETag-cached, and can never trigger a migration on its own.
+- **Scheme migration (leanSPHINCS).** A **logged guardian decision**, not an on-chain event: Hedera has
+  no STARK verifier, so the leanVM proof stays an off-chain watcher artifact and migration is recorded,
+  not verified on-chain.
 
 ---
 

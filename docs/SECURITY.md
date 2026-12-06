@@ -69,7 +69,7 @@ runner feeds to the guardian as `aggregateVerifyFailed` → ALERT (rule R3) with
 per-signature on-chain verification. Crucially, **settlement never depends on the watcher**: money moves
 on the tier-1 keccak WOTS+ path, which the Hedera contract verifies itself. A withholding or lying
 watcher degrades the tier-2 validity signal and is evidence against that watcher; it cannot cause an
-incorrect payment. (Live on-chain batch posting is gated on a redeploy + account top-up; see Known limitations.)
+incorrect payment. (Settlement runs on the tier-1 path, live on Hedera testnet; see `docs/results/`.)
 
 ### Key mismatch between the two tiers
 Dual endorsement signs one payment digest with two different keys (keccak WOTS+ and leanXMSS). An attacker
@@ -151,21 +151,23 @@ if the runner is offline, so the link never exposes a key and never shows a brok
 
 ## 4. Known limitations
 
-- **Dual endorsement: crypto path tested; live on-chain posting gated.** The full path is implemented and
-  tested end to end against real `lean-pq` — the shared digest `e` (`EndorseLib.sol` / `endorse.ts`,
-  byte-identical, cross-language fixture), `DualSigner` (both leaf counters reserved before either
-  signature), `dualBatch.ts::buildAndWatch` (WOTS+ → claims batch, leanXMSS → leanVM aggregate+verify →
-  proof SHA-256 for HCS, bytes at `GET /api/proof/:batchId`), `AgentRegistry`, and a tampered leanXMSS
-  signature driving the guardian to ALERT (`agent/test/dualBatch.test.ts`, `watcher.test.ts`). What is
-  **not yet live** is on-chain batch *posting*: the escrow/pool need the tinybar-`minBond` redeploy and
-  the operator account is under a no-spend hold, so posted live batches appear after a top-up. Until then
-  the current deployment's pool `proofDigest` is a data-availability commitment, not a posted leanVM
-  proof. Settlement rests on the tier-1 keccak WOTS+ path in either case
-  ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)).
-- **Gas is measured on a local EVM**, not Hedera testnet, until the operator account is funded; treat it
-  as EVM-indicative. This is footnoted in [BENCHMARKS.md](./BENCHMARKS.md).
-- **On-chain data availability is untested end-to-end** until a funded account confirms paid HCS over the
-  available transport; the contract-events fallback exists for that case.
+- **Dual endorsement settles on testnet.** The full path is implemented and tested end to end against
+  real `lean-pq` — the shared digest `e` (`EndorseLib.sol` / `endorse.ts`, byte-identical, cross-language
+  fixture), `DualSigner` (both leaf counters reserved before either signature), `dualBatch.ts::buildAndWatch`
+  (WOTS+ → claims batch, leanXMSS → leanVM aggregate+verify → proof SHA-256 for HCS, bytes at
+  `GET /api/proof/:batchId`), `AgentRegistry`, and a tampered leanXMSS signature driving the guardian to
+  ALERT (`agent/test/dualBatch.test.ts`, `watcher.test.ts`). The honest, substitution, overcharge and
+  aggregator-fraud scenarios settle on-chain against the live Escrow (`0.0.11736346`) and AggregationPool
+  (`0.0.11736345`) contracts (`minBond` 0.1 HBAR, confirmed on-chain; decoded run in `docs/results/`). The
+  posted batch's `proofDigest` is a data-availability commitment, not a posted leanVM proof: Hedera has no
+  STARK verifier, so the leanVM proof stays an off-chain watcher artifact. Settlement rests on the tier-1
+  keccak WOTS+ path ([DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)).
+- **Gas in BENCHMARKS.md is measured on a local EVM**, not Hedera's fee schedule; treat it as
+  EVM-indicative. The testnet run in `docs/results/` reports the actual on-chain `gas_used` and HBAR fees
+  for each settled transaction.
+- **On-chain data availability via HCS is not yet exercised.** The HCS topic IDs are not provisioned
+  (`deployments/testnet.json` `hcs` is null), so DA publishing to HCS has not run on-chain; the settled
+  fraud scenarios do not depend on it, and the contract-events fallback exists for when it is enabled.
 - **Scheme migration is class-level**, not per-key recovery (see Key compromise above).
 - **Security-bit claims are bounded.** We state the Grover-based reasoning for the hash-based scheme
   ([CRYPTO.md §8](./CRYPTO.md#8-security-level-stated-carefully)) and no more; we do not quote leanVM
@@ -177,8 +179,9 @@ if the runner is offline, so the link never exposes a key and never shows a brok
   the pure `decideTreasury` policy (`agent/src/defi/treasuryPolicy.ts`) and executing through a Bonzo
   (WETHGateway) adapter on LIVE / a mock under SIMULATED; an above-cap withdrawal needs a WOTS-endorsed
   approval recorded on HCS. It is a bounded, enumerated scenario (capped, rate-limited), not a free-form
-  spend, and the guardian's model-checked `step()` is unchanged (it does not emit a treasury action). On
-  LIVE, the HBAR-moving leg shares the on-chain settlement gate below.
+  spend, and the guardian's model-checked `step()` is unchanged (it does not emit a treasury action). The
+  deposit is currently **simulated**: Bonzo's `depositETH` reverts at gas estimation, so the mock adapter
+  runs and no HBAR is sent (`docs/results/treasury.md`).
 - **Live evidence watcher is real.** `agent/src/evidence/watch.ts` polls the actual feeds
   (`anthropics/formal-math`, `cirg.org`) into the grader, ETag-cached. It treats fetched content as
   untrusted: provenance is assigned by deterministic rules, `practical` defaults to false and is set true

@@ -100,11 +100,13 @@ leanXMSS/leanVM is Ethereum's own scheme, this tier is also the **EIP-8288 migra
 > (`agent/.keys/lean.json`) and builds the `DualSigner`. The whole sign → aggregate → verify → ALERT path
 > is tested end to end against real `lean-pq` (`agent/test/dualBatch.test.ts`, `watcher.test.ts`,
 > `scenarioDual.test.ts`), with the dual-sign cost measured ([BENCHMARKS.md §8](./BENCHMARKS.md)). It
-> falls back to WOTS-only when no leanXMSS key is present (fast tests). The one remaining gate is **live
-> on-chain batch posting**: the escrow/pool need the tinybar-`minBond` redeploy and the operator account
-> is under a no-spend hold, so *posted* live batches appear once it is topped up. The off-chain
-> aggregate/verify is real now; until a batch is posted on-chain, the current deployment's pool
-> `proofDigest` remains a data-availability commitment.
+> falls back to WOTS-only when no leanXMSS key is present (fast tests). This **settles on Hedera testnet
+> today**: the honest, substitution, overcharge and aggregator-fraud scenarios run against the live Escrow
+> (`0.0.11736346`) and AggregationPool (`0.0.11736345`) contracts — `minBond` 0.1 HBAR, confirmed on-chain
+> — with the decoded transactions, transfers, events, gas and fees in [results/](./results/). The posted
+> batch's `proofDigest` on this deployment is a **data-availability commitment**: the leanVM proof is
+> produced and verified off-chain by the watcher (served at `GET /api/proof/:batchId`), because Hedera has
+> no STARK verifier to check it on-chain.
 
 **Why two tiers rather than one.** Tier 1 is the only thing the EVM can enforce cheaply; tier 2 is where
 Ethereum is going. Separating them means the on-chain security does not wait on a STARK verifier, and the
@@ -224,7 +226,8 @@ answer is the exact rule that fired and its inputs, not a model's prose.
 > signature, applied as a treasury guardrail). Note the separation: the guardian's own `step()` transition
 > function still does **not** emit a treasury action — the `treasury` type in `agent/src/guardian/types.ts`
 > is reserved — so the model-checked state machine stays unchanged while the DeFi move is gated on its
-> state. Tested offline (no HBAR spent); live settlement shares the on-chain gate in §4.
+> state. The deposit is currently **simulated**: on testnet Bonzo's `depositETH` reverts at gas
+> estimation, so the mock adapter runs and no HBAR is sent (see [results/treasury.md](./results/treasury.md)).
 
 ---
 

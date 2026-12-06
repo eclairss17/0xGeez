@@ -277,10 +277,12 @@ and runs the leanXMSS half through `agent/src/watcher/watcher.ts::watchBatch`, w
 one recursive STARK (`agent/src/crypto/lean.ts`), verifies it, and emits the proof's SHA-256 for HCS; the
 proof bytes are served at `GET /api/proof/:batchId`. _Status: this sign→aggregate→verify path is
 implemented and tested end to end against real `lean-pq` (`agent/test/dualBatch.test.ts`,
-`agent/test/watcher.test.ts`), and a tampered leanXMSS signature drives the guardian to ALERT. Live
-**on-chain** batch posting is gated on the tinybar-`minBond` redeploy and the operator topping up the
-account; until a batch is posted, the current deployment's pool `proofDigest` is a data-availability
-commitment. See [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
+`agent/test/watcher.test.ts`), and a tampered leanXMSS signature drives the guardian to ALERT. The
+payment and fraud scenarios settle on Hedera testnet against the live Escrow (`0.0.11736346`) and
+AggregationPool (`0.0.11736345`) contracts (decoded run in [DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)
+and `docs/results/`); the posted batch's `proofDigest` is a data-availability commitment, because the
+leanVM proof is produced and verified off-chain by the watcher (Hedera has no STARK verifier). See
+[DESIGN.md §4](./DESIGN.md#4-the-two-tier-design)._
 
 Measured proof sizes, aggregation time, decode-and-verify time, and the batch-size break-even point are
 in [BENCHMARKS.md](./BENCHMARKS.md). They are not restated here so that this document does not drift as
