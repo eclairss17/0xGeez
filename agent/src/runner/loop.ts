@@ -20,6 +20,9 @@ export interface RunnerDeps {
   spendCapTinybar: bigint;
   perScenarioTinybar: bigint; // conservative estimate charged against the cap per run
   treasury?: TreasuryAdapter; // for treasury_rebalance jobs
+  dualSigner?: import("../crypto/dualSigner.js").DualSigner;
+  escrowAddr?: string;
+  storeProof?: (batchId: number, payload: { proofBase64: string; proofSha256: string; n: number; proveMs: number }) => Promise<void>;
   writeLive: (r: RunResult) => void;
   onRun?: (r: RunResult) => Promise<void> | void; // optional: publish DA / append HCS audit
   now?: () => number;
@@ -43,6 +46,9 @@ export class RunnerLoop {
       agentAddress: this.d.agentAddress, merchant: this.d.merchant, gas: this.d.gas,
       simulatedDowngrade: this.d.simulatedDowngrade,
       treasury: this.d.treasury,
+      dualSigner: this.d.dualSigner,
+      escrowAddr: this.d.escrowAddr,
+      storeProof: this.d.storeProof,
     };
   }
 
