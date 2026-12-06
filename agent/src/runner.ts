@@ -57,6 +57,7 @@ async function main(): Promise<void> {
   const agent = loadOrCreateAgentKey(keysDir, deployments.agentKey.height);
   const leafStore = LeafStore.open(join(keysDir, "leaves"), { keyId: agent.file.keyId, height: deployments.agentKey.height });
   const downgrade = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "simulated-downgrade.json"), "utf8"));
+  const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
 
   const escrowAddr: string | null = deployments.contracts.Escrow.address;
   const live = Boolean(escrowAddr && env.OPERATOR_KEY);
@@ -115,7 +116,7 @@ async function main(): Promise<void> {
 
   const loop = new RunnerLoop({
     chain, key: agent.key, reserveLeaf: () => leafStore.reserve(),
-    agentAddress: deployments.deployer ?? merchant, merchant, gas: DEMO_GAS, simulatedDowngrade: downgrade,
+    agentAddress: deployments.deployer ?? merchant, merchant, gas: DEMO_GAS, simulatedDowngrade: downgrade, cirgEvidence: cirgFixture,
     spendCapTinybar: SPEND_CAP, perScenarioTinybar: PER_SCENARIO, queue,
     treasury, dualSigner, escrowAddr: escrowAddr ?? undefined, storeProof,
     writeLive: (r) => writeFileSync(join(dataDir, "live.json"), JSON.stringify(r, null, 2) + "\n"),
@@ -133,7 +134,6 @@ async function main(): Promise<void> {
     catch (e) { console.error("[runner] evidence:", (e as Error).message); }
   };
 
-  const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
   const contractsMap: Record<string, string> = {};
   for (const [name, c] of Object.entries(deployments.contracts) as [string, { address: string | null }][]) {
     if (c.address) contractsMap[name] = c.address;

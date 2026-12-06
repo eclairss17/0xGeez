@@ -17,6 +17,7 @@ export interface RunnerDeps {
   merchant: string;
   gas: GasSummary;
   simulatedDowngrade: unknown[];
+  cirgEvidence?: unknown[];
   spendCapTinybar: bigint;
   perScenarioTinybar: bigint; // conservative estimate charged against the cap per run
   treasury?: TreasuryAdapter; // for treasury_rebalance jobs
@@ -45,6 +46,7 @@ export class RunnerLoop {
       chain: this.d.chain, key: this.d.key, reserveLeaf: this.d.reserveLeaf,
       agentAddress: this.d.agentAddress, merchant: this.d.merchant, gas: this.d.gas,
       simulatedDowngrade: this.d.simulatedDowngrade,
+      cirgEvidence: this.d.cirgEvidence,
       treasury: this.d.treasury,
       dualSigner: this.d.dualSigner,
       escrowAddr: this.d.escrowAddr,

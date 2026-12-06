@@ -65,6 +65,7 @@ function overlayLive(scenario: Scenario, events: RunEvent[], live: ScenarioLive 
 async function main(): Promise<void> {
   const deployments = JSON.parse(readFileSync(join(ROOT, "deployments", "testnet.json"), "utf8"));
   const downgrade = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "simulated-downgrade.json"), "utf8"));
+  const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
   const { run: liveRun, byScenario } = loadLiveRun(join(ROOT, "dashboard", "data", "live.json"));
   const key = keygen(keccak256(toUtf8Bytes("replay/seed")), keccak256(toUtf8Bytes("replay/master")), 6);
   const store = LeafStore.open(mkdtempSync(join(tmpdir(), "0xgeez-replay-")), { keyId: "replay", height: 6, counters: ["wots", "lean"] });
@@ -78,7 +79,7 @@ async function main(): Promise<void> {
     const r = await runScenario(s, {
       chain: new SimulatedChain(), key, reserveLeaf: () => leaf++,
       agentAddress: "0xA6E5", merchant: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
-      gas: DEMO_GAS, simulatedDowngrade: downgrade,
+      gas: DEMO_GAS, simulatedDowngrade: downgrade, cirgEvidence: cirgFixture,
       dualSigner, escrowAddr: "0x0000000000000000000000000000000000000abc",
       treasury: new MockTreasuryAdapter(400_000_000n),
       storeProof: async () => {},
@@ -106,7 +107,6 @@ async function main(): Promise<void> {
   for (const [name, c] of Object.entries(deployments.contracts) as [string, { address: string | null }][]) {
     if (c.address) contracts[name] = c.address;
   }
-  const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
   const snapshot = buildSnapshot({
     mode: "REPLAY",
     deployment: { hcsTopicId: deployments.hcs?.auditTopicId ?? null, contracts, mirrorBase: deployments.mirrorNode },

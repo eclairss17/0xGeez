@@ -26,6 +26,7 @@ export interface ScenarioDeps {
   merchant: string;
   gas: GasSummary;
   simulatedDowngrade: unknown[]; // raw evidence feed items (SIMULATED fixture) for cirg_downgrade
+  cirgEvidence?: unknown[];      // raw real CIRG feed items (no migration) for cirg_downgrade
   guardianCfg?: PolicyConfig;
   // Live path only: produce the merchant's ECDSA signatures. Omitted on SimulatedChain (sent as "0x").
   signPrice?: (requestDigest: string, maxPrice: bigint) => Promise<string>;
@@ -61,10 +62,10 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
   const scheme = "wots-xmss-keccak" as const;
   let state: GuardianState = "NORMAL";
 
-  const guardian = (obs: Observation, note: string) => {
+  const guardian = (obs: Observation, note: string, simulated = false) => {
     const d = step(state, obs, 0, cfg);
     state = d.to;
-    tr.push({ kind: "guardian", simulated: false, guardianState: state, rule: d.rule, txId: null, hashscan: null, summary: note });
+    tr.push({ kind: "guardian", simulated, guardianState: state, rule: d.rule, txId: null, hashscan: null, summary: note });
     return d;
   };
 
@@ -115,12 +116,16 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
       tr.push({ kind: "slash", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan, summary: "merchant bond slashed to the agent" });
     }
   } else if (name === "cirg_downgrade") {
+    // Real CIRG Statement 1 (galactic, not practically exploitable): guardian holds, no migration.
+    const cirg = grade((deps.cirgEvidence ?? []) as never);
+    guardian({ ...baseObs(Date.now(), scheme), evidence: cirg }, "real CIRG Statement 1 is galactic (not practically exploitable) — hold scheme, no migration", false);
+    // SIMULATED corroborated downgrade of the current scheme: migration warranted.
     const evidence = grade(deps.simulatedDowngrade as never);
     const warranted = migrationWarranted(evidence, scheme);
     const obs = { ...baseObs(Date.now(), scheme), evidence };
     const d = guardian(obs, warranted
       ? "SIMULATED corroborated CIRG-grade downgrade of the current scheme — migration warranted"
-      : "evidence does not meet the migration bar");
+      : "evidence does not meet the migration bar", true);
     if (d.to === "MIGRATING") {
       const mig = d.actions.find((a) => a.kind === "migrate");
       const to = mig && mig.kind === "migrate" ? mig.to : "lean-sphincs";
