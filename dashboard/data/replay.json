@@ -1,8 +1,8 @@
 {
   "label": "REPLAY",
-  "recordedAtIso": "2026-12-05T08:10:53.060Z",
+  "recordedAtIso": "2026-12-05T08:37:10.556Z",
   "network": "hedera-testnet",
-  "liveRecordedAtIso": "2026-12-05T05:16:00.609Z",
+  "liveRecordedAtIso": "2026-12-05T08:35:54.998Z",
   "deployments": {
     "contracts": {
       "WotsVerifier": {
@@ -98,11 +98,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 1 dual endorsements verified (0x08dfdf57c88c95f0…)",
+      "summary": "leanVM proof over 1 dual endorsements verified (0xd048d3b53184aeda…)",
       "detail": {
-        "proofSha256": "0x08dfdf57c88c95f0c62a2335c840b47cb3836b79d534160675f4b67672000246",
+        "proofSha256": "0xd048d3b53184aedaffe14a1a854e63cf412b89e267eed01c0696a1a063414b78",
         "n": 1,
-        "proveMs": 125,
+        "proveMs": 133,
         "claimsRoot": "0x24532b68705f970c7174e3c3b84287b8a54bbc217ffb5095891fbc046cf0bbd4"
       }
     },
@@ -175,11 +175,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 1 dual endorsements verified (0x39e43ddad25421e7…)",
+      "summary": "leanVM proof over 1 dual endorsements verified (0x1ca6018f35d5e5a0…)",
       "detail": {
-        "proofSha256": "0x39e43ddad25421e7cbecc429b74dabe6d644639ed421df32de383a8fc4e777d7",
+        "proofSha256": "0x1ca6018f35d5e5a0c5351755f14c4b9aa3260a7b86d03fb0656a4455c474911d",
         "n": 1,
-        "proveMs": 134,
+        "proveMs": 145,
         "claimsRoot": "0x38fa198dffbabedfb7d9050fcd12ad5398e43272999518e45e491dd009c01eaf"
       }
     },
@@ -252,11 +252,11 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 1 dual endorsements verified (0x9790a954f9eceee4…)",
+      "summary": "leanVM proof over 1 dual endorsements verified (0xb8eb0af38096b224…)",
       "detail": {
-        "proofSha256": "0x9790a954f9eceee405a6363f56f349eb816cef783229085f8995145e4f93df33",
+        "proofSha256": "0xb8eb0af38096b224f91ee37ed85b82c426ec2c6443412abe53e302f7ee57d762",
         "n": 1,
-        "proveMs": 148,
+        "proveMs": 127,
         "claimsRoot": "0x06681e0532d192af3050e6d8ba0d83ab9c4fb05626a4bfedcf6618b86b6aeb16"
       }
     },
@@ -265,6 +265,17 @@
       "scenario": "cirg_downgrade",
       "kind": "guardian",
       "simulated": false,
+      "guardianState": "NORMAL",
+      "rule": "R1:direct",
+      "txId": null,
+      "hashscan": null,
+      "summary": "real CIRG Statement 1 is galactic (not practically exploitable) — hold scheme, no migration"
+    },
+    {
+      "t": 12100,
+      "scenario": "cirg_downgrade",
+      "kind": "guardian",
+      "simulated": true,
       "guardianState": "MIGRATING",
       "rule": "R2:migrate",
       "txId": null,
@@ -272,7 +283,7 @@
       "summary": "SIMULATED corroborated CIRG-grade downgrade of the current scheme — migration warranted"
     },
     {
-      "t": 12100,
+      "t": 12500,
       "scenario": "cirg_downgrade",
       "kind": "migrate",
       "simulated": true,
@@ -283,7 +294,7 @@
       "summary": "migrating signature scheme to lean-sphincs (SIMULATED trigger)"
     },
     {
-      "t": 12500,
+      "t": 12900,
       "scenario": "cirg_downgrade",
       "kind": "rotate",
       "simulated": true,
@@ -294,7 +305,7 @@
       "summary": "rotating to a fresh key epoch for the new scheme"
     },
     {
-      "t": 14400,
+      "t": 14800,
       "scenario": "aggregator_fraud",
       "kind": "guardian",
       "simulated": false,
@@ -305,40 +316,40 @@
       "summary": "gas above threshold: route through the aggregation pool"
     },
     {
-      "t": 14800,
-      "scenario": "aggregator_fraud",
-      "kind": "batch-post",
-      "simulated": true,
-      "guardianState": "AGGREGATING",
-      "rule": null,
-      "txId": "0.0.SIM@1765000001.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000001.000",
-      "summary": "aggregator posted a 2-claim batch, root 0xc9e12dc4"
-    },
-    {
       "t": 15200,
       "scenario": "aggregator_fraud",
-      "kind": "challenge",
-      "simulated": true,
+      "kind": "batch-post",
+      "simulated": false,
       "guardianState": "AGGREGATING",
       "rule": null,
-      "txId": "0.0.SIM@1765000002.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
-      "summary": "challenger revealed the invalid committed signature for claim 1"
+      "txId": "0xe93508750119a926077f3f50e1f5a1ec63bb5b8cb9a74b12a7808aab1362107f",
+      "hashscan": "https://hashscan.io/testnet/transaction/0xe93508750119a926077f3f50e1f5a1ec63bb5b8cb9a74b12a7808aab1362107f",
+      "summary": "aggregator posted a 2-claim batch, root 0xc9e12dc4"
     },
     {
       "t": 15600,
       "scenario": "aggregator_fraud",
-      "kind": "slash",
-      "simulated": true,
+      "kind": "challenge",
+      "simulated": false,
       "guardianState": "AGGREGATING",
       "rule": null,
-      "txId": "0.0.SIM@1765000002.000",
-      "hashscan": "https://hashscan.io/testnet/transaction/0.0.SIM@1765000002.000",
-      "summary": "aggregator bond slashed to the challenger"
+      "txId": "0x39acf02306b905cca8dc1e4e86358b12e51edf081a68455659b1bc46a71b0517",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x39acf02306b905cca8dc1e4e86358b12e51edf081a68455659b1bc46a71b0517",
+      "summary": "challenger revealed the invalid committed signature for claim 1"
     },
     {
       "t": 16000,
+      "scenario": "aggregator_fraud",
+      "kind": "slash",
+      "simulated": false,
+      "guardianState": "AGGREGATING",
+      "rule": null,
+      "txId": "0x39acf02306b905cca8dc1e4e86358b12e51edf081a68455659b1bc46a71b0517",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x39acf02306b905cca8dc1e4e86358b12e51edf081a68455659b1bc46a71b0517",
+      "summary": "aggregator bond slashed to the challenger"
+    },
+    {
+      "t": 16400,
       "scenario": "aggregator_fraud",
       "kind": "batch-post",
       "simulated": true,
@@ -346,16 +357,38 @@
       "rule": null,
       "txId": null,
       "hashscan": null,
-      "summary": "leanVM proof over 2 dual endorsements verified (0xaaed039feae03720…)",
+      "summary": "leanVM proof over 2 dual endorsements verified (0x5d540406359fc762…)",
       "detail": {
-        "proofSha256": "0xaaed039feae03720606edde5d46edc3d97150d4ae2ba6013c7319bb494f5dd55",
+        "proofSha256": "0x5d540406359fc762fffb78af3808622d6d07ba339f9555a7ee10057ae802e77e",
         "n": 2,
-        "proveMs": 126,
+        "proveMs": 123,
         "claimsRoot": "0x891528a2b865dfd07976ac2388a996cf97bc978f3e9416b1fde8757840775fc2"
       }
     },
     {
-      "t": 17900,
+      "t": 16800,
+      "kind": "batch-post",
+      "scenario": "aggregator_fraud",
+      "simulated": false,
+      "guardianState": "AGGREGATING",
+      "rule": null,
+      "txId": "0x33477797d122a0b2c37e451a448b7cabc55ab3170a169c0f53ca7589072349e1",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x33477797d122a0b2c37e451a448b7cabc55ab3170a169c0f53ca7589072349e1",
+      "summary": "honest batch posted to the aggregation pool (all claims valid)"
+    },
+    {
+      "t": 17200,
+      "kind": "release-batch",
+      "scenario": "aggregator_fraud",
+      "simulated": false,
+      "guardianState": "AGGREGATING",
+      "rule": null,
+      "txId": "0xacccadbfc77e54382d1ca71a7e0843b6a5c41b03109b8dd8a2f2992401194bca",
+      "hashscan": "https://hashscan.io/testnet/transaction/0xacccadbfc77e54382d1ca71a7e0843b6a5c41b03109b8dd8a2f2992401194bca",
+      "summary": "honest batch finalized after the challenge window — its claims are now final"
+    },
+    {
+      "t": 19100,
       "scenario": "treasury_rebalance",
       "kind": "guardian",
       "simulated": false,
@@ -366,7 +399,7 @@
       "summary": "idle balance above floor — supply to Bonzo"
     },
     {
-      "t": 18300,
+      "t": 19500,
       "scenario": "treasury_rebalance",
       "kind": "treasury",
       "simulated": true,
@@ -381,7 +414,7 @@
       }
     },
     {
-      "t": 18700,
+      "t": 19900,
       "scenario": "treasury_rebalance",
       "kind": "guardian",
       "simulated": false,
@@ -392,7 +425,7 @@
       "summary": "SIMULATED downgrade — unwind treasury exposure"
     },
     {
-      "t": 19100,
+      "t": 20300,
       "scenario": "treasury_rebalance",
       "kind": "treasury",
       "simulated": true,
@@ -407,7 +440,7 @@
       }
     },
     {
-      "t": 19500,
+      "t": 20700,
       "scenario": "treasury_rebalance",
       "kind": "treasury",
       "simulated": true,

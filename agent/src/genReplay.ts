@@ -52,9 +52,20 @@ function overlayLive(scenario: Scenario, events: RunEvent[], live: ScenarioLive 
     first("lock", live.lock);
     shared(["refund", "slash"], live.settle);
   } else if (scenario === "aggregator_fraud") {
-    first("batch-post", live.batchPost); // the on-chain pool post (the trailing leanVM post has no tx)
+    first("batch-post", live.batchPost); // the on-chain pool post of the fraudulent batch
     shared(["challenge", "slash"], live.challenge);
-    first("batch-post", live.honestBatchPost);
+    // The honest batch + its finalize are separate live txs the scenario engine does not model (its
+    // trailing batch-post is the off-chain leanVM proof, txId null). Inject them as new LIVE events.
+    const gs = events.at(-1)?.guardianState ?? "AGGREGATING";
+    let t = (events.at(-1)?.t ?? 0) + 400;
+    if (live.honestBatchPost) {
+      events.push({ t, kind: "batch-post", scenario, simulated: false, guardianState: gs, rule: null, txId: live.honestBatchPost.txId, hashscan: live.honestBatchPost.hashscan, summary: "honest batch posted to the aggregation pool (all claims valid)" });
+      count++; t += 400;
+    }
+    if (live.finalize) {
+      events.push({ t, kind: "release-batch", scenario, simulated: false, guardianState: gs, rule: null, txId: live.finalize.txId, hashscan: live.finalize.hashscan, summary: "honest batch finalized after the challenge window — its claims are now final" });
+      count++;
+    }
   } else if (scenario === "treasury_rebalance") {
     first("treasury", live.deposit);
     first("treasury", live.withdraw);
