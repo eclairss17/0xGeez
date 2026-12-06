@@ -109,7 +109,7 @@ export class MirrorDataSource implements DataSource {
 
     const hb = status?.runner?.lastHeartbeatMs ?? null;
     const serverNow = status?.serverTimeMs ?? Date.now();
-    const fresh = typeof hb === "number" && serverNow - hb <= 15 * 60 * 1000;
+    const fresh = typeof hb === "number" && serverNow - hb <= 3 * 60 * 1000;
     const replayFlag = status?.replay === true || status?.mode === "replay";
     const online = Boolean(status?.runner?.online) && fresh && status?.kvConfigured !== false && !replayFlag;
     this.online = online;
@@ -136,7 +136,7 @@ export class MirrorDataSource implements DataSource {
     const status = await getJson<StatusResponse>(this.cfg.statusUrl);
     const hb = status?.runner?.lastHeartbeatMs ?? null;
     const serverNow = status?.serverTimeMs ?? Date.now();
-    const fresh = typeof hb === "number" && serverNow - hb <= 15 * 60 * 1000;
+    const fresh = typeof hb === "number" && serverNow - hb <= 3 * 60 * 1000;
     this.online = Boolean(status?.runner?.online) && fresh && status?.kvConfigured !== false && status?.replay !== true;
     return this.online;
   }
