@@ -57,6 +57,7 @@ Enqueues one scenario for the runner. Body:
 | `overcharge` | merchant charges above its commitment | fraud proof → **Refunded** (I2), bond slashed |
 | `cirg_downgrade` | feed a **SIMULATED** corroborated downgrade of the current scheme | guardian → `MIGRATING`, rotate keys |
 | `aggregator_fraud` | aggregator posts a batch with one invalid claim | challenge → aggregator **slashed** |
+| `treasury_rebalance` | supply idle HBAR to Bonzo, then unwind on a simulated downgrade | treasury **deposit** then **withdraw** (above-cap withdraw needs a PQ-endorsed approval on HCS) |
 
 Responses:
 
@@ -65,7 +66,7 @@ Responses:
 { "accepted": true, "id": "job_8f3a...", "scenario": "honest", "queueDepth": 3 }
 
 // 400 invalid enum
-{ "accepted": false, "error": "invalid_scenario", "allowed": ["honest","substitute","overcharge","cirg_downgrade","aggregator_fraud"] }
+{ "accepted": false, "error": "invalid_scenario", "allowed": ["honest","substitute","overcharge","cirg_downgrade","aggregator_fraud","treasury_rebalance"] }
 
 // 429 per-IP rate limit (default: 1 / 10 s, burst 6 / min)
 { "accepted": false, "error": "rate_limited", "retryAfterMs": 7000 }
@@ -125,7 +126,7 @@ runner for the current run. Both are static files served from `dashboard/data/`.
 }
 ```
 
-`kind` ∈ `sign | lock | release-direct | release-batch | batch-post | challenge | slash | refund |
+`kind` ∈ `sign | lock | release-direct | release-batch | batch-post | challenge | slash | refund | treasury |
 guardian | migrate | rotate | heartbeat`.
 
 The page: if `GET /api/status` has `replay: true` (or any non-200), load `replay.json`, render its
