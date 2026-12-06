@@ -9,6 +9,7 @@ import type { TreasuryAdapter } from "../defi/types.js";
 import type { Heartbeat, KvQueue } from "./kvQueue.js";
 
 export interface RunnerDeps {
+  signPrice?: ScenarioDeps["signPrice"]; signServed?: ScenarioDeps["signServed"]; signCharge?: ScenarioDeps["signCharge"];
   chain: ChainAdapter;
   queue: KvQueue;
   key: XmssKey;
@@ -51,6 +52,7 @@ export class RunnerLoop {
       dualSigner: this.d.dualSigner,
       escrowAddr: this.d.escrowAddr,
       storeProof: this.d.storeProof,
+      signPrice: this.d.signPrice, signServed: this.d.signServed, signCharge: this.d.signCharge,
     };
   }
 
