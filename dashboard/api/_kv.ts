@@ -5,6 +5,8 @@
 export const KEYS = {
   queue: "0xgeez:queue", // LPUSH by the API, RPOP by the runner (FIFO)
   heartbeat: "0xgeez:heartbeat", // SET by the runner every 60s
+  job: "0xgeez:job:", // SET by the runner per step (docs/API.md §12); prefix + job id
+  snapshot: "0xgeez:snapshot", // SET by the runner after each job (docs/API.md §13)
 } as const;
 
 export interface ApiReq {
@@ -22,10 +24,14 @@ export function kvConfigured(): boolean {
   return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 }
 
-/** Run one Redis command through the Upstash REST API. Throws on transport/non-2xx. */
-export async function redis(cmd: (string | number)[]): Promise<unknown> {
+/** Read endpoints work with either the read-only or the read-write token. */
+export function kvReadConfigured(): boolean {
+  return Boolean(process.env.UPSTASH_REDIS_REST_URL &&
+    (process.env.UPSTASH_REDIS_REST_READONLY_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN));
+}
+
+async function run(token: string, cmd: (string | number)[]): Promise<unknown> {
   const url = process.env.UPSTASH_REDIS_REST_URL as string;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN as string;
   const r = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -33,6 +39,18 @@ export async function redis(cmd: (string | number)[]): Promise<unknown> {
   });
   if (!r.ok) throw new Error(`kv ${r.status}`);
   return (await r.json() as { result: unknown }).result;
+}
+
+/** Run a Redis command with the read-WRITE token (queue push, rate limit). Throws on transport/non-2xx. */
+export async function redis(cmd: (string | number)[]): Promise<unknown> {
+  return run(process.env.UPSTASH_REDIS_REST_TOKEN as string, cmd);
+}
+
+/** Run a Redis command on the READ path with the least-privilege read-only token (docs/API.md §14),
+ *  falling back to the read-write token when no read-only token is configured. */
+export async function redisRead(cmd: (string | number)[]): Promise<unknown> {
+  const token = process.env.UPSTASH_REDIS_REST_READONLY_TOKEN || (process.env.UPSTASH_REDIS_REST_TOKEN as string);
+  return run(token, cmd);
 }
 
 export function clientIp(req: ApiReq): string {
