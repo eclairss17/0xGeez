@@ -49,5 +49,28 @@
     "aWHBAR": "0xe65dAF55D9A2F7768bdd27d430726b2Df7144636",
     "whbar": "0x0000000000000000000000000000000000003ad2"
   },
-  "redeployedAtIso": "2026-12-04T23:20:35.067Z"
+  "redeployedAtIso": "2026-12-04T23:20:35.067Z",
+  "agents": {
+    "AGENT_2": {
+      "address": "0x059d1912158d50470cb9a432363035eedfeb5a86",
+      "wotsRoot": "0xe2ac1809bbe107723de4dd00487b5d242976270a5fa1e9afbad8b04ae8bf3dd5",
+      "leanPk": "0xc4be779b20a38a1ed5c76ff7c53a9d6a5c10e7b8de29da90206aafb59f26218a",
+      "txHash": "0x39f47e8a6c82b7f952cfc150a36d1448437137240ae682d61729eb54908c5b87",
+      "hashscan": "https://hashscan.io/testnet/transaction/0x39f47e8a6c82b7f952cfc150a36d1448437137240ae682d61729eb54908c5b87"
+    },
+    "AGENT_3": {
+      "address": "0xee39f3939cb898046a60f90dbdba5d8f6a28dc55",
+      "wotsRoot": "0x9ebe0a326d1807cb42be8c7911128a8df50bbfadb33932e8d6672e5b65d113fb",
+      "leanPk": "0x8d474b67ddf6c2452e247924b4db82e5f5ea3dc3f46f818d3f44699c6892ce6a",
+      "txHash": "0xfa3579c3452c2845df79e2adadd0eb37ec91f59d4e943cb4689a4cbd987d3c40",
+      "hashscan": "https://hashscan.io/testnet/transaction/0xfa3579c3452c2845df79e2adadd0eb37ec91f59d4e943cb4689a4cbd987d3c40"
+    },
+    "AGENT_4": {
+      "address": "0x79ba9e2e9245c1a4af23ced9771b4676f8ba3f01",
+      "wotsRoot": "0x5d8458ec4964fd346d33cb898b14e55ca0f46bd57dd4e5218736336d5cebe5bd",
+      "leanPk": "0x1fc47b4e072871cc18a1559a27297f74e3d3db547e9c555c1163343bf7a9a1cc",
+      "txHash": "0xe3b2e62a94b9d1fb96b19d8035a48d67a963bd25b185cbe322d37c361e9f0b96",
+      "hashscan": "https://hashscan.io/testnet/transaction/0xe3b2e62a94b9d1fb96b19d8035a48d67a963bd25b185cbe322d37c361e9f0b96"
+    }
+  }
 }

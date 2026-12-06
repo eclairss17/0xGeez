@@ -13,6 +13,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "register": "tsx src/register.ts",
+    "register:agents": "tsx src/registerAgents.ts",
     "redeploy": "tsx src/redeploy.ts",
     "replay": "tsx src/genReplay.ts",
     "smoke:testnet": "tsx src/smoke.ts"
