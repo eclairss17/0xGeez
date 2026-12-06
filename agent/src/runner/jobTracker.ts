@@ -13,17 +13,19 @@ export interface JobEvent { name: string; args: Record<string, string> }
 
 export interface JobStep {
   label: string;
+  kind: string;               // RunEvent kind (the frontend maps progress on this), e.g. "lock"
   fn: string;                 // contract function, or "" for off-chain steps
   status: StepStatus;
-  txHash: string | null;
-  hashscanUrl: string | null;
-  from: string | null;
-  to: string | null;
+  txId: string | null;        // 0x EVM tx hash (consistent with RunEvent / live.json), null off-chain
+  hashscan: string | null;
+  from: string | null;        // real EVM sender from the receipt (not a role label)
+  to: string | null;          // real EVM recipient (the contract) from the receipt
   amountTinybar: string | null;
   amountHbar: string | null;
   feeTinybar: string | null;
   events: JobEvent[];
-  error: string | null;
+  reason: string | null;      // decoded revert reason when status === "failed"
+  simulated: boolean;
   cryptoNote: string | null;
 }
 
@@ -84,16 +86,18 @@ const CRYPTO_NOTE: Partial<Record<EventKind, string>> = {
 
 /** A JobStep seeded from a RunEvent, before on-chain enrichment. */
 export function baseStep(e: RunEvent): JobStep {
-  const txHash = typeof e.txId === "string" && e.txId.startsWith("0x") ? e.txId : null;
+  const txId = typeof e.txId === "string" && e.txId.startsWith("0x") ? e.txId : null;
   return {
     label: e.summary,
+    kind: e.kind,
     fn: FN_BY_KIND[e.kind] ?? "",
     status: "pending",
-    txHash,
-    hashscanUrl: txHash ? e.hashscan : null,
+    txId,
+    hashscan: txId ? e.hashscan : null,
     from: null, to: null, amountTinybar: null, amountHbar: null, feeTinybar: null,
     events: [],
-    error: null,
+    reason: null,
+    simulated: e.simulated,
     cryptoNote: CRYPTO_NOTE[e.kind] ?? null,
   };
 }
@@ -131,7 +135,7 @@ export function decodeRevertReason(abis: AbiLike[], errorData?: string | null): 
   return errorData.startsWith("0x") ? null : errorData;
 }
 
-export type StepEnrichment = Pick<JobStep, "from" | "to" | "amountTinybar" | "amountHbar" | "feeTinybar" | "events" | "status" | "error">;
+export type StepEnrichment = Pick<JobStep, "from" | "to" | "amountTinybar" | "amountHbar" | "feeTinybar" | "events" | "status" | "reason">;
 
 /** Build a step's on-chain fields from the real receipt + mirror result. `confirmed` requires SUCCESS. */
 export function enrichStep(receipt: ReceiptLike, mirror: MirrorResultLike | null, abis: AbiLike[]): StepEnrichment {
@@ -146,7 +150,7 @@ export function enrichStep(receipt: ReceiptLike, mirror: MirrorResultLike | null
     feeTinybar,
     events: decodeEvents(receipt.logs, abis),
     status: succeeded ? "confirmed" : "failed",
-    error: succeeded ? null : decodeRevertReason(abis, mirror?.error_message) ?? "transaction reverted",
+    reason: succeeded ? null : decodeRevertReason(abis, mirror?.error_message) ?? "transaction reverted",
   };
 }
 
@@ -180,9 +184,9 @@ export class JobTracker {
     for (const e of events) {
       const step = baseStep(e);
       this.rec.steps.push(step);
-      if (step.txHash) {
-        try { Object.assign(step, await enrich(step.txHash)); }
-        catch (err) { step.status = "failed"; step.error = (err as Error).message; }
+      if (step.txId) {
+        try { Object.assign(step, await enrich(step.txId)); }
+        catch (err) { step.status = "failed"; step.reason = (err as Error).message; }
       } else {
         step.status = "confirmed";
       }
@@ -190,7 +194,7 @@ export class JobTracker {
     }
     const failedStep = this.rec.steps.find((s) => s.status === "failed");
     this.rec.status = failedStep ? "failed" : "done";
-    if (failedStep) this.rec.error = failedStep.error ?? "a step failed";
+    if (failedStep) this.rec.error = failedStep.reason ?? "a step failed";
     await this.flush();
   }
 
@@ -201,7 +205,7 @@ export class JobTracker {
     this.rec.status = "failed";
     this.rec.error = reason ?? (err as Error).message ?? "job failed";
     const last = this.rec.steps.at(-1);
-    if (last && last.status === "pending") { last.status = "failed"; last.error = this.rec.error; }
+    if (last && last.status === "pending") { last.status = "failed"; last.reason = this.rec.error; }
     await this.flush();
   }
 }

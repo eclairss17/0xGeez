@@ -28,13 +28,13 @@ describe("enrichStep — real receipt + mirror, confirmed only on SUCCESS", () =
     expect(en.amountHbar).toBe("0.001");
     expect(en.feeTinybar).toBe("500000"); // 100000 gas * 50e9 weibar / 1e10 = 500000 tinybar
     expect(en.events).toEqual([{ name: "Locked", args: { id: "0x1", amount: "100" } }]);
-    expect(en.error).toBeNull();
+    expect(en.reason).toBeNull();
   });
 
   it("marks failed with a decoded custom-error reason when the mirror reports a revert", () => {
     const en = enrichStep(receipt(0), { result: "CONTRACT_REVERT_EXECUTED", error_message: "0x1234abcd" }, [abi]);
     expect(en.status).toBe("failed");
-    expect(en.error).toBe("InsufficientBond");
+    expect(en.reason).toBe("InsufficientBond");
   });
 
   it("never confirms when the mirror result is not SUCCESS even if the EVM status is 1", () => {
@@ -61,7 +61,7 @@ describe("decodeRevertReason", () => {
 });
 
 describe("JobTracker — writes after every step", () => {
-  const confirmedEnrich: StepEnrichment = { from: "0xA", to: "0xB", amountTinybar: "100000", amountHbar: "0.001", feeTinybar: "500000", events: [{ name: "Locked", args: {} }], status: "confirmed", error: null };
+  const confirmedEnrich: StepEnrichment = { from: "0xA", to: "0xB", amountTinybar: "100000", amountHbar: "0.001", feeTinybar: "500000", events: [{ name: "Locked", args: {} }], status: "confirmed", reason: null };
 
   it("records running -> each step -> done, persisting after each step; off-chain steps confirm, on-chain enrich", async () => {
     const writes: JobRecord[] = [];
@@ -71,8 +71,8 @@ describe("JobTracker — writes after every step", () => {
     const last = writes.at(-1)!;
     expect(last.status).toBe("done");
     expect(last.steps).toHaveLength(2);
-    expect(last.steps[0]).toMatchObject({ txHash: null, status: "confirmed", fn: "" }); // off-chain guardian
-    expect(last.steps[1]).toMatchObject({ txHash: "0xhash", fn: "lock", status: "confirmed", from: "0xA", amountTinybar: "100000" });
+    expect(last.steps[0]).toMatchObject({ txId: null, status: "confirmed", fn: "", kind: "guardian" }); // off-chain guardian
+    expect(last.steps[1]).toMatchObject({ txId: "0xhash", kind: "lock", fn: "lock", status: "confirmed", from: "0xA", amountTinybar: "100000" });
     expect(writes.length).toBeGreaterThanOrEqual(4); // running + per-step (2) + done
     expect(writes.some((w) => w.status === "running")).toBe(true);
   });
@@ -80,12 +80,13 @@ describe("JobTracker — writes after every step", () => {
   it("a reverted on-chain step makes the job failed with the step's decoded reason", async () => {
     const writes: JobRecord[] = [];
     const t = new JobTracker("job_2", "aggregator_fraud", async (rec) => { writes.push(structuredClone(rec)); });
-    const failEnrich: StepEnrichment = { ...confirmedEnrich, status: "failed", error: "InsufficientBond" };
+    const failEnrich: StepEnrichment = { ...confirmedEnrich, status: "failed", reason: "InsufficientBond" };
     await t.recordRun([ev({ kind: "batch-post", txId: "0xbad", hashscan: "h", summary: "post" })], async () => failEnrich);
     const last = writes.at(-1)!;
     expect(last.status).toBe("failed");
     expect(last.error).toBe("InsufficientBond");
     expect(last.steps[0].status).toBe("failed");
+    expect(last.steps[0].reason).toBe("InsufficientBond");
   });
 
   it("fail() decodes a thrown custom error", async () => {

@@ -308,19 +308,21 @@ derived entirely from the real Hedera receipt + mirror node — nothing is hard-
   "steps": [
     {
       "label": "agent escrowed the payment (lock)",
+      "kind": "lock",                   // RunEvent kind — the frontend maps progress on this
       "fn": "lock",                     // contract function, or "" for off-chain steps (sign/guardian)
       "status": "confirmed",            // pending | confirmed | failed  — confirmed ONLY after receipt SUCCESS
-      "txHash": "0x…",                  // null for off-chain steps
-      "hashscanUrl": "https://hashscan.io/testnet/transaction/0x…", // null if txHash null
-      "from": "0x…",                    // receipt.from (real sender)
-      "to": "0x…",                      // receipt.to (contract called)
+      "txId": "0x…",                    // 0x EVM tx hash (same field name as live.json/replay.json); null off-chain
+      "hashscan": "https://hashscan.io/testnet/transaction/0x…", // null if txId null
+      "from": "0x…",                    // real EVM sender from the receipt (not a role label)
+      "to": "0x…",                      // real EVM recipient (the contract) from the receipt
       "amountTinybar": "100000",        // HBAR moved, from the mirror contract-result / transfers (not hard-coded)
       "amountHbar": "0.001",            // amountTinybar / 1e8, convenience
       "feeTinybar": "4231000",          // gas fee from the receipt: gasUsed * effectiveGasPrice (weibar→tinybar)
       "events": [                       // decoded from receipt.logs via the contract ABIs
         { "name": "Locked", "args": { "id": "0x…", "merchant": "0x…" } }
       ],
-      "error": null,                    // decoded custom-error reason when this step's status === "failed"
+      "reason": null,                   // decoded revert reason when this step's status === "failed"
+      "simulated": false,               // mirrors the RunEvent's simulated flag
       "cryptoNote": "WOTS+ one-time endorsement is verified on-chain before release"
     }
   ]
@@ -335,12 +337,15 @@ derived entirely from the real Hedera receipt + mirror node — nothing is hard-
 
 Step semantics:
 - `status` is `pending` until the step's transaction receipt reports **SUCCESS**; only then does it become
-  `confirmed`. A reverted/failed transaction sets `failed` and fills `error` with the decoded custom-error
+  `confirmed`. A reverted/failed transaction sets `failed` and fills `reason` with the decoded custom-error
   reason (e.g. `InsufficientBond`, `SigMismatch`) from the mirror `error_message` / the contract ABIs.
-- Off-chain steps (signing, guardian decisions) have `txHash: null`, `fn: ""`, and go straight to
-  `confirmed` with `amount*/fee`/`from`/`to` null.
-- `amountTinybar` / `from` / `to` / `feeTinybar` / `events` are read from the real receipt + mirror node
-  (`/api/v1/contracts/results/{hash}`), never hard-coded. Any field the mirror does not provide is `null`.
+  (The frontend may also treat `queued`/`active` as in-progress; the runner emits only
+  `pending`/`confirmed`/`failed`.)
+- Off-chain steps (signing, guardian decisions) have `txId: null`, `fn: ""`, `simulated` as recorded, and go
+  straight to `confirmed` with `amount*`/`fee`/`from`/`to` null.
+- `from` / `to` are the **real EVM addresses** from the receipt (sender → contract), not role labels; the
+  dashboard may map them to roles. `amountTinybar` / `feeTinybar` / `events` are read from the real receipt +
+  mirror node (`/api/v1/contracts/results/{hash}`), never hard-coded. Any field the mirror does not provide is `null`.
 
 ---
 
