@@ -10,19 +10,25 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  AbiCoder, Contract, JsonRpcProvider, Wallet, keccak256, toUtf8Bytes, type InterfaceAbi,
+  AbiCoder, Contract, JsonRpcProvider, Wallet, keccak256, toUtf8Bytes, hexlify, randomBytes, type InterfaceAbi,
 } from "ethers";
 import { loadOrCreateAgentKey } from "./agentKey.js";
 import { LeafStore } from "./keystore/leafStore.js";
+import { DualSigner } from "./crypto/dualSigner.js";
 import { SimulatedChain, type ChainAdapter } from "./swarm/chain.js";
 import { LiveChain } from "./hedera/liveChain.js";
 import { DEMO_GAS, type ScenarioDeps } from "./swarm/scenario.js";
 import { RunnerLoop } from "./runner/loop.js";
 import { HttpKvQueue, InMemoryKvQueue, type KvQueue } from "./runner/kvQueue.js";
 import { buildSnapshot } from "./swarm/snapshot.js";
+import { MockTreasuryAdapter, type TreasuryAdapter } from "./defi/types.js";
+import { BonzoTreasuryAdapter, WETH_GATEWAY_ABI, ATOKEN_ABI, type GatewayLike, type ATokenLike } from "./defi/bonzo.js";
+import { pollAll, emptyState, type WatchState } from "./evidence/watch.js";
+import { loadRoles, resolveRole } from "./accounts.js";
+import type { EvidenceVerdict } from "./guardian/types.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const POLL_MS = 3_000, HEARTBEAT_MS = 60_000, AMBIENT_MS = 600_000;
+const POLL_MS = 3_000, HEARTBEAT_MS = 60_000, AMBIENT_MS = 600_000, EVIDENCE_MS = 600_000;
 const SPEND_CAP = BigInt(process.env.SPEND_CAP_TINYBAR ?? "2000000000"); // 20 HBAR default
 const PER_SCENARIO = BigInt(process.env.PER_SCENARIO_TINYBAR ?? "200000000"); // 2 HBAR estimate
 
@@ -57,23 +63,30 @@ async function main(): Promise<void> {
 
   let chain: ChainAdapter;
   let merchant: string;
+  let treasury: TreasuryAdapter;
   const signers: Pick<ScenarioDeps, "signPrice" | "signServed" | "signCharge"> = {};
 
   if (live) {
     const provider = new JsonRpcProvider(deployments.jsonRpc, deployments.chainId);
     const key = env.OPERATOR_KEY.startsWith("0x") ? env.OPERATOR_KEY : `0x${env.OPERATOR_KEY}`;
     const wallet = new Wallet(key, provider);
-    merchant = wallet.address; // operator doubles as the merchant counterparty for the demo
+    const roles = loadRoles(env);
+    const merchantAcct = resolveRole(roles, "MERCHANT", "OPERATOR");
+    const merchantWallet = merchantAcct ? merchantAcct.wallet(provider) : wallet;
+    merchant = merchantWallet.address; // distinct funded MERCHANT account when present, else OPERATOR
     const escrow = new Contract(escrowAddr!, artifactAbi("Escrow"), wallet);
     const pool = new Contract(deployments.contracts.AggregationPool.address, artifactAbi("AggregationPool"), wallet);
     chain = new LiveChain(escrow, pool, deployments.explorer);
+    const gw = new Contract(deployments.defi.wethGateway, WETH_GATEWAY_ABI, wallet) as unknown as GatewayLike;
+    const aToken = new Contract(deployments.defi.aWHBAR, ATOKEN_ABI, wallet) as unknown as ATokenLike;
+    treasury = new BonzoTreasuryAdapter({ gateway: gw, aToken, lendingPool: deployments.defi.lendingPool, gatewayAddress: deployments.defi.wethGateway, onBehalfOf: wallet.address, explorer: deployments.explorer });
 
     const abi = AbiCoder.defaultAbiCoder();
     const chainId = BigInt(deployments.chainId);
     const PRICE = keccak256(toUtf8Bytes("0xgeez/price/v1"));
     const SERVED = keccak256(toUtf8Bytes("0xgeez/served/v1"));
     const CHARGE = keccak256(toUtf8Bytes("0xgeez/charge/v1"));
-    const sign = (digest: string) => wallet.signingKey.sign(digest).serialized;
+    const sign = (digest: string) => merchantWallet.signingKey.sign(digest).serialized;
     signers.signPrice = async (rd, mp) => sign(keccak256(abi.encode(["bytes32", "uint256", "address", "address", "bytes32", "uint256"], [PRICE, chainId, escrowAddr, merchant, rd, mp])));
     signers.signServed = async (id, served) => sign(keccak256(abi.encode(["bytes32", "uint256", "address", "bytes32", "bytes32"], [SERVED, chainId, escrowAddr, id, served])));
     signers.signCharge = async (id, charged) => sign(keccak256(abi.encode(["bytes32", "uint256", "address", "bytes32", "uint256"], [CHARGE, chainId, escrowAddr, id, charged])));
@@ -81,6 +94,7 @@ async function main(): Promise<void> {
   } else {
     chain = new SimulatedChain();
     merchant = "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf";
+    treasury = new MockTreasuryAdapter(0n);
     console.log("[runner] SIMULATED mode (not deployed/funded): runs label as REPLAY");
   }
 
@@ -88,13 +102,36 @@ async function main(): Promise<void> {
     ? new HttpKvQueue(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN)
     : new InMemoryKvQueue();
 
+  const leanPath = join(ROOT, "agent", ".keys", "lean.json");
+  const leanSeed = existsSync(leanPath) ? JSON.parse(readFileSync(leanPath, "utf8")).seed : hexlify(randomBytes(32));
+  if (!existsSync(leanPath)) { mkdirSync(join(ROOT, "agent", ".keys"), { recursive: true }); writeFileSync(leanPath, JSON.stringify({ seed: leanSeed }), { mode: 0o600 }); }
+  const dualSigner = await DualSigner.create(agent.key, leanSeed, leafStore); // cached; leanXMSS keygen ~11s
+  const proofsDir = join(ROOT, "agent", "data", "proofs");
+  const storeProof = async (batchId: number, p: { proofBase64: string; proofSha256: string; n: number; proveMs: number }) => {
+    await queue.setProof(batchId, p).catch((e) => console.error("[runner] setProof:", e.message));
+    mkdirSync(proofsDir, { recursive: true });
+    writeFileSync(join(proofsDir, `${batchId}.json`), JSON.stringify(p));
+  };
+
   const loop = new RunnerLoop({
     chain, key: agent.key, reserveLeaf: () => leafStore.reserve(),
     agentAddress: deployments.deployer ?? merchant, merchant, gas: DEMO_GAS, simulatedDowngrade: downgrade,
     spendCapTinybar: SPEND_CAP, perScenarioTinybar: PER_SCENARIO, queue,
+    treasury, dualSigner, escrowAddr: escrowAddr ?? undefined, storeProof,
     writeLive: (r) => writeFileSync(join(dataDir, "live.json"), JSON.stringify(r, null, 2) + "\n"),
     ...signers,
   });
+
+  const watchState: WatchState = emptyState();
+  let liveEvidence: EvidenceVerdict[] = [];
+  const fetchAdapter = async (url: string, init?: { headers?: Record<string, string> }) => {
+    const r = await fetch(url, init);
+    return { status: r.status, headers: { get: (n: string) => r.headers.get(n) }, json: () => r.json(), text: () => r.text() };
+  };
+  const pollEvidence = async () => {
+    try { liveEvidence = await pollAll(fetchAdapter, watchState); console.log(`[runner] evidence: ${liveEvidence.length} live verdicts`); }
+    catch (e) { console.error("[runner] evidence:", (e as Error).message); }
+  };
 
   const cirgFixture = JSON.parse(readFileSync(join(ROOT, "agent", "src", "evidence", "fixtures", "cirg-statement-1.json"), "utf8"));
   const contractsMap: Record<string, string> = {};
@@ -109,7 +146,12 @@ async function main(): Promise<void> {
       deployment: { hcsTopicId: deployments.hcs?.auditTopicId ?? null, contracts: contractsMap, mirrorBase: deployments.mirrorNode },
       cirgFixture,
       downgradeFixture: downgrade,
-    });
+    }) as { evidence: Array<{ id: string; source: string; provenance: string; scheme: string; direction: string; practical: boolean; summary: string; simulated: boolean }> };
+    for (const v of liveEvidence) {
+      if (!snap.evidence.some((x) => x.id === v.id)) {
+        snap.evidence.push({ id: v.id, source: v.source, provenance: v.provenance, scheme: v.scheme, direction: v.direction, practical: v.practical, summary: v.summary ?? "", simulated: false });
+      }
+    }
     writeFileSync(join(dataDir, "snapshot.json"), JSON.stringify(snap, null, 2) + "\n");
   };
 
@@ -120,23 +162,27 @@ async function main(): Promise<void> {
   };
 
   if (process.env.RUNNER_ONCE === "1") {
-    await loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message));
+    await pollEvidence();
+    if (!live) await loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message));
     await beat();
     console.log("[runner] RUNNER_ONCE complete; spent", loop.spentTinybar.toString(), "tinybar");
     return;
   }
 
+  await pollEvidence();
   await beat();
-  await loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message));
+  if (!live) await loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message));
   const timers = [
-    setInterval(() => void loop.tick().catch((e) => console.error("[runner] tick:", e.message)), POLL_MS),
+    setInterval(() => void loop.tick().catch((e) => console.error("[runner] tick:", e.message)), POLL_MS), // judge-click jobs
     setInterval(() => void beat(), HEARTBEAT_MS),
-    setInterval(() => void loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message)), AMBIENT_MS),
+    setInterval(() => void pollEvidence(), EVIDENCE_MS),
   ];
+  // Ambient rounds only in SIMULATED mode; LIVE runs scenarios only when a judge clicks (no ambient spend).
+  if (!live) timers.push(setInterval(() => void loop.ambientRound().catch((e) => console.error("[runner] ambient:", e.message)), AMBIENT_MS));
   const stop = () => { timers.forEach(clearInterval); console.log("\n[runner] stopped"); process.exit(0); };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
-  console.log(`[runner] polling every ${POLL_MS / 1000}s; cap ${SPEND_CAP} tinybar. Ctrl-C to stop.`);
+  console.log(`[runner] polling every ${POLL_MS / 1000}s; cap ${SPEND_CAP} tinybar; ambient ${live ? "off (live)" : "on (sim)"}. Ctrl-C to stop.`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
