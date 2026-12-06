@@ -2,40 +2,61 @@
 
 **Gas-Efficient Endorsements for ZK-aggregated agents — quantum-safe payments for AI agents on Hedera.**
 
-AI agents are starting to pay for things on their own. 0xGeez lets them do it with post-quantum,
-hash-based signatures, batches those signatures so on-chain verification does not become a gas cliff,
-binds every payment to the exact request it pays for (so a cheating merchant is refunded on-chain), and
-runs a deterministic guardian that decides when to batch, when to migrate signature schemes, and when to
-rotate keys — logging every decision to Hedera Consensus Service.
+AI agents are starting to pay for things on their own, and the signatures that authorize those payments
+have an expiry date. The post-quantum signatures meant to replace ECDSA are large and **expensive to
+verify on-chain** — kilobytes each, hundreds of thousands of gas — so an agent can't realistically put
+one behind every payment. **0xGeez makes quantum-safe authorization affordable on-chain:** it authorizes
+each agent payment with a hash-based WOTS+/XMSS signature the Hedera EVM verifies in **~108k gas**,
+aggregates many agents' signatures with a **leanVM** transparent STARK so the per-signature cost
+collapses, and wraps both in a crypto-agility guardian that migrates schemes on graded evidence.
+
+Escrow, merchant bonds and fraud proofs are in the system, but those are **standard building blocks** —
+they are not the claim. The contribution is the post-quantum **authorization** layer and its cost.
 
 > **Status:** active development. Everything runs on Hedera **testnet**. Inputs that model an event
-> rather than observe one are labelled **SIMULATED**.
+> rather than observe one are labelled **SIMULATED**. All numbers below match
+> [docs/BENCHMARKS.md](docs/BENCHMARKS.md) (gas on a local EVM; wall-clock on a shared 8-core box).
 
 - **Live demo:** _<live link — added at submission>_
-- **Benchmarks:** [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · **Concepts:** [docs/CONCEPTS.md](docs/CONCEPTS.md) · **Design:** [docs/DESIGN.md](docs/DESIGN.md)
+- **What's new:** [docs/NOVELTY.md](docs/NOVELTY.md) · **Benchmarks:** [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · **Crypto:** [docs/CRYPTO.md](docs/CRYPTO.md) · **Design:** [docs/DESIGN.md](docs/DESIGN.md)
 
 ---
 
-## The 60-second version
+## What's new — five contributions
 
-An agent locks HBAR into an **escrow** contract, bound to a request digest and the merchant's signed
-price. To release the payment, the agent signs the payment id with a **hash-based WOTS+/XMSS** one-time
-key that the Hedera EVM verifies directly — no lattice assumption, no trusted setup. Each payment is
-**dual-endorsed**: the same digest is also signed with **leanXMSS** and folded off-chain by a **leanVM**
-recursive STARK watcher that aggregates and verifies the batch (the payment and fraud scenarios settle on
-Hedera testnet today — see [Live on testnet](#live-on-testnet)). When gas per
-signature rises, the guardian routes payments through an
-**optimistic aggregation pool**: the aggregator bonds and posts one 32-byte root for a whole batch,
-publishes the signatures to **HCS**, and anyone can slash a bad batch by submitting a single signature to
-the on-chain verifier. If a merchant serves the wrong thing or overcharges, its own signed commitment is
-the **fraud proof** that refunds the agent and slashes the merchant's bond.
+Each with a measured number and the bench file behind it. To our knowledge these are not available
+together elsewhere; see [docs/NOVELTY.md](docs/NOVELTY.md) for prior art and honest limits.
 
-Over all of it sits a **deterministic guardian**: a four-state machine whose transitions are pure
-functions of graded evidence, model-checked in TLA+. When research lowers confidence in the current
-scheme — on CIRG- or Lean-grade, corroborated, *practical* evidence — it migrates to a hash-based
-alternative. The real Nov 30 2026 Module-LWE result is CIRG-grade but galactic, so a correct guardian
-reads it and does **not** migrate. A language model narrates each decision for the dashboard; it never
-chooses the move.
+1. **On-chain post-quantum authorization.** Each payment is authorized by a keccak **WOTS+/XMSS** one-time
+   signature the Hedera EVM verifies — and whose leaf it burns — in **~108k gas** (h=10, median over 1,000
+   random messages; ~170k for the full EOA transaction). 2,471-byte signature, 64-byte key; security rests
+   only on keccak pre-image resistance (Grover), the one assumption the Nov 30 2026 Module-LWE result does
+   not touch. [`gas-wots.json`](bench/results/gas-wots.json), [`comparison.json`](bench/results/comparison.json), [docs/CRYPTO.md](docs/CRYPTO.md).
+2. **leanVM signature aggregation.** A leanVM transparent recursive STARK folds **~195 signatures/s** into
+   one **near-constant 163–197 KB proof** (N=16→512), decoded and verified in **16–19 ms**. Per-signature
+   authorization gas drops **62× at a batch of 64** (up to ~997× at 1024); byte break-even **≈73**, gas
+   break-even **N=2** to authorize / **N=4** to settle. [`leanvm.json`](bench/results/leanvm.json), [`cost-curve.json`](bench/results/cost-curve.json).
+3. **Dual endorsement.** Every payment is signed over one shared digest by both schemes — WOTS+ for
+   on-chain enforcement and leanXMSS for off-chain aggregation — at **112 ms/payment**, so the aggregate
+   attests exactly the payments that settle. [`dual-sign.json`](bench/results/dual-sign.json), [docs/DESIGN.md §4](docs/DESIGN.md#4-the-two-tier-design).
+4. **Crypto-agility guardian.** A deterministic four-state machine, **model-checked in TLA+/TLC** (no
+   deadlock, no thrash, ALERT always escapable). The **real** Nov 30 CIRG statement is galactic, so it
+   triggers **no migration**; a clearly-labelled **simulated**, corroborated, practical downgrade makes it
+   migrate to leanSPHINCS. That scheme switch is a **logged decision** — Hedera has no STARK verifier, so
+   leanSPHINCS/leanVM is not enforced on-chain. [`guardian-keystore.json`](bench/results/guardian-keystore.json), [`spec/Guardian.tla`](spec/Guardian.tla), [docs/DESIGN.md §7–§8](docs/DESIGN.md#7-the-guardian).
+5. **Stateful-key safety.** One-time keys are made safe to use: an on-chain used-leaf bitmap plus a
+   crash-safe write-ahead keystore, **SIGKILL-tested with no leaf ever reused** (recovery 1.28 ms), and a
+   **32-byte master seed in place of a 2.19 MB per-leaf store (68,608× at h=10)**. [`signer.json`](bench/results/signer.json), [`guardian-keystore.json`](bench/results/guardian-keystore.json), [docs/CRYPTO.md §5–§6](docs/CRYPTO.md#5-key-compaction-from-a-32-byte-master-seed).
+
+## How a payment flows (the standard building blocks)
+
+An agent locks HBAR into an **escrow** bound to a request digest and the merchant's signed price, then
+releases it with its WOTS+ endorsement (direct, or carried in a finalized aggregation batch). A cheating
+merchant is refuted on-chain by its own signed commitment and its bond is slashed; an aggregator that
+posts a bad batch is slashed when anyone submits the one offending signature to the verifier. Measured
+gas for these pieces — lock 180k, direct release 112k, batch release 65k, fraud refund+slash ~73k — is in
+[`gas-escrow-pool.json`](bench/results/gas-escrow-pool.json). These mechanisms are well understood; 0xGeez
+uses them to carry the post-quantum authorization above, not as the novelty.
 
 ---
 
