@@ -59,6 +59,12 @@ await page.waitForTimeout(1600);
 await page.screenshot({ path: `${outDir}11-benchmarks.png`, fullPage: true });
 console.log("saved 11-benchmarks.png");
 
+// Protocol page
+await page.goto(ds ? `${origin}/protocol?ds=${ds}` : `${origin}/protocol`, { waitUntil: "networkidle" });
+await page.waitForTimeout(2600);
+await page.screenshot({ path: `${outDir}12-protocol.png`, fullPage: true });
+console.log("saved 12-protocol.png");
+
 await browser.close();
 await new Promise((res) => server.httpServer.close(res));
 console.log("done");
