@@ -35,7 +35,7 @@
       "signature_bytes": 65,
       "public_key_bytes": 33,
       "onchain_verify_gas": "3275 (median, local EVM; precompile base 3000)",
-      "quantum_assumption": "ECDLP — fully broken by Shor",
+      "quantum_assumption": "ECDLP, fully broken by Shor",
       "status": "MEASURED",
       "source": "bench/results/gas-ecrecover.json, gas-ecrecover-samples.csv (200 samples)",
       "source_verified": true
@@ -45,8 +45,8 @@
       "family": "elliptic-curve",
       "signature_bytes": 64,
       "public_key_bytes": 32,
-      "onchain_verify_gas": "— (HIP-632 system contract; exact gas not independently verified)",
-      "quantum_assumption": "ECDLP — fully broken by Shor",
+      "onchain_verify_gas": "n/a (HIP-632 system contract; exact gas not independently verified)",
+      "quantum_assumption": "ECDLP, fully broken by Shor",
       "status": "CITED",
       "source": "HIP-632 (Hedera). Sizes are standard Ed25519 (RFC 8032).",
       "source_verified": false
@@ -56,8 +56,8 @@
       "family": "structured lattice (Module-LWE/SIS)",
       "signature_bytes": 2420,
       "public_key_bytes": 1312,
-      "onchain_verify_gas": "— (no verified EVM verifier figure)",
-      "quantum_assumption": "Module-LWE — confidence lowered by Anthropic Nov 30 (CIRG: galactic, not practical)",
+      "onchain_verify_gas": "n/a (no verified EVM verifier figure)",
+      "quantum_assumption": "Module-LWE, confidence lowered by Anthropic Nov 30 (CIRG: galactic, not practical)",
       "status": "CITED",
       "source": "NIST FIPS 204 (ML-DSA), parameter set ML-DSA-44",
       "source_verified": false
@@ -67,8 +67,8 @@
       "family": "structured lattice (Module-LWE/SIS)",
       "signature_bytes": 3309,
       "public_key_bytes": 1952,
-      "onchain_verify_gas": "— (no verified EVM verifier figure)",
-      "quantum_assumption": "Module-LWE — confidence lowered by Anthropic Nov 30 (CIRG: galactic, not practical)",
+      "onchain_verify_gas": "n/a (no verified EVM verifier figure)",
+      "quantum_assumption": "Module-LWE, confidence lowered by Anthropic Nov 30 (CIRG: galactic, not practical)",
       "status": "CITED",
       "source": "NIST FIPS 204 (ML-DSA), parameter set ML-DSA-65",
       "source_verified": false
@@ -78,8 +78,8 @@
       "family": "structured lattice (NTRU)",
       "signature_bytes": 666,
       "public_key_bytes": 897,
-      "onchain_verify_gas": "— (no verified EVM verifier figure)",
-      "quantum_assumption": "NTRU/Ring-SIS — lattice family; see Anthropic Nov 30 context",
+      "onchain_verify_gas": "n/a (no verified EVM verifier figure)",
+      "quantum_assumption": "NTRU/Ring-SIS, lattice family; see Anthropic Nov 30 context",
       "status": "CITED",
       "source": "Falcon spec / NIST FN-DSA (FIPS 206 draft). Signature ~652-666 B (compressed, variable).",
       "source_verified": false
@@ -89,7 +89,7 @@
       "family": "hash-based (stateless)",
       "signature_bytes": 17088,
       "public_key_bytes": 32,
-      "onchain_verify_gas": "— (EIP-8288 claims a per-claim aggregated cost; exact figure not independently verified)",
+      "onchain_verify_gas": "n/a (EIP-8288 claims a per-claim aggregated cost; exact figure not independently verified)",
       "quantum_assumption": "hash preimage resistance (Grover-only)",
       "status": "CITED",
       "source": "NIST FIPS 205 (SLH-DSA), 128f parameter set; EIP-8288 for aggregation claims",
@@ -107,6 +107,6 @@
       "source_verified": false
     }
   ],
-  "headline": "0xGeez's on-chain primitive (keccak WOTS+) verifies a post-quantum signature in ~108k gas (measured) and rests only on hash preimage resistance — the one assumption the Nov 30 Module-LWE result does not touch. Lattice schemes (ML-DSA/Falcon) have smaller or comparable signatures but carry the assumption whose long-term confidence just dropped, and have no verified cheap EVM verifier.",
+  "headline": "0xGeez's on-chain primitive (keccak WOTS+) verifies a post-quantum signature in ~108k gas (measured) and rests only on hash preimage resistance, the one assumption the Nov 30 Module-LWE result does not touch. Lattice schemes (ML-DSA/Falcon) have smaller or comparable signatures but carry the assumption whose long-term confidence just dropped, and have no verified cheap EVM verifier.",
   "verification_note": "source_verified=false rows carry standardized/stable figures (FIPS 204/205, RFC 8032) or reported claims (EIP-8288, leanVM) that the owner should confirm against the primary URL before publication; see /local/home/ekleen/0xgeez-internal/RESEARCH_REPORT.md related-work list."
 }

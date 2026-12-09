@@ -1,6 +1,6 @@
 {
   "measure": "Per-payment cost curve: direct vs pooled (Measure 2)",
-  "method": "Arithmetic over MEASURED gas (Measures 1 & 3). Two metrics. (A) Per-signature verification/authorization: direct = full EOA verifyAndConsume tx (Measure 1 h=10); pooled = amortized (postBatch+finalize)/N (the signature lives on HCS, verified on-chain only on challenge) — this is the gas-cliff headline. (B) Full per-payment settlement: direct = releaseDirect EOA tx; pooled = releaseViaBatch tx + amortized (postBatch+finalize)/N. EIP-7623 tx gas = max(intrinsic+std_calldata+exec, intrinsic+floor_calldata). XMSS height h=10.",
+  "method": "Arithmetic over MEASURED gas (Measures 1 & 3). Two metrics. (A) Per-signature verification/authorization: direct = full EOA verifyAndConsume tx (Measure 1 h=10); pooled = amortized (postBatch+finalize)/N (the signature lives on HCS, verified on-chain only on challenge), this is the gas-cliff headline. (B) Full per-payment settlement: direct = releaseDirect EOA tx; pooled = releaseViaBatch tx + amortized (postBatch+finalize)/N. EIP-7623 tx gas = max(intrinsic+std_calldata+exec, intrinsic+floor_calldata). XMSS height h=10.",
   "caveat": "Local EVM gas, not Hedera. Optimistic path (no challenges). docs/API.md's pool '4200 gas/payment' matches metric (A) authorization amortization (modelled); metric (B) full settlement is higher because each release is its own on-chain tx.",
   "machine": {
     "cpu": "AMD EPYC 7R13 Processor",
