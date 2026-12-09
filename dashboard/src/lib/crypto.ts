@@ -133,3 +133,47 @@ export function signPayments(key: XmssKey, inputs: GenInput[], pooled: boolean):
   });
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Merkle ladders for the /protocol visual. Reuse the real leafFromSig/node/claimLeaf so the hashes
+// shown are exactly the ones the contract computes.
+// ---------------------------------------------------------------------------
+
+export interface LadderLevel {
+  node: string;
+  sibling: string | null;
+  side: "left" | "right" | null; // side the SIBLING sits on
+}
+export interface Ladder {
+  levels: LadderLevel[]; // index 0 = leaf, last = root
+  root: string;
+  ok: boolean;
+}
+
+/** XMSS authentication path from a payment's signature up to the agent key root. */
+export function xmssLadder(b: VerifyBundle, message = b.message): Ladder {
+  const leaf = leafFromSig(b.seed, b.leaf, message, b.sig);
+  const levels: LadderLevel[] = [{ node: leaf, sibling: null, side: null }];
+  let n = leaf;
+  b.path.forEach((sib, h) => {
+    const bitZero = ((b.leaf >> h) & 1) === 0; // sibling on the right when our index bit is 0
+    n = bitZero ? node(n, sib) : node(sib, n);
+    levels.push({ node: n, sibling: sib, side: bitZero ? "right" : "left" });
+  });
+  return { levels, root: n, ok: n === b.root };
+}
+
+/** RFC 6962 inclusion path for one pooled claim up to the batch claims root. */
+export function poolLadder(b: VerifyBundle, message = b.message): (Ladder & { claimsRoot: string }) | null {
+  if (!b.pool) return null;
+  const sigHash = sigHashOf(b.sig, b.path);
+  const claim = claimLeaf(b.leaf, message, sigHash);
+  const levels: LadderLevel[] = [{ node: claim, sibling: null, side: null }];
+  let n = claim;
+  b.pool.proof.forEach((sib, h) => {
+    const bitZero = ((b.pool!.index >> h) & 1) === 0;
+    n = bitZero ? node(n, sib) : node(sib, n);
+    levels.push({ node: n, sibling: sib, side: bitZero ? "right" : "left" });
+  });
+  return { levels, root: n, ok: n === b.pool.claimsRoot, claimsRoot: b.pool.claimsRoot };
+}
