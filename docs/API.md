@@ -419,12 +419,14 @@ output-size cap; results are cached in memory for 60 s per `n`; abuse is bounded
 { "error": "rate_limited", "retryAfterMs": 41230 }
 ```
 
-`reason` ∈ `cpu_unsupported` (SIGILL — the host lacks AVX2/PCLMULQDQ the binary needs) | `timeout` |
-`binary_unavailable` | `assets_unavailable` | `output_too_large` | `unexpected_output` | `verifier_error`.
-A `400`/`429` is returned before the verifier runs; every reached-verifier path is `200` so the dashboard
-can switch between the live result and its recorded fallback on `available`.
+`reason` ∈ `cpu_unsupported` (an unexpected SIGILL) | `timeout` | `binary_unavailable` | `assets_unavailable` |
+`output_too_large` | `unexpected_output` | `verifier_error`. The bundled binary is the **portable** dist
+build (baseline x86-64, max GLIBC_2.25 — **no AVX2/PCLMULQDQ required**), so the `cpu` flags are
+informational only and availability never gates on them.
 
 The binary + the N∈{16,64} proofs are bundled into the function via `vercel.json`
-`functions."api/verify-proof.ts".includeFiles` (`verify-assets/`). The portable binary itself
-(`verify-assets/leanagg-verify`) is dropped in by the publisher before deploy (see `verify-assets/README.md`);
-until then the endpoint returns `available: false` and the UI uses the recorded output.
+`functions."api/verify-proof.ts".includeFiles` (`verify-assets/`). The portable binary
+(`verify-assets/leanagg-verify`) is committed and SHA-256-pinned
+(`87732d16…85f483`, 4,177,120 B — asserted by `dashboard/test/verify-proof.test.ts`), so the deploy is
+self-contained; no manual publisher step. For local dev the handler falls back to
+`bench/leanagg/dist/leanagg-verify`.

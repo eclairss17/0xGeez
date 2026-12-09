@@ -12,6 +12,8 @@
 //     and a 60 s in-memory cache bound request volume.
 //   - failures return 200 { available:false, reason, cpu } with only short fixed reasons — never a stack
 //     trace, error message or filesystem path.
+// The bundled binary is the portable baseline-x86-64 dist build (no AVX2/PCLMULQDQ needed); the `cpu`
+// field is informational only — availability never gates on CPU flags.
 // It holds no Hedera key and runs no transaction. REPLAY/LIVE and the other endpoints are untouched.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -35,7 +37,10 @@ function firstExisting(...candidates: string[]): string | null {
   return null;
 }
 function binaryPath(): string | null {
-  return firstExisting(join(ASSETS, "leanagg-verify"), join(BENCH, "leanagg", "target", "release", "leanagg-bench"));
+  // The deployed binary is the PORTABLE dist build (baseline x86-64, no AVX2/PCLMULQDQ required), bundled
+  // at verify-assets/leanagg-verify. The bench dist path is the local-dev fallback — never the AVX2
+  // target/release build.
+  return firstExisting(join(ASSETS, "leanagg-verify"), join(BENCH, "leanagg", "dist", "leanagg-verify"));
 }
 function proofPaths(n: number): { bin: string; claims: string } | null {
   const bin = firstExisting(join(ASSETS, `agg-n${n}.bin`), join(BENCH, "results", "proofs", `agg-n${n}.bin`));
