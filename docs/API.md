@@ -380,3 +380,51 @@ Upstash **read-only** REST token (`UPSTASH_REDIS_REST_READONLY_TOKEN`) so a comp
 never write to KV. Only `POST /api/scenario` uses the read-write token (`UPSTASH_REDIS_REST_TOKEN`) to push
 a job onto the queue. If `UPSTASH_REDIS_REST_READONLY_TOKEN` is unset, the read path falls back to the
 read-write token so the dashboard still works out of the box. No Hedera key is ever held by the API.
+
+---
+
+## 15. `GET /api/verify-proof?n=16|64`
+
+Runs the committed leanVM Rust verifier against the committed aggregate proof for `n` and returns the
+result, so the dashboard can verify a leanVM proof **live** — the same check as the terminal
+`leanagg-bench verify <proof.bin> <claims.json>`. PUBLIC and read-only (same anonymous audience as
+`/api/proof`); holds no Hedera key and runs no transaction.
+
+`n` MUST be exactly `16` or `64` (allowlist). It is the only accepted parameter; the proof/claims paths
+are fixed server-side. The binary runs via `execFile` with no shell and fixed args, an 8 s timeout and an
+output-size cap; results are cached in memory for 60 s per `n`; abuse is bounded by Upstash rate limits
+(20 req/min global, 5 req/min per IP).
+
+```jsonc
+// 200 — the verifier ran
+{
+  "available": true,
+  "n_claims": 64,
+  "proof_bytes": 174060,
+  "median_verify_ms": 19.68,
+  "flip_proof_byte": "failed-as-expected",      // negative test: a flipped proof byte was rejected ("ACCEPTED-BUG" if not)
+  "change_claim_message": "failed-as-expected", // negative test: a changed claim message was rejected
+  "ok": true,                                   // both negatives rejected and the proof verified
+  "cpu": { "avx2": true, "pclmulqdq": true },   // from /proc/cpuinfo
+  "source": "vercel-serverless"
+}
+
+// 200 — the verifier could NOT run; the UI falls back to the recorded output. Never leaks a stack/path.
+{ "available": false, "reason": "cpu_unsupported", "cpu": { "avx2": false, "pclmulqdq": false }, "source": "vercel-serverless" }
+
+// 400 — n not in the allowlist
+{ "error": "invalid_n", "allowed": [16, 64] }
+
+// 429 — rate limited
+{ "error": "rate_limited", "retryAfterMs": 41230 }
+```
+
+`reason` ∈ `cpu_unsupported` (SIGILL — the host lacks AVX2/PCLMULQDQ the binary needs) | `timeout` |
+`binary_unavailable` | `assets_unavailable` | `output_too_large` | `unexpected_output` | `verifier_error`.
+A `400`/`429` is returned before the verifier runs; every reached-verifier path is `200` so the dashboard
+can switch between the live result and its recorded fallback on `available`.
+
+The binary + the N∈{16,64} proofs are bundled into the function via `vercel.json`
+`functions."api/verify-proof.ts".includeFiles` (`verify-assets/`). The portable binary itself
+(`verify-assets/leanagg-verify`) is dropped in by the publisher before deploy (see `verify-assets/README.md`);
+until then the endpoint returns `available: false` and the UI uses the recorded output.
