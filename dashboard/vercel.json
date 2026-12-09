@@ -4,5 +4,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm ci",
-  "rewrites": [{ "source": "/how-it-works", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/how-it-works", "destination": "/index.html" },
+    { "source": "/benchmarks", "destination": "/index.html" }
+  ]
 }

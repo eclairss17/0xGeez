@@ -12,6 +12,7 @@ import Numbers from "./components/Numbers";
 import KeySafety from "./components/KeySafety";
 import Footer from "./components/Footer";
 import HowItWorks from "./components/HowItWorks";
+import Benchmarks from "./components/Benchmarks";
 
 const NAV = [
   ["numbers", "Results"],
@@ -64,6 +65,8 @@ export default function App() {
 
   const status = snapshot?.status;
   const onHow = route === "/how-it-works";
+  const onBench = route === "/benchmarks";
+  const onSub = onHow || onBench;
   const canRun = mode === "REPLAY" || runnerOnline;
 
   return (
@@ -74,11 +77,14 @@ export default function App() {
             <span className="mono rounded-md border border-brand/40 bg-brand/10 px-1.5 py-0.5 text-sm font-bold text-brand-soft">0x</span>
             <span className="text-sm font-semibold tracking-tight">0xGeez</span>
           </a>
-          {!onHow ? (
+          {!onSub ? (
             <nav className="hidden items-center gap-5 text-sm text-ink-dim md:flex">
               {NAV.map(([id, label]) => (
                 <a key={id} className="hover:text-ink" href={`#${id}`}>{label}</a>
               ))}
+              <a className="hover:text-ink" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks"); }}>
+                Benchmarks
+              </a>
               <a className="hover:text-ink" href="/how-it-works" onClick={(e) => { e.preventDefault(); navigate("/how-it-works"); }}>
                 How it works
               </a>
@@ -103,6 +109,8 @@ export default function App() {
 
       {onHow ? (
         <HowItWorks onBack={() => navigate("/")} />
+      ) : onBench ? (
+        <Benchmarks onBack={() => navigate("/")} />
       ) : (
         <main id="top">
           {loading && !snapshot ? (
