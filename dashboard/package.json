@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "shots": "node scripts/shots.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "../agent/node_modules/.bin/vitest run api"
   },
   "dependencies": {
     "ethers": "^6.17.0",
