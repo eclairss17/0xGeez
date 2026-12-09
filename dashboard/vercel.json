@@ -4,8 +4,12 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm ci",
+  "functions": {
+    "api/verify-proof.ts": { "includeFiles": "verify-assets/**" }
+  },
   "rewrites": [
     { "source": "/how-it-works", "destination": "/index.html" },
-    { "source": "/benchmarks", "destination": "/index.html" }
+    { "source": "/benchmarks", "destination": "/index.html" },
+    { "source": "/protocol", "destination": "/index.html" }
   ]
 }

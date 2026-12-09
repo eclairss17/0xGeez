@@ -13,6 +13,7 @@ import KeySafety from "./components/KeySafety";
 import Footer from "./components/Footer";
 import HowItWorks from "./components/HowItWorks";
 import Benchmarks from "./components/Benchmarks";
+import Protocol from "./components/Protocol";
 
 const NAV = [
   ["numbers", "Results"],
@@ -66,7 +67,8 @@ export default function App() {
   const status = snapshot?.status;
   const onHow = route === "/how-it-works";
   const onBench = route === "/benchmarks";
-  const onSub = onHow || onBench;
+  const onProtocol = route === "/protocol";
+  const onSub = onHow || onBench || onProtocol;
   const canRun = mode === "REPLAY" || runnerOnline;
 
   return (
@@ -82,6 +84,9 @@ export default function App() {
               {NAV.map(([id, label]) => (
                 <a key={id} className="hover:text-ink" href={`#${id}`}>{label}</a>
               ))}
+              <a className="hover:text-ink" href="/protocol" onClick={(e) => { e.preventDefault(); navigate("/protocol"); }}>
+                Protocol
+              </a>
               <a className="hover:text-ink" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks"); }}>
                 Benchmarks
               </a>
@@ -111,6 +116,8 @@ export default function App() {
         <HowItWorks onBack={() => navigate("/")} />
       ) : onBench ? (
         <Benchmarks onBack={() => navigate("/")} />
+      ) : onProtocol ? (
+        <Protocol payments={snapshot?.payments ?? []} onBack={() => navigate("/")} />
       ) : (
         <main id="top">
           {loading && !snapshot ? (
