@@ -1,4 +1,5 @@
 import { BENCH } from "../lib/bench";
+import LeanFieldNote from "./LeanFieldNote";
 
 export default function TwoTier() {
   const proofKB = BENCH.agg.length ? BENCH.agg[BENCH.agg.length - 1].proofKB : 190;
@@ -42,6 +43,9 @@ export default function TwoTier() {
               </p>
             </div>
           </div>
+        </div>
+        <div className="mt-3">
+          <LeanFieldNote compact />
         </div>
       </div>
     </section>
