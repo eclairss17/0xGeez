@@ -143,6 +143,7 @@ export default function GuardianPanel({ guardian }: { guardian: GuardianSnapshot
               )}
             </div>
           )}
+          <R1Gauge gas={guardian.rollingGasPerSig} pending={guardian.pendingSigs} />
         </div>
 
         {/* trace */}
@@ -183,5 +184,35 @@ export default function GuardianPanel({ guardian }: { guardian: GuardianSnapshot
         </div>
       </div>
     </section>
+  );
+}
+
+// Guardian rule R1, from agent/src/guardian/policy.ts: gasThreshold 300_000, minFlush 15, maxWaitMs 30_000.
+const R1 = { gasThreshold: 300_000, minFlush: 15, maxWaitMs: 30_000 };
+
+function R1Gauge({ gas, pending }: { gas: number; pending: number }) {
+  const scaleMax = Math.max(gas * 1.15, R1.gasThreshold * 1.8);
+  const pct = (v: number) => Math.min(100, (v / scaleMax) * 100);
+  const above = gas > R1.gasThreshold;
+  return (
+    <div className="mt-3 rounded-lg border border-line bg-bg-raised p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] uppercase tracking-wider text-ink-faint">Rule R1 · route decision</span>
+        <span className={`text-[11px] font-semibold ${above ? "text-guardian-aggregating" : "text-guardian-normal"}`}>
+          {above ? "AGGREGATING · route via pool" : "NORMAL · pay direct"}
+        </span>
+      </div>
+      <div className="relative mt-2 h-4 rounded-full border border-line bg-bg">
+        <div className={`h-full rounded-full ${above ? "bg-guardian-aggregating" : "bg-guardian-normal"}`} style={{ width: `${pct(gas)}%` }} />
+        <div className="absolute inset-y-0" style={{ left: `${pct(R1.gasThreshold)}%` }}>
+          <div className="h-full w-px bg-state-locked" />
+          <div className="mono absolute -top-0.5 ml-1 whitespace-nowrap text-[9px] text-state-locked">300k threshold</div>
+        </div>
+      </div>
+      <div className="mt-1 flex items-center justify-between text-[11px]">
+        <span className="mono text-ink">{gas.toLocaleString()} gas/sig</span>
+        <span className="text-ink-faint">batch flushes at {R1.minFlush} pending ({pending} now) or {R1.maxWaitMs / 1000}s</span>
+      </div>
+    </div>
   );
 }
