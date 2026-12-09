@@ -42,10 +42,10 @@ export default function Numbers() {
       </div>
       <div className="card mb-4 p-4">
         <div className="mb-2 flex items-center justify-between">
-          <span className="section-title">Without us / with us</span>
+          <span className="section-title">Without us / with us: the whole story in six rows</span>
           <a href="/benchmarks" className="text-xs text-brand-soft hover:underline">Full benchmarks →</a>
         </div>
-        <WithoutWith rows={3} />
+        <WithoutWith />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
