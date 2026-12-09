@@ -53,6 +53,12 @@ await page.waitForTimeout(1500);
 await page.screenshot({ path: `${outDir}10-how-it-works.png`, fullPage: true });
 console.log("saved 10-how-it-works.png");
 
+// Benchmarks page
+await page.goto(ds ? `${origin}/benchmarks?ds=${ds}` : `${origin}/benchmarks`, { waitUntil: "networkidle" });
+await page.waitForTimeout(1600);
+await page.screenshot({ path: `${outDir}11-benchmarks.png`, fullPage: true });
+console.log("saved 11-benchmarks.png");
+
 await browser.close();
 await new Promise((res) => server.httpServer.close(res));
 console.log("done");
