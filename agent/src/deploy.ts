@@ -47,7 +47,7 @@ async function main(): Promise<void> {
     console.log("[DRY] AggregationPool args: <verifier>,", minBond.toString(), window);
     console.log("[DRY] Escrow args: <verifier>, <pool>,", minBond.toString());
     console.log("[DRY] AgentRegistry args: <none>");
-    console.log("[DRY] ok — nothing sent. Fund OPERATOR_KEY and run without DRY to deploy.");
+    console.log("[DRY] ok, nothing sent. Fund OPERATOR_KEY and run without DRY to deploy.");
     return;
   }
 
@@ -65,10 +65,10 @@ async function main(): Promise<void> {
   const save = () => writeFileSync(join(root, "deployments", "testnet.json"), JSON.stringify(deployments, null, 2) + "\n");
   const step = async (name: string, deployFn: () => Promise<{ address: string; txHash: string | null }>) => {
     const bal = await provider.getBalance(wallet.address);
-    if (bal < FLOOR) throw new Error(`balance ${hbar(bal)} HBAR below 3 HBAR floor — stopping before ${name}`);
+    if (bal < FLOOR) throw new Error(`balance ${hbar(bal)} HBAR below 3 HBAR floor, stopping before ${name}`);
     const { address, txHash } = await deployFn();
     const now = await provider.getBalance(wallet.address);
-    console.log(`[balance] ${name} ${address} — spent ${hbar(prev - now)} HBAR, left ${hbar(now)} HBAR`);
+    console.log(`[balance] ${name} ${address}, spent ${hbar(prev - now)} HBAR, left ${hbar(now)} HBAR`);
     prev = now;
     return { address, txHash };
   };

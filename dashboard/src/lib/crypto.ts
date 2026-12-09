@@ -20,7 +20,7 @@ export interface VerifyResult {
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 
-/** Flip the final nibble of a hex message — the "tamper one byte" toggle. */
+/** Flip the final nibble of a hex message, the "tamper one byte" toggle. */
 export function tamperMessage(message: string): string {
   const last = message.slice(-1);
   const flipped = (parseInt(last, 16) ^ 0x1).toString(16);
@@ -93,7 +93,7 @@ export interface GenInput {
 
 const HEX = (s: string) => keccak256(toUtf8Bytes(s));
 
-/** One shared XMSS key per generated batch, height 3 (8 leaves) — instant to build in the browser. */
+/** One shared XMSS key per generated batch, height 3 (8 leaves), instant to build in the browser. */
 export function makeKey(label: string, height = 3): XmssKey {
   return keygen(HEX(`0xgeez/seed/${label}`), HEX(`0xgeez/master/${label}`), height);
 }

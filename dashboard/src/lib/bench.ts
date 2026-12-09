@@ -1,5 +1,5 @@
 // Measured numbers, loaded at BUILD TIME from bench/results/*.json (written by the benchmark agent).
-// Components import from here — numbers are never hardcoded in JSX. Fallbacks match docs/BENCHMARKS.md
+// Components import from here, numbers are never hardcoded in JSX. Fallbacks match docs/BENCHMARKS.md
 // so the build never breaks if a file is missing.
 
 const files = import.meta.glob<Record<string, unknown>>("../../../bench/results/*.json", {

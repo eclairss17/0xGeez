@@ -1,5 +1,5 @@
-// Creates the three HCS topics 0xGeez uses — heartbeat (runner liveness), audit (guardian decisions),
-// and DA (aggregation batch data-availability commitments) — over NATIVE Hedera gRPC (Client.forTestnet,
+// Creates the three HCS topics 0xGeez uses, heartbeat (runner liveness), audit (guardian decisions),
+// and DA (aggregation batch data-availability commitments), over NATIVE Hedera gRPC (Client.forTestnet,
 // port 50211), posts one test message to each, writes the ids into deployments/testnet.json, and prints
 // their HashScan links. Native gRPC is blocked in the dev sandbox, so this is meant for the OWNER'S
 // LAPTOP (see docs/RUNNER.md); here, the runner/aggregator fall back to contract-events DA. The payer is
@@ -58,4 +58,4 @@ async function main(): Promise<void> {
   console.log("wrote deployments/testnet.json (.hcs). Commit it so the runner/aggregator use HCS DA.");
 }
 
-main().catch((e) => { console.error("[hcs:setup] stopped:", (e as Error).message); console.error("If this is 'gRPC timeout'/UNAVAILABLE, native port 50211 is blocked on this host — run on your laptop (docs/RUNNER.md)."); process.exit(1); });
+main().catch((e) => { console.error("[hcs:setup] stopped:", (e as Error).message); console.error("If this is 'gRPC timeout'/UNAVAILABLE, native port 50211 is blocked on this host, run on your laptop (docs/RUNNER.md)."); process.exit(1); });

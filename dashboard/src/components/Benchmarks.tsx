@@ -267,7 +267,7 @@ export default function Benchmarks({ onBack }: { onBack: () => void }) {
           <p className="my-3 rounded-lg border border-state-released/40 bg-state-released/10 px-4 py-3 text-sm font-bold text-state-released">
             13× cheaper than the cheapest published Solidity Falcon verifier and 35× cheaper than NIST Falcon.
           </p>
-          <Footer text={`${REPRO_NOTE} — Falcon figures: ZKNox ETHFALCON main-branch table (github.com/ZKNoxHQ/ETHFALCON) vs our median over 1,000 messages (execution gas, local EVM, Foundry). Different schemes — Falcon is a structured-lattice scheme; experimental ZKNox branches not compared.`} />
+          <Footer text={`${REPRO_NOTE}, Falcon figures: ZKNox ETHFALCON main-branch table (github.com/ZKNoxHQ/ETHFALCON) vs our median over 1,000 messages (execution gas, local EVM, Foundry). Different schemes, Falcon is a structured-lattice scheme; experimental ZKNox branches not compared.`} />
         </Section>
 
         <Section n="3" title="Proof size vs batch size">
@@ -301,7 +301,7 @@ export default function Benchmarks({ onBack }: { onBack: () => void }) {
           <div className="mt-1 flex flex-wrap gap-4 text-[12px]">
             <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded bg-[#0a84ff]" /> full-payment settlement: {fmtGas(SETTLE_DIRECT)} direct → ~{fmtGas(APPROVAL.find((a) => a.n === 1024)?.settlePerPayment ?? 93192)} pooled (46% cheaper)</span>
           </div>
-          <p className="mt-1 text-[11px] text-ink-faint">997× is the per-signature approval amortization, not the whole payment — the full payment is ~46% cheaper.</p>
+          <p className="mt-1 text-[11px] text-ink-faint">997× is the per-signature approval amortization, not the whole payment, the full payment is ~46% cheaper.</p>
           <Footer />
         </Section>
 
@@ -357,7 +357,7 @@ export default function Benchmarks({ onBack }: { onBack: () => void }) {
         </Section>
 
         <Section n="9" title="Verify a leanVM proof">
-          <p className="mb-3 text-[12px] text-ink-dim">Run the Rust leanVM verifier against a committed proof — decode, verify, and two negative checks that must fail.</p>
+          <p className="mb-3 text-[12px] text-ink-dim">Run the Rust leanVM verifier against a committed proof, decode, verify, and two negative checks that must fail.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <ProofVerifyCard n={16} />
             <ProofVerifyCard n={64} />

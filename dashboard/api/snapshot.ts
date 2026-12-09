@@ -1,4 +1,4 @@
-// GET /api/snapshot — the live roster snapshot the runner pushes after each job (docs/API.md §13). When
+// GET /api/snapshot, the live roster snapshot the runner pushes after each job (docs/API.md §13). When
 // absent (runner has not pushed one), returns 404 so the dashboard falls back to data/snapshot.json
 // (REPLAY). Read-only: uses the Upstash read-only token (§14). This never writes.
 import { KEYS, kvReadConfigured, redisRead, type ApiReq, type ApiRes } from "./_kv.js";

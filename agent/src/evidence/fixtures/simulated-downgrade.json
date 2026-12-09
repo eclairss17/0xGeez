@@ -7,7 +7,7 @@
     "direction": "lowers",
     "practical": true,
     "simulated": true,
-    "summary": "SIMULATED — NOT A REAL EVENT. Demo-only CIRG-style classification of a practical confidence-lowering weakness in the deployed WOTS+/keccak parameters, used to exercise the guardian's migration path."
+    "summary": "SIMULATED: NOT A REAL EVENT. Demo-only CIRG-style classification of a practical confidence-lowering weakness in the deployed WOTS+/keccak parameters, used to exercise the guardian's migration path."
   },
   {
     "id": "sim-lean-corroboration",
@@ -17,6 +17,6 @@
     "direction": "lowers",
     "practical": true,
     "simulated": true,
-    "summary": "SIMULATED — NOT A REAL EVENT. Demo-only independent Lean-checked corroboration of the weakness above, providing the second source the migration rule requires."
+    "summary": "SIMULATED: NOT A REAL EVENT. Demo-only independent Lean-checked corroboration of the weakness above, providing the second source the migration rule requires."
   }
 ]

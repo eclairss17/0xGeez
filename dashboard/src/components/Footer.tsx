@@ -4,7 +4,7 @@ import { hashscanContract, hashscanTopic } from "../lib/format";
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL ?? "https://github.com";
 
 const STEPS = [
-  { n: "1", t: "Sign", d: "Each agent signs its payment with a hash-based WOTS+/XMSS one-time key — quantum-safe, no lattices." },
+  { n: "1", t: "Sign", d: "Each agent signs its payment with a hash-based WOTS+/XMSS one-time key, quantum-safe, no lattices." },
   { n: "2", t: "Batch", d: "The guardian pays direct when gas is low, or folds many endorsements into one fraud-provable pool claim." },
   { n: "3", t: "Settle", d: "Escrow binds each payment to its request; a merchant that cheats is refunded against by fraud proof and slashed." },
   { n: "4", t: "Adapt", d: "Every decision is logged to HCS. On CIRG-grade, corroborated evidence the guardian migrates schemes on its own." },
@@ -68,7 +68,7 @@ export default function Footer({ deployment }: { deployment: Snapshot["deploymen
 
       <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-line py-6 text-[11px] text-ink-faint sm:flex-row sm:items-center">
         <span>
-          0xGeez — Gas-Efficient Endorsements for ZK-aggregated agents. Hedera testnet. Simulated inputs labelled.
+          0xGeez, Gas-Efficient Endorsements for ZK-aggregated agents. Hedera testnet. Simulated inputs labelled.
         </span>
         <span>Built for ETHGlobal · Smartest DeFi Agent</span>
       </div>

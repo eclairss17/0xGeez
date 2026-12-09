@@ -34,7 +34,7 @@ async function main(): Promise<void> {
 
   const bal = await provider.getBalance(wallet.address);
   const hbar = (w: bigint) => (Number(w) / 1e18).toFixed(4);
-  if (bal < MARGIN) throw new Error(`balance ${hbar(bal)} HBAR near the 3 HBAR floor — not registering`);
+  if (bal < MARGIN) throw new Error(`balance ${hbar(bal)} HBAR near the 3 HBAR floor, not registering`);
 
   const reg = new Contract(d.contracts.AgentRegistry.address, artifactAbi("AgentRegistry"), wallet);
   const tx = await reg.getFunction("register")(agent.key.root, leanPk);
@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   const after = await provider.getBalance(wallet.address);
   console.log(`[register] wotsRoot ${agent.key.root}`);
   console.log(`[register] leanPk   ${leanPk}`);
-  console.log(`[register] tx ${tx.hash} — spent ${hbar(bal - after)} HBAR, left ${hbar(after)} HBAR`);
+  console.log(`[register] tx ${tx.hash}, spent ${hbar(bal - after)} HBAR, left ${hbar(after)} HBAR`);
   console.log(`           ${d.explorer}/transaction/${tx.hash}`);
 
   d.agentKey.leanPk = leanPk;

@@ -90,7 +90,7 @@ export class MockDataSource implements DataSource {
         lastHeartbeatMs: hb,
         queueDepth: this.busy ? 1 : 0,
         network: "testnet",
-        degradedReason: this.live ? null : "demo recording — connect a runner for live scenarios",
+        degradedReason: this.live ? null : "demo recording, connect a runner for live scenarios",
       },
       agents: AGENTS,
       merchants: MERCHANTS,
@@ -204,7 +204,7 @@ export class MockDataSource implements DataSource {
         { id: "tr-4", ts: t - 30_000, from: "AGGREGATING", to: "AGGREGATING", rule: "R1:aggregate-flush", inputs: { rollingGasPerSig: 318_000, gasThreshold: 300_000, pendingSigs: 16, minBatch: 15 }, hcsUrl: hashscanTopic("0.0.4590211"),
           narration: "Direct payments cost 318k gas each, over the 300k threshold, and 16 endorsements are queued. I flushed a batch through the aggregation pool." },
         { id: "tr-3", ts: t - 95_000, from: "AGGREGATING", to: "AGGREGATING", rule: "R2:hold (no migration)", inputs: { topTier: "cirg", practical: false, corroboration: 1 }, hcsUrl: hashscanTopic("0.0.4590211"),
-          narration: "CIRG Statement 1 lowers long-term confidence in module-lattices but calls the attack galactic — not practical. Migration needs a practical, corroborated downgrade, so I held. We sign with hash-based WOTS+ regardless." },
+          narration: "CIRG Statement 1 lowers long-term confidence in module-lattices but calls the attack galactic, not practical. Migration needs a practical, corroborated downgrade, so I held. We sign with hash-based WOTS+ regardless." },
         { id: "tr-2", ts: t - 240_000, from: "NORMAL", to: "AGGREGATING", rule: "R1:aggregate-fill", inputs: { rollingGasPerSig: 318_000, gasThreshold: 300_000, pendingSigs: 3 }, hcsUrl: hashscanTopic("0.0.4590211"),
           narration: "Gas per direct payment crossed the threshold. I started filling an aggregation batch." },
         { id: "tr-1", ts: t - 600_000, from: "NORMAL", to: "NORMAL", rule: "R1:direct", inputs: { rollingGasPerSig: 150_000, gasThreshold: 300_000 },
@@ -282,9 +282,9 @@ export class MockDataSource implements DataSource {
     if (name === "cirg_downgrade") {
       this.evidence = [
         { id: "sim-wots-practical-weakness", source: "cirg", provenance: "cirg", scheme: "wots-xmss-keccak", direction: "lowers", practical: true, simulated: true,
-          summary: "SIMULATED — NOT REAL. Demo CIRG-style classification of a practical weakness in the deployed WOTS+/keccak parameters, to exercise the guardian's migration path." },
+          summary: "SIMULATED, NOT REAL. Demo CIRG-style classification of a practical weakness in the deployed WOTS+/keccak parameters, to exercise the guardian's migration path." },
         { id: "sim-lean-corroboration", source: "lean-pq-security", provenance: "lean-checked", scheme: "wots-xmss-keccak", direction: "lowers", practical: true, simulated: true,
-          summary: "SIMULATED — NOT REAL. Independent Lean-checked corroboration, providing the second source the migration rule requires." },
+          summary: "SIMULATED, NOT REAL. Independent Lean-checked corroboration, providing the second source the migration rule requires." },
         ...this.evidence,
       ];
       this.guardian = { ...this.guardian, state: "MIGRATING", scheme: "lean-sphincs" };

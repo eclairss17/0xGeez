@@ -1,6 +1,6 @@
 // Watcher: for a batch above the break-even size (or on deadline), fold the agents' leanXMSS
 // endorsements over e into one leanVM proof and verify it. On success it returns the proof (base64) and
-// its sha256 — only the digest (with N and prove_ms) goes to HCS, which caps messages at 1024 bytes. On
+// its sha256, only the digest (with N and prove_ms) goes to HCS, which caps messages at 1024 bytes. On
 // aggregation or verification failure it returns ok:false; the runner feeds that to the guardian as
 // aggregateVerifyFailed, which forces ALERT and a fall back to per-signature on-chain verification.
 import { createHash } from "node:crypto";

@@ -20,7 +20,7 @@ const SCENARIOS: ScenarioMeta[] = [
   { name: "overcharge", title: "Overcharge attack", blurb: "Merchant bills above its signed price. Fraud proof I2 refunds.", plain: "A merchant overbills. Watch the contract refund you automatically.", tone: "danger" },
   { name: "cirg_downgrade", title: "Crypto downgrade", blurb: "Inject a CIRG-grade practical downgrade; the guardian migrates schemes.", plain: "New research lands. Watch the agent decide whether to switch its crypto.", simulated: true, tone: "sim" },
   { name: "aggregator_fraud", title: "Aggregator fraud", blurb: "Aggregator posts a bad batch claim; a challenge slashes its bond on-chain.", plain: "A batcher lies about a batch. Watch anyone prove it and burn its bond.", tone: "danger" },
-  { name: "treasury_rebalance", title: "Treasury rebalance", blurb: "Guardian moves idle funds into yield on SaucerSwap/Bonzo — a real DeFi action.", plain: "Idle funds go to work for yield, and come home when risk rises.", tone: "ok" },
+  { name: "treasury_rebalance", title: "Treasury rebalance", blurb: "Guardian moves idle funds into yield on SaucerSwap/Bonzo, a real DeFi action.", plain: "Idle funds go to work for yield, and come home when risk rises.", tone: "ok" },
 ];
 
 const defaultLabeler = makeLabeler(null);
@@ -77,7 +77,7 @@ export default function AttackConsole({
         index="07"
         kicker="Safety rails"
         title="What happens when someone cheats"
-        blurb="Escrow, bonds and fraud proofs are standard DeFi safety rails — not the novel part. What's new sits underneath: the payment each agent authorizes is a quantum-safe WOTS+/XMSS signature Hedera verifies on-chain. These buttons exercise the rails on top of it."
+        blurb="Escrow, bonds and fraud proofs are standard DeFi safety rails, not the novel part. What's new sits underneath: the payment each agent authorizes is a quantum-safe WOTS+/XMSS signature Hedera verifies on-chain. These buttons exercise the rails on top of it."
         right={
           <Badge tone={liveLabel ? "live" : "replay"}>{liveLabel ? "Live on Hedera testnet" : "Replay of a recorded testnet run"}</Badge>
         }
@@ -86,7 +86,7 @@ export default function AttackConsole({
       <div className="mb-4 text-[12px] text-ink-faint">
         {liveLabel
           ? "Each button enqueues a real job on the live runner and renders the on-chain steps as they confirm."
-          : "Each button replays a recorded testnet run step by step with the real HashScan links — no job is enqueued."}
+          : "Each button replays a recorded testnet run step by step with the real HashScan links, no job is enqueued."}
       </div>
       {mode === "LIVE" && !canRun && (
         <div className="mb-4 rounded-xl border border-state-locked/30 bg-state-locked/5 px-4 py-3 text-sm text-ink-dim">
@@ -129,7 +129,7 @@ export default function AttackConsole({
                               {st.amountTinybar ? ` · ${hbar(st.amountTinybar)}` : ""}
                             </span>
                           )}
-                          {st.reason && <span className="text-state-slashed"> — {st.reason}</span>}
+                          {st.reason && <span className="text-state-slashed">, {st.reason}</span>}
                           {st.hashscanUrl && (
                             <>
                               {" "}

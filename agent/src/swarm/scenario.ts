@@ -132,13 +132,13 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
   } else if (name === "cirg_downgrade") {
     // Real CIRG Statement 1 (galactic, not practically exploitable): guardian holds, no migration.
     const cirg = grade((deps.cirgEvidence ?? []) as never);
-    guardian({ ...baseObs(Date.now(), scheme), evidence: cirg }, "real CIRG Statement 1 is galactic (not practically exploitable) — hold scheme, no migration", false);
+    guardian({ ...baseObs(Date.now(), scheme), evidence: cirg }, "real CIRG Statement 1 is galactic (not practically exploitable), hold scheme, no migration", false);
     // SIMULATED corroborated downgrade of the current scheme: migration warranted.
     const evidence = grade(deps.simulatedDowngrade as never);
     const warranted = migrationWarranted(evidence, scheme);
     const obs = { ...baseObs(Date.now(), scheme), evidence };
     const d = guardian(obs, warranted
-      ? "SIMULATED corroborated CIRG-grade downgrade of the current scheme — migration warranted"
+      ? "SIMULATED corroborated CIRG-grade downgrade of the current scheme, migration warranted"
       : "evidence does not meet the migration bar", true);
     if (d.to === "MIGRATING") {
       const mig = d.actions.find((a) => a.kind === "migrate");
@@ -169,7 +169,7 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
     if (!treasury) throw new Error("treasury adapter required for treasury_rebalance");
 
     // NORMAL: supply the idle surplus above the floor to earn yield.
-    guardian({ ...baseObs(Date.now(), scheme), rollingGasPerSig: 100_000 }, "idle balance above floor — supply to Bonzo");
+    guardian({ ...baseObs(Date.now(), scheme), rollingGasPerSig: 100_000 }, "idle balance above floor, supply to Bonzo");
     const idle = 300_000_000n; // 3 HBAR idle (SIMULATED balance)
     const dep = decideTreasury("NORMAL", { idleTinybar: idle, suppliedTinybar: await treasury.supplied() });
     if (dep?.op === "deposit") {
@@ -181,12 +181,12 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
       }
       const realDep = typeof r.txId === "string" && r.txId.startsWith("0x");
       tr.push({ kind: "treasury", simulated: !realDep, guardianState: state, rule: null, txId: r.txId, hashscan: r.hashscan,
-        summary: realDep ? `supplied ${dep.amountTinybar} tinybar to ${treasury.protocol}` : `modeled supply of ${dep.amountTinybar} tinybar to ${treasury.protocol} (testnet deposit reverts — not executed)`,
+        summary: realDep ? `supplied ${dep.amountTinybar} tinybar to ${treasury.protocol}` : `modeled supply of ${dep.amountTinybar} tinybar to ${treasury.protocol} (testnet deposit reverts, not executed)`,
         detail: { op: "deposit", amountTinybar: dep.amountTinybar.toString() } });
     }
 
     // MIGRATING: a SIMULATED downgrade unwinds the whole position.
-    const d = guardian({ ...baseObs(Date.now(), scheme), evidence: grade(deps.simulatedDowngrade as never) }, "SIMULATED downgrade — unwind treasury exposure");
+    const d = guardian({ ...baseObs(Date.now(), scheme), evidence: grade(deps.simulatedDowngrade as never) }, "SIMULATED downgrade, unwind treasury exposure");
     if (d.to === "MIGRATING") {
       const wd = decideTreasury("MIGRATING", { idleTinybar: 0n, suppliedTinybar: await treasury.supplied() });
       if (wd?.op === "withdraw") {
@@ -212,7 +212,7 @@ export async function runScenario(name: Scenario, deps: ScenarioDeps): Promise<R
       tr.push({ kind: "batch-post", simulated: deps.chain.simulated, guardianState: state, rule: null, txId: null, hashscan: null, summary: `leanVM proof over ${watcher.n} dual endorsements verified (${watcher.proofSha256.slice(0, 18)}…)`, detail: { proofSha256: watcher.proofSha256, n: watcher.n, proveMs: watcher.proveMs, claimsRoot: batch.claimsRoot } });
       await deps.storeProof?.(batchId, { proofBase64: watcher.proofBase64, proofSha256: watcher.proofSha256, n: watcher.n, proveMs: watcher.proveMs });
     } else {
-      tr.push({ kind: "guardian", simulated: false, guardianState: "ALERT", rule: "R3:verify-failed", txId: null, hashscan: null, summary: "leanVM batch verification failed — guardian ALERT" });
+      tr.push({ kind: "guardian", simulated: false, guardianState: "ALERT", rule: "R3:verify-failed", txId: null, hashscan: null, summary: "leanVM batch verification failed, guardian ALERT" });
     }
   }
 

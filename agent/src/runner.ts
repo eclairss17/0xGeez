@@ -1,4 +1,4 @@
-// 0xGeez runner — long-running, OUTBOUND-ONLY (no listening socket). Polls the KV queue the serverless
+// 0xGeez runner, long-running, OUTBOUND-ONLY (no listening socket). Polls the KV queue the serverless
 // API fills, runs each scenario on Hedera testnet, posts a heartbeat to KV (and HCS) every 60s, enforces
 // a spend cap, and runs an ambient honest round every ~10 min. Writes dashboard/data/live.json.
 //
@@ -169,7 +169,7 @@ async function main(): Promise<void> {
     writeFileSync(join(proofsDir, `${batchId}.json`), JSON.stringify(p));
   };
 
-  // LIVE job tracking: persist a per-job record to KV after each step (docs/API.md §12). Live only —
+  // LIVE job tracking: persist a per-job record to KV after each step (docs/API.md §12). Live only, 
   // SIMULATED/REPLAY runs never touch the job key. Snapshot push (§13) is assigned once writeSnapshot exists.
   const makeJobSink: ((id: string, scenario: Scenario) => JobSink) | undefined =
     live && enrichTx

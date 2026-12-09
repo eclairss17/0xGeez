@@ -128,7 +128,7 @@
               }
             }
           ],
-          "cryptoNote": "Agent's WOTS+/XMSS one-time signature verified on-chain (verifyAndConsume) and its leaf burned in the used-leaf bitmap (Consumed event) — the hash-based, keccak256 post-quantum authorization. The same payment digest is also leanXMSS-endorsed and aggregated off-chain by the leanVM transparent STARK watcher on the pooled path; a direct release does not post a batch."
+          "cryptoNote": "Agent's WOTS+/XMSS one-time signature verified on-chain (verifyAndConsume) and its leaf burned in the used-leaf bitmap (Consumed event), the hash-based, keccak256 post-quantum authorization. The same payment digest is also leanXMSS-endorsed and aggregated off-chain by the leanVM transparent STARK watcher on the pooled path; a direct release does not post a batch."
         }
       ],
       "totals": {
@@ -538,7 +538,7 @@
               }
             }
           ],
-          "cryptoNote": "Posts a 32-byte claims root over the agents' WOTS+ endorsements plus a data-availability proofDigest (keccak commitment over the committed signatures — not a leanVM proof on this path). Optimistic: nothing is verified at post time."
+          "cryptoNote": "Posts a 32-byte claims root over the agents' WOTS+ endorsements plus a data-availability proofDigest (keccak commitment over the committed signatures, not a leanVM proof on this path). Optimistic: nothing is verified at post time."
         },
         {
           "step": "challenge",
@@ -604,7 +604,7 @@
         "gas_used_total": 352022,
         "slashed_tinybar": "10000000",
         "slashed_hbar": "0.10000000",
-        "slashed_to": "challenger = aggregator = agent/operator (0.0.11726648) — same account in this run"
+        "slashed_to": "challenger = aggregator = agent/operator (0.0.11726648), same account in this run"
       }
     },
     "cirg_downgrade": {

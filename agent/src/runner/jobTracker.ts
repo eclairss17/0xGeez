@@ -1,7 +1,7 @@
 // LIVE job tracking (docs/API.md §12). As the runner executes a queued job it builds a JobRecord and
 // writes it to KV (`0xgeez:job:<id>`) after every step, so the dashboard can poll a live progress view.
-// Every on-chain step's from / to / amount / fee / events come from the REAL receipt + mirror node — never
-// hard-coded — and a step is only `confirmed` once its receipt reports SUCCESS; a revert records the
+// Every on-chain step's from / to / amount / fee / events come from the REAL receipt + mirror node, never
+// hard-coded, and a step is only `confirmed` once its receipt reports SUCCESS; a revert records the
 // decoded custom-error reason. Pure helpers (enrichStep, decodeEvents, decodeRevertReason) are chain-free
 // so they unit-test with plain mocks.
 import type { EventKind, RunEvent, Scenario } from "../swarm/events.js";
@@ -39,7 +39,7 @@ export interface JobRecord {
   steps: JobStep[];
 }
 
-/** Minimal shapes the enrichment reads — satisfied by an ethers TransactionReceipt and a Hedera mirror
+/** Minimal shapes the enrichment reads, satisfied by an ethers TransactionReceipt and a Hedera mirror
  *  `/api/v1/contracts/results/{hash}` response, but kept structural so tests pass plain objects. */
 export interface ReceiptLike {
   from?: string | null;
@@ -79,7 +79,7 @@ const CRYPTO_NOTE: Partial<Record<EventKind, string>> = {
   "batch-post": "RFC 6962 claims root posted; full signatures published for data availability",
   challenge: "challenger reveals the committed WOTS+ signature; an invalid one slashes the aggregator",
   slash: "aggregator bond transferred to the challenger on a proven fraud",
-  migrate: "migrating to a hash-based scheme — never a lattice scheme",
+  migrate: "migrating to a hash-based scheme, never a lattice scheme",
   rotate: "fresh XMSS key epoch (leaf margin / scheme change)",
   guardian: "deterministic guardian transition (pure function of the inputs)",
 };

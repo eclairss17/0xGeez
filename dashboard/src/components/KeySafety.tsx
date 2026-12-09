@@ -15,7 +15,7 @@ export default function KeySafety() {
         index="05"
         kicker="Key safety"
         title="Stateful keys, made safe"
-        blurb="Hash-based signatures are one-time: each XMSS leaf may sign exactly once, and reusing a leaf breaks the scheme. Two things make that safe in practice — crash-safe leaf accounting and key compaction."
+        blurb="Hash-based signatures are one-time: each XMSS leaf may sign exactly once, and reusing a leaf breaks the scheme. Two things make that safe in practice, crash-safe leaf accounting and key compaction."
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card p-5">
@@ -41,7 +41,7 @@ export default function KeySafety() {
             </div>
           </div>
           <p className="mt-3 text-[11px] text-ink-faint">
-            The cached Merkle tree is {bytes(k.cachedTreeBytes)} (a ~33× middle ground). Exact, construction-derived —
+            The cached Merkle tree is {bytes(k.cachedTreeBytes)} (a ~33× middle ground). Exact, construction-derived, 
             docs/BENCHMARKS.md §4.
           </p>
         </div>
@@ -49,7 +49,7 @@ export default function KeySafety() {
         <div className="card p-5">
           <span className="section-title">Crash-safe one-time leaves</span>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-dim">
-            Every signature reserves its leaf first — a write-ahead log entry with {k.fsyncsPerReserve} fsyncs — then signs.
+            Every signature reserves its leaf first, a write-ahead log entry with {k.fsyncsPerReserve} fsyncs, then signs.
             A crash between reserve and sign still burns the leaf, so a restart never hands it out twice.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3">

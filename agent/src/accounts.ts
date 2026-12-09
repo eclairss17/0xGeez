@@ -50,7 +50,7 @@ export async function balanceTinybar(mirrorBase: string, evmAddress: string): Pr
   }
 }
 
-/** Addresses only — safe for snapshots and logs. */
+/** Addresses only, safe for snapshots and logs. */
 export function roleAddresses(map: Map<Role, RoleAccount>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [role, acct] of map) out[role] = acct.address;

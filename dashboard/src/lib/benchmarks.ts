@@ -1,6 +1,6 @@
 // Data for the /benchmarks route. Every number is parsed from bench/results/*.json at build time, with
 // the figure from the task (which matches docs/BENCHMARKS.md) as a fallback so the build never breaks.
-// The ETHFALCON and NIST-Falcon gas figures are the only CITED-external numbers (ZKNox table) — they
+// The ETHFALCON and NIST-Falcon gas figures are the only CITED-external numbers (ZKNox table), they
 // are not in bench/results and are labelled as such in the UI.
 import comparison from "../../../bench/results/comparison.json";
 import rsSweep from "../../../bench/results/rs-sweep.json";

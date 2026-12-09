@@ -200,7 +200,7 @@ export default function SwarmView({
                 ) : (
                   <div className="flex items-center gap-2 text-[11px]">
                     <span className="rounded border border-line bg-bg px-1.5 py-0.5 font-semibold text-ink-faint">Tier 2</span>
-                    <span className="text-ink-faint">direct — not batched</span>
+                    <span className="text-ink-faint">direct, not batched</span>
                   </div>
                 )}
               </div>

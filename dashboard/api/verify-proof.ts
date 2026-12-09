@@ -1,19 +1,19 @@
-// GET /api/verify-proof?n=16|64 — runs the committed leanVM Rust verifier against the committed proof for
+// GET /api/verify-proof?n=16|64, runs the committed leanVM Rust verifier against the committed proof for
 // n and returns the result, so the public dashboard can verify a proof live, exactly like the terminal
 // `leanagg-bench verify <proof.bin> <claims.json>` command.
 //
-// SECURITY (builder-security): this is a PUBLIC endpoint — same anonymous audience as the sibling
-// /api/proof on the public demo dashboard — so it is intentionally unauthenticated (auth would lock out
+// SECURITY (builder-security): this is a PUBLIC endpoint, same anonymous audience as the sibling
+// /api/proof on the public demo dashboard, so it is intentionally unauthenticated (auth would lock out
 // the audience the page exists for). The abuse surface is command execution, bounded as follows:
 //   - the ONLY input is `n` from a fixed allowlist {16,64}; anything else is 400. No paths from the user.
 //   - the proof/claims paths are fixed server-side, derived from the allowlisted n.
-//   - execFile with NO shell and fixed args (`verify <bin> <claims>`) — no shell-injection surface.
+//   - execFile with NO shell and fixed args (`verify <bin> <claims>`), no shell-injection surface.
 //   - an 8 s timeout + a stdout size cap bound CPU/memory; Upstash rate limits (20/min global, 5/min/IP)
 //     and a 60 s in-memory cache bound request volume.
-//   - failures return 200 { available:false, reason, cpu } with only short fixed reasons — never a stack
+//   - failures return 200 { available:false, reason, cpu } with only short fixed reasons, never a stack
 //     trace, error message or filesystem path.
 // The bundled binary is the portable baseline-x86-64 dist build (no AVX2/PCLMULQDQ needed); the `cpu`
-// field is informational only — availability never gates on CPU flags.
+// field is informational only, availability never gates on CPU flags.
 // It holds no Hedera key and runs no transaction. REPLAY/LIVE and the other endpoints are untouched.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -38,7 +38,7 @@ function firstExisting(...candidates: string[]): string | null {
 }
 function binaryPath(): string | null {
   // The deployed binary is the PORTABLE dist build (baseline x86-64, no AVX2/PCLMULQDQ required), bundled
-  // at verify-assets/leanagg-verify. The bench dist path is the local-dev fallback — never the AVX2
+  // at verify-assets/leanagg-verify. The bench dist path is the local-dev fallback, never the AVX2
   // target/release build.
   return firstExisting(join(ASSETS, "leanagg-verify"), join(BENCH, "leanagg", "dist", "leanagg-verify"));
 }

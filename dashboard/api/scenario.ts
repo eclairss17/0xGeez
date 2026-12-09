@@ -1,4 +1,4 @@
-// POST /api/scenario — validate the fixed enum, rate-limit per IP, enqueue a job for the runner.
+// POST /api/scenario, validate the fixed enum, rate-limit per IP, enqueue a job for the runner.
 // Holds no Hedera key and never signs or sends a transaction (see docs/API.md §2).
 import { KEYS, kvConfigured, redis, redisRead, clientIp, type ApiReq, type ApiRes } from "./_kv.js";
 

@@ -54,13 +54,13 @@ async function main(): Promise<void> {
   const link = (hash: string) => `${d.explorer}/transaction/${hash}`;
 
   // Compute keys + per-agent gas estimate first; print an itemized estimate before sending anything.
-  console.log("=== register agents — itemized estimate ===");
+  console.log("=== register agents, itemized estimate ===");
   const plan: Array<{ role: Role; address: string; wotsRoot: string; leanPk: string; gas: bigint; cost: bigint; balance: bigint }> = [];
   const feeData = await provider.getFeeData();
   const gasPrice = feeData.gasPrice ?? 10n ** 11n;
   for (const role of AGENT_ROLES) {
     const acct = roles.get(role);
-    if (!acct) { console.log(`  ${role}: no key in .env — skip`); continue; }
+    if (!acct) { console.log(`  ${role}: no key in .env, skip`); continue; }
     const km = keyMaterial(role, acct.address, d.agentKey.height);
     const wotsRoot = keygen(km.seed, km.master, km.height).root;
     const leanPk = (await LeanSigner.fromSeed(km.leanSeed)).publicKey;
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
     const tx = await reg.getFunction("register")(p.wotsRoot, p.leanPk, { gasLimit: p.gas * 120n / 100n });
     await tx.wait();
     const after = await provider.getBalance(p.address);
-    console.log(`[register] ${p.role} tx ${tx.hash} — spent ${hbar(p.balance - after)} HBAR, left ${hbar(after)} HBAR`);
+    console.log(`[register] ${p.role} tx ${tx.hash}, spent ${hbar(p.balance - after)} HBAR, left ${hbar(after)} HBAR`);
     console.log(`           ${link(tx.hash)}`);
     d.agents[p.role] = { address: p.address, wotsRoot: p.wotsRoot, leanPk: p.leanPk, txHash: tx.hash, hashscan: link(tx.hash) };
   }

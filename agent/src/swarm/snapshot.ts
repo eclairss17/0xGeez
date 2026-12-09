@@ -1,4 +1,4 @@
-// Roster snapshot for the dashboard — matches `Snapshot` in dashboard/src/lib/datasource/types.ts 1:1.
+// Roster snapshot for the dashboard, matches `Snapshot` in dashboard/src/lib/datasource/types.ts 1:1.
 // genReplay writes it as dashboard/data/snapshot.json (REPLAY); the runner writes it live. Every payment
 // carries a real VerifyBundle (WOTS+/XMSS signature, plus an RFC 6962 inclusion proof for pooled
 // payments) so the in-browser verify panel genuinely passes and fails on tamper.
@@ -52,7 +52,7 @@ export function buildSnapshot(opts: {
   const pOver = mk(4, "overcharge");
 
   const ll = opts.liveLinks ?? {};
-  const liveNote = (base: string, url?: string) => (url ? `${base} — LIVE on testnet` : `${base} (SIMULATED)`);
+  const liveNote = (base: string, url?: string) => (url ? `${base}, LIVE on testnet` : `${base} (SIMULATED)`);
   // A roster payment that carries a real HashScan link settled a real 1 HBAR escrow on testnet.
   const amt = (url?: string) => (url ? 100_000_000 : 100_000);
 
@@ -78,10 +78,10 @@ export function buildSnapshot(opts: {
     trace.push({ id: `g${trace.length}`, ts, from: d.from, to: d.to, rule: d.rule, inputs, narration, simulated: inputs.simulated === true });
     state = d.to;
   };
-  record(obs({ rollingGasPerSig: 100_000 }), "gas below threshold — pay directly", { rollingGasPerSig: 100_000 }, BASE + 100);
-  record(obs({ rollingGasPerSig: 450_000, pendingSigs: 20 }), "gas above threshold — route through the pool", { rollingGasPerSig: 450_000, pendingSigs: 20 }, BASE + 800);
-  record(obs({ rollingGasPerSig: 450_000, evidence: cirg }), "real CIRG statement is galactic (not practical) — no migration", { practical: false, source: "cirg" }, BASE + 2500);
-  record(obs({ rollingGasPerSig: 450_000, evidence: downgrade }), "SIMULATED corroborated downgrade — migrate scheme and rotate keys", { practical: true, source: "cirg+lean-checked", simulated: true }, BASE + 3000);
+  record(obs({ rollingGasPerSig: 100_000 }), "gas below threshold, pay directly", { rollingGasPerSig: 100_000 }, BASE + 100);
+  record(obs({ rollingGasPerSig: 450_000, pendingSigs: 20 }), "gas above threshold, route through the pool", { rollingGasPerSig: 450_000, pendingSigs: 20 }, BASE + 800);
+  record(obs({ rollingGasPerSig: 450_000, evidence: cirg }), "real CIRG statement is galactic (not practical), no migration", { practical: false, source: "cirg" }, BASE + 2500);
+  record(obs({ rollingGasPerSig: 450_000, evidence: downgrade }), "SIMULATED corroborated downgrade, migrate scheme and rotate keys", { practical: true, source: "cirg+lean-checked", simulated: true }, BASE + 3000);
 
   const evidence = [...cirg, ...downgrade].map((v) => ({
     id: v.id, source: v.source, provenance: v.provenance, scheme: v.scheme, direction: v.direction,
@@ -95,7 +95,7 @@ export function buildSnapshot(opts: {
       lastHeartbeatMs: opts.lastHeartbeatMs ?? null,
       queueDepth: 0,
       network: "testnet",
-      degradedReason: opts.mode === "REPLAY" ? "runner offline — showing a recorded run" : null,
+      degradedReason: opts.mode === "REPLAY" ? "runner offline, showing a recorded run" : null,
     },
     agents,
     merchants,

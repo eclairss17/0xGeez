@@ -5,7 +5,7 @@
     "lastHeartbeatMs": null,
     "queueDepth": 0,
     "network": "testnet",
-    "degradedReason": "runner offline — showing a recorded run"
+    "degradedReason": "runner offline, showing a recorded run"
   },
   "agents": [
     {
@@ -54,7 +54,7 @@
       "route": "direct",
       "leaf": 0,
       "createdMs": 1765000000400,
-      "note": "endorsed with WOTS+, released directly — LIVE on testnet",
+      "note": "endorsed with WOTS+, released directly, LIVE on testnet",
       "hashscanUrl": "https://hashscan.io/testnet/transaction/0x69cab3a2340fd1777beaffab33db0bd4b4b873cf38a92f9afec434b80cf31e5e",
       "verify": {
         "seed": "0x26e75b9d7cf6b137bacf594b44f5cafdeecf886d983a594c0f890170415c143e",
@@ -353,7 +353,7 @@
       "route": "direct",
       "leaf": 3,
       "createdMs": 1765000001500,
-      "note": "wrong resource (I3): refunded, bond slashed — LIVE on testnet",
+      "note": "wrong resource (I3): refunded, bond slashed, LIVE on testnet",
       "hashscanUrl": "https://hashscan.io/testnet/transaction/0x67982a69ae9e3d367e11f1efe83d6a7237ce97b0cbafbc4eb8a7cf760ad61567",
       "verify": {
         "seed": "0x26e75b9d7cf6b137bacf594b44f5cafdeecf886d983a594c0f890170415c143e",
@@ -448,7 +448,7 @@
       "route": "direct",
       "leaf": 4,
       "createdMs": 1765000002000,
-      "note": "overcharge (I2): refunded, bond slashed — LIVE on testnet",
+      "note": "overcharge (I2): refunded, bond slashed, LIVE on testnet",
       "hashscanUrl": "https://hashscan.io/testnet/transaction/0xa53ecc58629505ec3cad09c6785631dd0ecc7023cb0e137b7ba45cbbc0a98cd4",
       "verify": {
         "seed": "0x26e75b9d7cf6b137bacf594b44f5cafdeecf886d983a594c0f890170415c143e",
@@ -552,7 +552,7 @@
         "inputs": {
           "rollingGasPerSig": 100000
         },
-        "narration": "gas below threshold — pay directly",
+        "narration": "gas below threshold, pay directly",
         "simulated": false
       },
       {
@@ -565,7 +565,7 @@
           "rollingGasPerSig": 450000,
           "pendingSigs": 20
         },
-        "narration": "gas above threshold — route through the pool",
+        "narration": "gas above threshold, route through the pool",
         "simulated": false
       },
       {
@@ -578,7 +578,7 @@
           "practical": false,
           "source": "cirg"
         },
-        "narration": "real CIRG statement is galactic (not practical) — no migration",
+        "narration": "real CIRG statement is galactic (not practical), no migration",
         "simulated": false
       },
       {
@@ -592,7 +592,7 @@
           "source": "cirg+lean-checked",
           "simulated": true
         },
-        "narration": "SIMULATED corroborated downgrade — migrate scheme and rotate keys",
+        "narration": "SIMULATED corroborated downgrade, migrate scheme and rotate keys",
         "simulated": true
       }
     ]
@@ -615,7 +615,7 @@
       "scheme": "wots-xmss-keccak",
       "direction": "lowers",
       "practical": true,
-      "summary": "SIMULATED — NOT A REAL EVENT. Demo-only independent Lean-checked corroboration of the weakness above, providing the second source the migration rule requires.",
+      "summary": "SIMULATED, NOT A REAL EVENT. Demo-only independent Lean-checked corroboration of the weakness above, providing the second source the migration rule requires.",
       "simulated": true
     },
     {
@@ -625,7 +625,7 @@
       "scheme": "wots-xmss-keccak",
       "direction": "lowers",
       "practical": true,
-      "summary": "SIMULATED — NOT A REAL EVENT. Demo-only CIRG-style classification of a practical confidence-lowering weakness in the deployed WOTS+/keccak parameters, used to exercise the guardian's migration path.",
+      "summary": "SIMULATED, NOT A REAL EVENT. Demo-only CIRG-style classification of a practical confidence-lowering weakness in the deployed WOTS+/keccak parameters, used to exercise the guardian's migration path.",
       "simulated": true
     }
   ],

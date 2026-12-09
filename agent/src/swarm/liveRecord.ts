@@ -1,7 +1,7 @@
 // Shared append-only writer for dashboard/data/live.json (gitignored local record). smoke.ts seeds the
 // escrow run; the later live scenario scripts (aggregator_fraud, treasury_rebalance) append their real
 // tx events and accumulate per-role HBAR spend here, so genReplay can overlay the whole live run and the
-// final report has one source of truth. Never holds keys — only addresses, tx hashes and amounts.
+// final report has one source of truth. Never holds keys, only addresses, tx hashes and amounts.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 

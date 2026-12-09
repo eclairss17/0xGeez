@@ -1,4 +1,4 @@
-// Treasury policy — the DeFi half of the guardian. Decides one treasury action from the guardian state
+// Treasury policy, the DeFi half of the guardian. Decides one treasury action from the guardian state
 // and balances, deterministically (same spirit as the guardian: replayable, no freeform reasoning):
 //   MIGRATING                     -> withdraw the whole position (unwind exposure)
 //   idle < an upcoming payment    -> withdraw the shortfall (ensure liquidity before paying)

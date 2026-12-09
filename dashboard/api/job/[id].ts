@@ -1,4 +1,4 @@
-// GET /api/job/:id — the LIVE job record the runner writes per step (docs/API.md §12). Read-only: uses
+// GET /api/job/:id, the LIVE job record the runner writes per step (docs/API.md §12). Read-only: uses
 // the Upstash read-only token (§14). The runner owns writing `0xgeez:job:<id>`; this never writes.
 import { KEYS, kvReadConfigured, redisRead, type ApiReq, type ApiRes } from "../_kv.js";
 

@@ -5,7 +5,7 @@
 // reveals the fraud claim's committed signature + RFC 6962 inclusion proof; the pool recomputes the WOTS
 // root, finds it invalid, and slashes the aggregator's bond to the challenger. The honest batch is
 // finalized separately after the challenge window (npm run pool:finalize). Full signatures are written to
-// the batch DA files (dashboard/data/batch-*.json) — the HCS DA path falls back to these + contract events
+// the batch DA files (dashboard/data/batch-*.json), the HCS DA path falls back to these + contract events
 // on this host. Prints an itemized estimate; stops before any account would drop below 0.3 HBAR.
 //
 //   DRY=1 npm run pool:fraud   # estimate only
@@ -66,7 +66,7 @@ async function main(): Promise<void> {
 
   const aggBal0 = await provider.getBalance(aggregator.address);
   const chalBal0 = await provider.getBalance(challenger.address);
-  console.log("=== aggregator_fraud — itemized estimate ===");
+  console.log("=== aggregator_fraud, itemized estimate ===");
   console.log(`  AGGREGATOR ${aggregator.address}  balance ${hbar(aggBal0)} HBAR`);
   console.log(`  CHALLENGER ${challenger.address}  balance ${hbar(chalBal0)} HBAR`);
   console.log(`  bond ${hbar(bondWei)} HBAR (slashed to CHALLENGER, recovered across our wallets)`);
@@ -103,7 +103,7 @@ async function main(): Promise<void> {
     await tx.wait();
     const now = await provider.getBalance(aggregator.address);
     addSpend(rec, "AGGREGATOR", b - now);
-    console.log(`[bond] AGGREGATOR tx ${tx.hash} — ${hbar(b - now)} HBAR (incl ${hbar(bondWei)} bond), left ${hbar(now)}`);
+    console.log(`[bond] AGGREGATOR tx ${tx.hash}, ${hbar(b - now)} HBAR (incl ${hbar(bondWei)} bond), left ${hbar(now)}`);
     console.log(`       ${link(tx.hash)}`);
   }
 
@@ -119,7 +119,7 @@ async function main(): Promise<void> {
   const honestPostedAt = Date.now();
   let now = await provider.getBalance(aggregator.address);
   addSpend(rec, "AGGREGATOR", prev - now);
-  console.log(`[post] honest batch #${honestBatchId} root ${honestBatch.claimsRoot.slice(0, 12)} tx ${tx.hash} — ${hbar(prev - now)} HBAR`);
+  console.log(`[post] honest batch #${honestBatchId} root ${honestBatch.claimsRoot.slice(0, 12)} tx ${tx.hash}, ${hbar(prev - now)} HBAR`);
   console.log(`       ${link(tx.hash)}`);
   writeBatchDA(honestBatch.claimsRoot, honestBatch, honestPostedAt, "honest");
   await daSink.publish({ batchId: honestBatchId, claimsRoot: honestBatch.claimsRoot, proofDigest: honestBatch.proofDigest, count: honestBatch.count }).catch(() => {});
@@ -139,7 +139,7 @@ async function main(): Promise<void> {
   const fraudBatchId = Number(poolAsAgg.interface.parseLog(rc.logs.find((l: { topics: string[]; data: string }) => { try { return poolAsAgg.interface.parseLog({ topics: [...l.topics], data: l.data })?.name === "BatchPosted"; } catch { return false; } })!)!.args.batchId);
   now = await provider.getBalance(aggregator.address);
   addSpend(rec, "AGGREGATOR", prev - now);
-  console.log(`[post] fraud batch #${fraudBatchId} root ${fraudBatch.claimsRoot.slice(0, 12)} tx ${tx.hash} — ${hbar(prev - now)} HBAR`);
+  console.log(`[post] fraud batch #${fraudBatchId} root ${fraudBatch.claimsRoot.slice(0, 12)} tx ${tx.hash}, ${hbar(prev - now)} HBAR`);
   console.log(`       ${link(tx.hash)}`);
   writeBatchDA(fraudBatch.claimsRoot, fraudBatch, Date.now(), "fraud");
   await daSink.publish({ batchId: fraudBatchId, claimsRoot: fraudBatch.claimsRoot, proofDigest: fraudBatch.proofDigest, count: fraudBatch.count }).catch(() => {});
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
   await tx.wait();
   const chalNow = await provider.getBalance(challenger.address);
   addSpend(rec, "CHALLENGER", chalPrev - chalNow);
-  console.log(`[challenge] CHALLENGER slashed aggregator on batch #${fraudBatchId} claim ${fraudClaim.index} tx ${tx.hash} — net ${hbar(chalPrev - chalNow)} HBAR (bond ${hbar(bondWei)} received back less gas)`);
+  console.log(`[challenge] CHALLENGER slashed aggregator on batch #${fraudBatchId} claim ${fraudClaim.index} tx ${tx.hash}, net ${hbar(chalPrev - chalNow)} HBAR (bond ${hbar(bondWei)} received back less gas)`);
   console.log(`       ${link(tx.hash)}`);
   rec.events.push({ label: "challenge(fraud)", scenario: "aggregator_fraud", txId: tx.hash, hashscan: link(tx.hash), detail: { batchId: fraudBatchId, claimIndex: fraudClaim.index } });
 

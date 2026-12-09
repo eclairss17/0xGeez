@@ -85,11 +85,11 @@ export default function VerifyPanel({
     if (!selected) return { label: base, detail: "", state: "pending" };
     if (!reg) return { label: base, detail: "querying AgentRegistry…", state: "active" };
     if (!reg.rpcOk)
-      return { label: base, detail: "on-chain read unavailable — key checked against the signature only", state: "info" };
+      return { label: base, detail: "on-chain read unavailable, key checked against the signature only", state: "info" };
     const root = selected.verify.root.toLowerCase();
     if (reg.roots.has(root))
       return { label: base, detail: `root registered on-chain in AgentRegistry · ${shortHash(selected.verify.root, 8, 6)}`, state: "ok" };
-    return { label: base, detail: "recorded/demo key — not among the on-chain-registered agent keys", state: "info" };
+    return { label: base, detail: "recorded/demo key, not among the on-chain-registered agent keys", state: "info" };
   }, [selected, reg]);
 
   const display: Disp[] = useMemo(() => {
@@ -173,7 +173,7 @@ export default function VerifyPanel({
             <div className={`mt-1 text-sm font-semibold ${verdict === null ? "text-ink-dim" : verdict ? "text-state-released" : "text-state-slashed"}`}>
               {verdict === null ? "Recomputing…" : verdict ? "Signature verified" : "Verification failed"}
             </div>
-            {done && tamper && !verdict && <div className="mt-1 text-[11px] text-ink-dim">One flipped byte breaks the hash chain — exactly as it should.</div>}
+            {done && tamper && !verdict && <div className="mt-1 text-[11px] text-ink-dim">One flipped byte breaks the hash chain, exactly as it should.</div>}
           </div>
         </div>
 
@@ -182,7 +182,7 @@ export default function VerifyPanel({
             <div className="mb-3 flex items-center justify-between">
               <span className="section-title">
                 Tier 1 · WOTS+ / keccak{" "}
-                <span className="text-ink-faint">{onChain ? "— verified on Hedera" : "— recomputed in your browser"}</span>
+                <span className="text-ink-faint">{onChain ? ", verified on Hedera" : ", recomputed in your browser"}</span>
               </span>
               <div className="flex items-center gap-2">
                 {tamper && <Badge tone="danger">tampered input</Badge>}
@@ -245,10 +245,10 @@ function Tier2({ proof, loading, pooled, index }: { proof: BatchProof | null; lo
     return (
       <div className="card p-4">
         <span className="section-title">
-          Tier 2 · leanXMSS / leanVM <span className="text-ink-faint">— aggregated off-chain</span>
+          Tier 2 · leanXMSS / leanVM <span className="text-ink-faint">, aggregated off-chain</span>
         </span>
         <p className="mt-2 text-[12px] text-ink-dim">
-          Direct payment — settled with a single Tier-1 signature, not folded into a batch. Pooled payments carry a second,
+          Direct payment, settled with a single Tier-1 signature, not folded into a batch. Pooled payments carry a second,
           aggregated endorsement here.
         </p>
       </div>
@@ -261,13 +261,13 @@ function Tier2({ proof, loading, pooled, index }: { proof: BatchProof | null; lo
     <div className="card p-4">
       <div className="mb-3 flex items-center justify-between">
         <span className="section-title">
-          Tier 2 · leanXMSS / leanVM <span className="text-ink-faint">— aggregated off-chain</span>
+          Tier 2 · leanXMSS / leanVM <span className="text-ink-faint">, aggregated off-chain</span>
         </span>
         {proof?.simulated && <Badge tone="sim">Simulated</Badge>}
       </div>
       {!proof ? (
         <p className="text-[12px] text-ink-dim">
-          {loading ? "Fetching batch proof…" : "Tier-2 aggregate not posted yet for this batch — the pool's bonded flow lands after the funded redeploy. Tier-1 above is live and verifiable now."}
+          {loading ? "Fetching batch proof…" : "Tier-2 aggregate not posted yet for this batch, the pool's bonded flow lands after the funded redeploy. Tier-1 above is live and verifiable now."}
         </p>
       ) : (
         <>

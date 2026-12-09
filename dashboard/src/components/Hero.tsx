@@ -56,7 +56,7 @@ export default function Hero() {
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-ink-dim">
             An AI agent authorizes each payment with a hash-based <span className="text-ink">WOTS+/XMSS</span> one-time
-            signature — no elliptic curves, no lattices — and Hedera verifies it <span className="text-ink">on-chain</span>.
+            signature, no elliptic curves, no lattices, and Hedera verifies it <span className="text-ink">on-chain</span>.
             0xGeez makes that affordable: <span className="text-ink">~{Math.round(direct / 1000)}k gas</span> per verification,
             <span className="text-ink"> {BENCH.poolReduction64}×</span> cheaper per signature once aggregated with leanVM, dual-endorsed
             on- and off-chain, and watched by a crypto-agility guardian that migrates before the math breaks.
@@ -81,8 +81,8 @@ export default function Hero() {
             <span className="chip">per agent payment</span>
           </div>
           <div className="space-y-5">
-            <GasBar label="Direct PQ signature" gas={direct} max={direct} tone="danger" note={`One on-chain WOTS+ verification — ${direct.toLocaleString()} gas median.`} />
-            <GasBar label="Pooled (N=64)" gas={pooled} max={direct} tone="ok" note={`Amortized authorization through the leanVM pool — ${pooled.toLocaleString()} gas/sig.`} />
+            <GasBar label="Direct PQ signature" gas={direct} max={direct} tone="danger" note={`One on-chain WOTS+ verification, ${direct.toLocaleString()} gas median.`} />
+            <GasBar label="Pooled (N=64)" gas={pooled} max={direct} tone="ok" note={`Amortized authorization through the leanVM pool, ${pooled.toLocaleString()} gas/sig.`} />
           </div>
           <div className="mt-5 flex items-center justify-between rounded-xl border border-state-released/30 bg-state-released/5 px-4 py-3">
             <span className="text-sm text-ink-dim">Authorization gas, pooled vs direct</span>

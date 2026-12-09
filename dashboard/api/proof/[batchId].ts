@@ -1,4 +1,4 @@
-// GET /api/proof/:batchId — returns the leanVM aggregate proof (base64) the watcher stored for a batch,
+// GET /api/proof/:batchId, returns the leanVM aggregate proof (base64) the watcher stored for a batch,
 // so the dashboard can show / re-verify it. Read-only; the runner writes the key directly to KV. The
 // full proof (~165 KB) lives in KV with a 7-day TTL; only its sha256 ever went to HCS.
 import { kvReadConfigured, redisRead, type ApiReq, type ApiRes } from "../_kv.js";

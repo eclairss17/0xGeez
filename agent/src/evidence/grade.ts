@@ -16,7 +16,7 @@ const lowersCurrent = (e: EvidenceVerdict, scheme: string) =>
  * Migration is warranted only when a Lean-checked or CIRG-grade verdict says the CURRENT scheme's
  * confidence is practically lowered, AND at least one independent source corroborates it. A single
  * preprint or social post can never trigger a migration; a galactic (practical=false) result cannot
- * either — which is why the real Nov 30 CIRG statement on module-lattices does not migrate hash-based
+ * either, which is why the real Nov 30 CIRG statement on module-lattices does not migrate hash-based
  * agents.
  */
 export function migrationWarranted(v: EvidenceVerdict[], scheme: string): boolean {

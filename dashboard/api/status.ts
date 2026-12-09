@@ -1,4 +1,4 @@
-// GET /api/status — runner liveness + queue depth. Always 200 (see docs/API.md §1). Holds no Hedera key.
+// GET /api/status, runner liveness + queue depth. Always 200 (see docs/API.md §1). Holds no Hedera key.
 import { KEYS, kvReadConfigured, redisRead, type ApiReq, type ApiRes } from "./_kv.js";
 
 const STALE_MS = 3 * 60 * 1000; // LIVE greys out ~3 min after the runner stops (docs/API.md §1)

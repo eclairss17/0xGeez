@@ -269,7 +269,7 @@
       "rule": "R1:direct",
       "txId": null,
       "hashscan": null,
-      "summary": "real CIRG Statement 1 is galactic (not practically exploitable) — hold scheme, no migration"
+      "summary": "real CIRG Statement 1 is galactic (not practically exploitable), hold scheme, no migration"
     },
     {
       "t": 12100,
@@ -280,7 +280,7 @@
       "rule": "R2:migrate",
       "txId": null,
       "hashscan": null,
-      "summary": "SIMULATED corroborated CIRG-grade downgrade of the current scheme — migration warranted"
+      "summary": "SIMULATED corroborated CIRG-grade downgrade of the current scheme, migration warranted"
     },
     {
       "t": 12500,
@@ -385,7 +385,7 @@
       "rule": null,
       "txId": "0xacccadbfc77e54382d1ca71a7e0843b6a5c41b03109b8dd8a2f2992401194bca",
       "hashscan": "https://hashscan.io/testnet/transaction/0xacccadbfc77e54382d1ca71a7e0843b6a5c41b03109b8dd8a2f2992401194bca",
-      "summary": "honest batch finalized after the challenge window — its claims are now final"
+      "summary": "honest batch finalized after the challenge window, its claims are now final"
     },
     {
       "t": 19100,
@@ -396,7 +396,7 @@
       "rule": "R1:direct",
       "txId": null,
       "hashscan": null,
-      "summary": "idle balance above floor — supply to Bonzo"
+      "summary": "idle balance above floor, supply to Bonzo"
     },
     {
       "t": 19500,
@@ -422,7 +422,7 @@
       "rule": "R2:migrate",
       "txId": null,
       "hashscan": null,
-      "summary": "SIMULATED downgrade — unwind treasury exposure"
+      "summary": "SIMULATED downgrade, unwind treasury exposure"
     },
     {
       "t": 20300,

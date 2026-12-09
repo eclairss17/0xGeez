@@ -93,7 +93,7 @@ export default function ProofVerifyCard({ n }: { n: 16 | 64 }) {
       {source && (
         <div className="mt-2">
           {source === "live" ? (
-            <Badge tone="live">verified by the Rust leanVM verifier on our server, not in your browser</Badge>
+            <Badge tone="live">verified by the Rust leanVM verifier on our server</Badge>
           ) : (
             <Badge tone="replay">Recorded output of the same command on our machine; live check unavailable</Badge>
           )}

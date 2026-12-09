@@ -3,7 +3,7 @@
 // real execFile, these functions decide validity, map failures to SAFE reasons (no stack/paths), parse
 // the verifier's output into the response, and decide rate limiting. Security notes live in the handler.
 
-/** The ONLY accepted input values. Anything else is a 400 — no paths, no other parameters. */
+/** The ONLY accepted input values. Anything else is a 400, no paths, no other parameters. */
 export const ALLOWED_N = [16, 64] as const;
 export type AllowedN = (typeof ALLOWED_N)[number];
 

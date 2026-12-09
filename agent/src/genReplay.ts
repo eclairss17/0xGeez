@@ -63,7 +63,7 @@ function overlayLive(scenario: Scenario, events: RunEvent[], live: ScenarioLive 
       count++; t += 400;
     }
     if (live.finalize) {
-      events.push({ t, kind: "release-batch", scenario, simulated: false, guardianState: gs, rule: null, txId: live.finalize.txId, hashscan: live.finalize.hashscan, summary: "honest batch finalized after the challenge window — its claims are now final" });
+      events.push({ t, kind: "release-batch", scenario, simulated: false, guardianState: gs, rule: null, txId: live.finalize.txId, hashscan: live.finalize.hashscan, summary: "honest batch finalized after the challenge window, its claims are now final" });
       count++;
     }
   } else if (scenario === "treasury_rebalance") {
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
   mkdirSync(join(ROOT, "dashboard", "data"), { recursive: true });
   writeFileSync(join(ROOT, "dashboard", "data", "replay.json"), JSON.stringify(replay, null, 2) + "\n");
   const simCount = events.filter((e) => e.txId !== null).length - liveCount;
-  console.log(`wrote dashboard/data/replay.json: ${events.length} events across ${SCENARIOS.length} scenarios — ${liveCount} LIVE (real tx), ${simCount} SIMULATED on-chain`);
+  console.log(`wrote dashboard/data/replay.json: ${events.length} events across ${SCENARIOS.length} scenarios, ${liveCount} LIVE (real tx), ${simCount} SIMULATED on-chain`);
 
   const contracts: Record<string, string> = {};
   for (const [name, c] of Object.entries(deployments.contracts) as [string, { address: string | null }][]) {

@@ -62,11 +62,11 @@ async function main(): Promise<void> {
 
   async function guard(label: string): Promise<void> {
     const [a, m] = await Promise.all([provider.getBalance(me), provider.getBalance(merchant)]);
-    if (a < MARGIN || m < MARGIN) throw new Error(`account near 0.3 HBAR floor (agent ${hbar(a)}, merchant ${hbar(m)}) — stopping before ${label}`);
+    if (a < MARGIN || m < MARGIN) throw new Error(`account near 0.3 HBAR floor (agent ${hbar(a)}, merchant ${hbar(m)}), stopping before ${label}`);
   }
   async function note(label: string, hash: string, extra: Record<string, unknown> = {}): Promise<void> {
     const now = await provider.getBalance(me);
-    console.log(`[step] ${label} tx ${hash} — spent ${hbar(prev - now)} HBAR, left ${hbar(now)} HBAR`);
+    console.log(`[step] ${label} tx ${hash}, spent ${hbar(prev - now)} HBAR, left ${hbar(now)} HBAR`);
     console.log(`       ${link(hash)}`);
     events.push({ label, txId: hash, hashscan: link(hash), ...extra });
     prev = now;

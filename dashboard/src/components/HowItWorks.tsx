@@ -28,7 +28,7 @@ const SECTIONS: Section[] = [
       "Agent dual-endorses the payment id; Escrow releases the funds to the merchant.",
     ],
     money: "The payment sits in the Escrow contract from lock until release; then it moves to the merchant.",
-    slash: "Nothing is slashed — the merchant was honest.",
+    slash: "Nothing is slashed, the merchant was honest.",
     crypto: [
       `WOTS+/XMSS one-time signature verified on-chain by Escrow (~${BENCH.verifierGasMedian.toLocaleString()} gas).`,
       "A second leanXMSS endorsement over the same 32-byte digest is folded off-chain into a leanVM STARK proof (data availability).",
@@ -92,7 +92,7 @@ const SECTIONS: Section[] = [
     id: "cirg_downgrade",
     title: "CIRG downgrade (migration)",
     tone: "sim",
-    story: "A SIMULATED, corroborated, practical downgrade of the signing scheme makes the guardian migrate. The real Nov 30 CIRG statement does not — it is galactic, not practical.",
+    story: "A SIMULATED, corroborated, practical downgrade of the signing scheme makes the guardian migrate. The real Nov 30 CIRG statement does not, it is galactic, not practical.",
     flow: [
       "A watcher ingests a downgrade and grades it by provenance (Lean-checked, CIRG, peer-reviewed, preprint, social).",
       "Guardian rule R2 fires only on a top-tier (CIRG/Lean), corroborated, practical verdict.",
@@ -103,7 +103,7 @@ const SECTIONS: Section[] = [
     slash: "Nothing is slashed; this is a scheme migration, not a fraud.",
     crypto: [
       "The guardian is a deterministic state machine (mirrored in a model-checked TLA+ spec); the LLM only narrates.",
-      "Keys migrate WOTS+/XMSS → lean-sphincs — both hash-based, so the move never reintroduces a lattice assumption.",
+      "Keys migrate WOTS+/XMSS → lean-sphincs, both hash-based, so the move never reintroduces a lattice assumption.",
     ],
     simulatedNote: "The downgrade input is SIMULATED and labelled as such. Fed the real CIRG Statement 1, the guardian correctly does not migrate.",
   },
@@ -121,7 +121,7 @@ const SECTIONS: Section[] = [
     crypto: [
       "An above-cap treasury move needs a WOTS+/XMSS-endorsed approval, verified on-chain and logged to HCS.",
     ],
-    simulatedNote: "The Bonzo deposit is SIMULATED — the testnet rejected the live deposit. The decision, the PQ endorsement and the HCS log are real; the on-chain Bonzo leg is modelled.",
+    simulatedNote: "The Bonzo deposit is SIMULATED, the testnet rejected the live deposit. The decision, the PQ endorsement and the HCS log are real; the on-chain Bonzo leg is modelled.",
   },
 ];
 
@@ -138,8 +138,8 @@ const CONTRIBUTIONS: { title: string; metric: string; what: string; evidence: st
   {
     title: "Quantum-safe on-chain authorization",
     metric: `~${Math.round(BENCH.verifierGasMedian / 1000)}k gas`,
-    what: "The payment itself is authorized by a hash-based WOTS+/XMSS one-time signature, verified on-chain by Hedera — no elliptic curves, no lattices. To our knowledge, verifying a post-quantum signature as the payment authorization at this gas cost is the new part; escrow around it is standard.",
-    evidence: `${BENCH.verifierGasMedian.toLocaleString()} gas median of 1,000 (h=10) — contracts/src/WotsVerifier.sol, bench/results/gas-wots.json.`,
+    what: "The payment itself is authorized by a hash-based WOTS+/XMSS one-time signature, verified on-chain by Hedera, no elliptic curves, no lattices. To our knowledge, verifying a post-quantum signature as the payment authorization at this gas cost is the new part; escrow around it is standard.",
+    evidence: `${BENCH.verifierGasMedian.toLocaleString()} gas median of 1,000 (h=10), contracts/src/WotsVerifier.sol, bench/results/gas-wots.json.`,
   },
   {
     title: "leanVM signature aggregation",
@@ -150,7 +150,7 @@ const CONTRIBUTIONS: { title: string; metric: string; what: string; evidence: st
   {
     title: "Dual endorsement (on- and off-chain)",
     metric: "112 ms / payment",
-    what: "Each payment is endorsed twice over one shared 32-byte digest: a keccak WOTS+ signature Hedera enforces on-chain, and a leanXMSS signature the watcher folds into the leanVM proof off-chain — so the aggregate proof covers the actual payments.",
+    what: "Each payment is endorsed twice over one shared 32-byte digest: a keccak WOTS+ signature Hedera enforces on-chain, and a leanXMSS signature the watcher folds into the leanVM proof off-chain, so the aggregate proof covers the actual payments.",
     evidence: "contracts/src/EndorseLib.sol and agent/src/crypto/endorse.ts (identical digest); bench/results/dual-sign.json.",
   },
   {
@@ -168,7 +168,7 @@ const CONTRIBUTIONS: { title: string; metric: string; what: string; evidence: st
 ];
 
 function hbarFromTinybar(tinybar?: number) {
-  if (!tinybar) return "—";
+  if (!tinybar) return "n/a";
   return (tinybar / 100_000_000).toLocaleString(undefined, { maximumFractionDigits: 4 });
 }
 
@@ -225,9 +225,9 @@ function LedgerView({ sc }: { sc?: LedgerScenario }) {
                     </span>
                   )}
                 </td>
-                <td className="mono py-1.5 pr-3 text-ink-dim">{r.valueTinybar ? `${hbarFromTinybar(r.valueTinybar)} ℏ` : "—"}</td>
-                <td className="mono py-1.5 pr-3 text-ink-dim">{r.gasUsed?.toLocaleString() ?? "—"}</td>
-                <td className="py-1.5 pr-3 text-ink-dim">{r.result ?? "—"}</td>
+                <td className="mono py-1.5 pr-3 text-ink-dim">{r.valueTinybar ? `${hbarFromTinybar(r.valueTinybar)} ℏ` : "n/a"}</td>
+                <td className="mono py-1.5 pr-3 text-ink-dim">{r.gasUsed?.toLocaleString() ?? "n/a"}</td>
+                <td className="py-1.5 pr-3 text-ink-dim">{r.result ?? "n/a"}</td>
                 <td className="py-1.5">
                   {r.hashscanUrl ? (
                     <a href={r.hashscanUrl} target="_blank" rel="noreferrer" className="text-brand-soft hover:underline">HashScan ↗</a>
@@ -242,7 +242,7 @@ function LedgerView({ sc }: { sc?: LedgerScenario }) {
       </div>
       {sc.totals && (
         <p className="mt-2 text-[11px] text-ink-faint">
-          fees {sc.totals.fees_hbar ?? "—"} ℏ · gas {sc.totals.gas_used_total?.toLocaleString() ?? "—"}
+          fees {sc.totals.fees_hbar ?? "n/a"} ℏ · gas {sc.totals.gas_used_total?.toLocaleString() ?? "n/a"}
           {sc.totals.slashed_hbar && Number(sc.totals.slashed_hbar) > 0 && (
             <> · slashed {sc.totals.slashed_hbar} ℏ → {sc.totals.slashed_to}</>
           )}
@@ -278,7 +278,7 @@ export default function HowItWorks({ onBack }: { onBack: () => void }) {
         <h2 className="text-xl font-semibold text-ink">What is actually new</h2>
         <p className="mt-1 max-w-3xl text-[13px] text-ink-dim">
           Escrow, bonds and fraud proofs are standard. To our knowledge, the novel contribution is the quantum-safe
-          machinery underneath — five pieces, each with a measured number and the real file or test behind it. We make
+          machinery underneath, five pieces, each with a measured number and the real file or test behind it. We make
           no "first in the world" claim.
         </p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -333,7 +333,7 @@ export default function HowItWorks({ onBack }: { onBack: () => void }) {
               </div>
 
               <div className="mt-4">
-                <h3 className="section-title mb-2">Ledger — latest run</h3>
+                <h3 className="section-title mb-2">Ledger, latest run</h3>
                 <LedgerView sc={sc} />
               </div>
             </section>

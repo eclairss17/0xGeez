@@ -1,5 +1,5 @@
 // Finalizes the honest aggregation batch after its challenge window elapses (the deployed pool's window
-// is immutable at deployments.params.challengeWindowSec, so there is no short-window option — this just
+// is immutable at deployments.params.challengeWindowSec, so there is no short-window option, this just
 // waits for it). Reads the honest batch id/postedAt from dashboard/data/live.json, verifies the window has
 // passed, calls finalize once, and appends the finalize(honest) event. No loop: if the window is still
 // open it prints the remaining time and exits.
@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const b1 = await provider.getBalance(aggregator.address);
   addSpend(rec, "AGGREGATOR", b0 - b1);
   const link = `${d.explorer}/transaction/${tx.hash}`;
-  console.log(`[finalize] honest batch #${batchId} tx ${tx.hash} — ${hbar(b0 - b1)} HBAR`);
+  console.log(`[finalize] honest batch #${batchId} tx ${tx.hash}, ${hbar(b0 - b1)} HBAR`);
   console.log(`           ${link}`);
   rec.events.push({ label: "finalize(honest)", scenario: "aggregator_fraud", txId: tx.hash, hashscan: link, detail: { batchId } });
   saveLive(livePath, rec);

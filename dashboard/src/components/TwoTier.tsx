@@ -26,7 +26,7 @@ export default function TwoTier() {
               </div>
               <p className="mt-2 text-[12px] leading-relaxed text-ink-dim">
                 Enforced <span className="text-ink">on Hedera</span>. Verified on-chain in{" "}
-                <span className="mono text-ink">{BENCH.verifierGasMedian.toLocaleString()} gas</span> — and recomputable in
+                <span className="mono text-ink">{BENCH.verifierGasMedian.toLocaleString()} gas</span>, and recomputable in
                 your browser below.
               </p>
             </div>

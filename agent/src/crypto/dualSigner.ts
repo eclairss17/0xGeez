@@ -1,4 +1,4 @@
-// Dual endorsement: every payment digest e is signed twice over the SAME e — once with keccak WOTS+/XMSS
+// Dual endorsement: every payment digest e is signed twice over the SAME e, once with keccak WOTS+/XMSS
 // (enforced on-chain) and once with leanXMSS (folded by the watcher into a leanVM proof). Both leaf
 // counters are reserved durably before either signature is produced, so a crash never reuses a leaf of
 // either scheme.

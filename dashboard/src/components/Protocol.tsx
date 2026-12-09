@@ -89,7 +89,7 @@ export default function Protocol({ payments, onBack }: { payments: Payment[]; on
   return (
     <main className="section py-10">
       <a href="/" onClick={(e) => { e.preventDefault(); onBack(); }} className="text-sm text-brand-soft hover:underline">← Back to the dashboard</a>
-      <h1 className="mt-4 text-3xl font-bold">Protocol — where the Merkle trees are</h1>
+      <h1 className="mt-4 text-3xl font-bold">Protocol, where the Merkle trees are</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-dim">
         Two Merkle trees carry 0xGeez. One is the agent's public key (XMSS); the other batches many payments into a
         single 32-byte root posted on Hedera. Pick a payment and watch each one fold, hash by hash, from real data.
@@ -114,7 +114,7 @@ export default function Protocol({ payments, onBack }: { payments: Payment[]; on
       ) : (
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <section className="card p-5">
-            <div className="mb-1 flex items-center gap-2"><span className="mono text-xs text-brand-soft/80">a</span><h2 className="text-lg font-semibold text-ink">XMSS tree — the agent's public key</h2></div>
+            <div className="mb-1 flex items-center gap-2"><span className="mono text-xs text-brand-soft/80">a</span><h2 className="text-lg font-semibold text-ink">XMSS tree, the agent's public key</h2></div>
             <CollapsedTree height={selected.verify.path.length} leaf={selected.verify.leaf} />
             {xmss && <div className="mt-3"><LadderView ladder={xmss} revealKey={`x-${selected.id}`} leafLabel="leaf · one-time public key" rootLabel="root · agent public key" /></div>}
             <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
@@ -126,7 +126,7 @@ export default function Protocol({ payments, onBack }: { payments: Payment[]; on
           <section className="card p-5">
             <div className="mb-1 flex items-center gap-2">
               <span className="mono text-xs text-brand-soft/80">b</span>
-              <h2 className="text-lg font-semibold text-ink">Pool claims tree — one root on Hedera</h2>
+              <h2 className="text-lg font-semibold text-ink">Pool claims tree, one root on Hedera</h2>
               <Badge tone="replay">recorded / demo batch</Badge>
             </div>
             {pool ? (
@@ -138,7 +138,7 @@ export default function Protocol({ payments, onBack }: { payments: Payment[]; on
                 </div>
                 <div className="mt-3"><LadderView ladder={pool} revealKey={`p-${selected.id}`} leafLabel="claim leaf (0x00 ‖ leaf ‖ message ‖ sigHash)" rootLabel="claims root (posted on Hedera)" /></div>
                 <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
-                  Only the 32-byte claims root is posted on-chain. The chain re-checks a single signature <span className="text-ink-dim">only if someone challenges</span> a claim — then this inclusion path is replayed on-chain and a bad claim slashes the aggregator's bond. Batch data here is recorded/demo from the snapshot.
+                  Only the 32-byte claims root is posted on-chain. The chain re-checks a single signature <span className="text-ink-dim">only if someone challenges</span> a claim, then this inclusion path is replayed on-chain and a bad claim slashes the aggregator's bond. Batch data here is recorded/demo from the snapshot.
                 </p>
               </>
             ) : (

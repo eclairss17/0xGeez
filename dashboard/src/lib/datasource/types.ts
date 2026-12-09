@@ -44,7 +44,7 @@ export interface Payment {
 
 /**
  * Tier-2 endorsement: the leanXMSS signatures of a whole batch aggregated by leanVM into one proof.
- * Enforced off-chain by watchers (the proof is ~190 KB — too large for Hedera); its sha256 is anchored
+ * Enforced off-chain by watchers (the proof is ~190 KB, too large for Hedera); its sha256 is anchored
  * on HCS as data availability. Tier 1 (keccak WOTS+) is what the Hedera contract verifies.
  */
 export interface BatchProof {
@@ -159,7 +159,7 @@ export interface ScenarioRun {
   jobId?: string;
 }
 
-/** Live job (GET /api/job/:id) — proposed shape, coordinated with the coder (thread 75). */
+/** Live job (GET /api/job/:id), proposed shape, coordinated with the coder (thread 75). */
 export interface JobStep {
   label: string;
   kind?: string;

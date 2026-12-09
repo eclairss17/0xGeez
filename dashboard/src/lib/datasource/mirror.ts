@@ -167,7 +167,7 @@ export class MirrorDataSource implements DataSource {
         run.steps[0].status = "fail";
         run.steps[0].reason =
           res.status === 429
-            ? `rate limited — retry in ${Math.ceil((body.retryAfterMs ?? 7000) / 1000)}s`
+            ? `rate limited, retry in ${Math.ceil((body.retryAfterMs ?? 7000) / 1000)}s`
             : res.status === 503
               ? "runner offline"
               : body.error ?? `error ${res.status}`;

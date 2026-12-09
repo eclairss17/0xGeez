@@ -2,7 +2,7 @@
 // (deployments.hcs.daTopicId, created by `npm run hcs:setup` on the owner's laptop), the batch's DA
 // commitment is published to that topic; otherwise the on-chain BatchPosted event is the DA record
 // (contract-events fallback, used wherever native HCS gRPC is unavailable). HCS messages cap at 1024 B,
-// so only the compact commitment (root + proof digest + batch id + count) goes to HCS — the full
+// so only the compact commitment (root + proof digest + batch id + count) goes to HCS, the full
 // signatures live in the batch-*.json DA file / the leanVM proof in KV.
 import type { TxRef } from "../swarm/chain.js";
 

@@ -2,7 +2,7 @@
 // amount of native HBAR through the WETHGateway (depositETH -> aWHBAR) then unwinds it (approve aWHBAR +
 // withdrawETH). Calls are sent with an explicit gasLimit so a contract revert produces a real failed tx
 // we can record (rather than an ethers pre-flight throw). If the live path reverts, we record the revert
-// tx, fall back to the in-memory mock, and label those steps SIMULATED — no retry loop. Prints an
+// tx, fall back to the in-memory mock, and label those steps SIMULATED, no retry loop. Prints an
 // itemized estimate; keeps AGENT_4 above the 0.3 HBAR floor.
 //
 //   DRY=1 npm run treasury   # estimate only
@@ -20,7 +20,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DRY = process.env.DRY === "1";
 const FLOOR = 300_000_000_000_000_000n;
 const TINYBAR_TO_WEIBAR = 10_000_000_000n;
-const AMOUNT_TINYBAR = 5_000_000n; // 0.05 HBAR — smallest sensible supply
+const AMOUNT_TINYBAR = 5_000_000n; // 0.05 HBAR, smallest sensible supply
 const hbar = (w: bigint) => (Number(w) / 1e18).toFixed(4);
 
 function readEnv(): Record<string, string> {
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
   const valueWei = AMOUNT_TINYBAR * TINYBAR_TO_WEIBAR;
 
   const bal0 = await provider.getBalance(wallet.address);
-  console.log("=== treasury_rebalance (Bonzo) — itemized estimate ===");
+  console.log("=== treasury_rebalance (Bonzo), itemized estimate ===");
   console.log(`  AGENT_4 ${wallet.address}  balance ${hbar(bal0)} HBAR`);
   console.log(`  deposit ${hbar(valueWei)} HBAR to Bonzo (WETHGateway ${defi.wethGateway}), then withdraw it back`);
   console.log(`  + gas for depositETH, approve(aWHBAR), withdrawETH (~0.1-0.3 HBAR each); deposit returns on withdraw`);
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   addSpend(rec, "AGENT_4", prev - now);
 
   if (dep.ok && dep.hash) {
-    console.log(`[deposit] LIVE tx ${dep.hash} — ${hbar(prev - now)} HBAR  ${link(dep.hash)}`);
+    console.log(`[deposit] LIVE tx ${dep.hash}, ${hbar(prev - now)} HBAR  ${link(dep.hash)}`);
     rec.events.push({ label: "treasury.deposit", scenario: "treasury_rebalance", txId: dep.hash, hashscan: link(dep.hash), detail: { protocol: "bonzo", amountTinybar: AMOUNT_TINYBAR.toString() } });
 
     prev = now;
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
     now = await provider.getBalance(wallet.address);
     addSpend(rec, "AGENT_4", prev - now);
     if (wd.ok && wd.hash) {
-      console.log(`[withdraw] LIVE tx ${wd.hash} — net ${hbar(prev - now)} HBAR  ${link(wd.hash)}`);
+      console.log(`[withdraw] LIVE tx ${wd.hash}, net ${hbar(prev - now)} HBAR  ${link(wd.hash)}`);
       rec.events.push({ label: "treasury.withdraw", scenario: "treasury_rebalance", txId: wd.hash, hashscan: link(wd.hash), detail: { protocol: "bonzo", amountTinybar: AMOUNT_TINYBAR.toString() } });
     } else {
       console.log(`[withdraw] REVERTED${wd.hash ? ` tx ${wd.hash}` : ""}: ${wd.err}; falling back to mock (SIMULATED)`);

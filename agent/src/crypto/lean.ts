@@ -3,7 +3,7 @@
 // batch of them into one recursive proof. Hex strings in and out so records serialize cleanly to DA.
 //
 // The native binding is CJS and ships prebuilt binaries for linux/darwin/win x64+arm64. It is loaded
-// lazily so importing this module never fails on a platform without the binary — it fails only on use,
+// lazily so importing this module never fails on a platform without the binary, it fails only on use,
 // which the watcher turns into a guardian ALERT rather than a crash. Windows has no leaf-state guarantee
 // here; detect and fail loudly.
 import { createRequire } from "node:module";
