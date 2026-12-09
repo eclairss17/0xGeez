@@ -10,9 +10,12 @@ import {
   SETTLE_DIRECT,
   RS_256,
   RS_SHIPPED_RATE,
+  WSWEEP,
+  WSWEEP_SHIPPED,
 } from "../lib/benchmarks";
 import { BENCH } from "../lib/bench";
 import { Badge } from "./ui";
+import ProofVerifyCard from "./ProofVerifyCard";
 
 const fmtGas = (n: number) => n.toLocaleString();
 const fmtBytes = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)} MB` : n >= 1000 ? `${Math.round(n / 1000)} KB` : `${n} B`);
@@ -328,6 +331,36 @@ export default function Benchmarks({ onBack }: { onBack: () => void }) {
               <div className="text-[10px] uppercase tracking-wider text-ink-faint">0xGeez (master seed)</div>
               <div className="mono mt-0.5 text-lg font-semibold text-state-released">{BENCH.keySafety.seedBytes} B</div>
             </div>
+          </div>
+          <Footer />
+        </Section>
+
+        <Section n="8" title="Winternitz parameter (w)">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[12px]">
+              <thead><tr className="text-ink-faint"><th className="py-1 pr-3 font-medium">w</th><th className="py-1 pr-3 font-medium">chain length</th><th className="py-1 pr-3 font-medium">signature</th><th className="py-1 pr-3 font-medium">avg chain-walk hashes</th><th className="py-1 font-medium">signature calldata gas</th></tr></thead>
+              <tbody>
+                {WSWEEP.map((r) => (
+                  <tr key={r.w} className={`border-t border-line ${r.w === WSWEEP_SHIPPED ? "bg-brand/5" : ""}`}>
+                    <td className="mono py-1 pr-3 text-ink">w={r.w}{r.w === WSWEEP_SHIPPED && <Badge tone="ok">shipped</Badge>}</td>
+                    <td className="mono py-1 pr-3 text-ink-dim">{r.len}</td>
+                    <td className="mono py-1 pr-3 text-ink-dim">{r.sigBytes.toLocaleString()} B</td>
+                    <td className="mono py-1 pr-3 text-ink-dim">~{Math.round(r.chainHashes)}</td>
+                    <td className="mono py-1 text-ink-dim">{r.calldataGas.toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[12px] text-ink-dim">We ship <span className="text-ink">w=16</span>: w=4 roughly doubles the signature (and its calldata), while w=256 needs ~8.6× more hashing so on-chain verification gas explodes.</p>
+          <Footer />
+        </Section>
+
+        <Section n="9" title="Verify a leanVM proof">
+          <p className="mb-3 text-[12px] text-ink-dim">Run the Rust leanVM verifier against a committed proof — decode, verify, and two negative checks that must fail.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <ProofVerifyCard n={16} />
+            <ProofVerifyCard n={64} />
           </div>
           <Footer />
         </Section>

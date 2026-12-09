@@ -73,3 +73,12 @@ export const RS_256: RsRow[] = ((rsSweep as { runs?: RsRun[] }).runs ?? [])
   .map((r) => ({ rate: r.log_inv_rate, proofBytes: r.proof_bytes, proveMs: r.prove_ms_median, verifyMs: r.verify_ms_median }))
   .sort((a, b) => a.rate - b.rate);
 export const RS_SHIPPED_RATE = 2;
+
+// Winternitz parameter sweep (bench/results/gas-wsweep.csv). w=16 is shipped.
+export interface WRow { w: number; len: number; sigBytes: number; chainHashes: number; calldataGas: number }
+export const WSWEEP: WRow[] = [
+  { w: 4, len: 133, sigBytes: 4256, chainHashes: 199.5, calldataGas: 68096 },
+  { w: 16, len: 67, sigBytes: 2144, chainHashes: 502.5, calldataGas: 34304 },
+  { w: 256, len: 34, sigBytes: 1088, chainHashes: 4335, calldataGas: 17408 },
+];
+export const WSWEEP_SHIPPED = 16;
