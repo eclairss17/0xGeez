@@ -1,5 +1,6 @@
 import { BENCH } from "../lib/bench";
 import { SectionHeader, Stat, Badge } from "./ui";
+import { HeadlineStrip, WithoutWith } from "./Benchmarks";
 
 const CW = 520;
 const CH = 240;
@@ -34,6 +35,17 @@ export default function Numbers() {
         <Stat label="On-chain verify (WOTS+)" value={`${BENCH.verifierGasMedian.toLocaleString()} gas`} sub="median of 1,000, h=10 (verifyAndConsume)" />
         <Stat label="Pooling reduction" value={`up to ${BENCH.poolReductionMax}×`} sub={`${BENCH.poolReduction64}× at N=64 · break-even ≈ ${BENCH.breakEvenN}`} />
         <Stat label="leanVM aggregation" value={`~${BENCH.aggThroughput} sig/s`} sub={`decode+verify ${BENCH.verifyMsLo}–${BENCH.verifyMsHi} ms`} />
+      </div>
+
+      <div className="mb-4">
+        <HeadlineStrip compact />
+      </div>
+      <div className="card mb-4 p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="section-title">Without us / with us</span>
+          <a href="/benchmarks" className="text-xs text-brand-soft hover:underline">Full benchmarks →</a>
+        </div>
+        <WithoutWith rows={3} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

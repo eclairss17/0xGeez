@@ -2,8 +2,8 @@ import { BENCH } from "../lib/bench";
 import { SectionHeader, Stat } from "./ui";
 
 function bytes(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_048_576).toFixed(2)} MB`;
-  if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)} MB`;
+  if (n >= 1000) return `${Math.round(n / 1000)} KB`;
   return `${n} B`;
 }
 
