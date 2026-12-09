@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   validateN, cpuFlagsFrom, mapExecError, parseVerifyOutput, rateVerdict, verifyProof, type Exec,
-} from "./_verify-proof.js";
+} from "../api/_verify-proof.js";
 
 const cpu = { avx2: true, pclmulqdq: true };
 const proof = { bin: "/srv/verify-assets/agg-n16.bin", claims: "/srv/verify-assets/agg-n16.claims.json" };

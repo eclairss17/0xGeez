@@ -9,7 +9,7 @@
     "preview": "vite preview --port 4173",
     "shots": "node scripts/shots.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "../agent/node_modules/.bin/vitest run api"
+    "test": "../agent/node_modules/.bin/vitest run test"
   },
   "dependencies": {
     "ethers": "^6.17.0",
