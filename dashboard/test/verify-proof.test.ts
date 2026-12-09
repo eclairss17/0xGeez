@@ -1,7 +1,17 @@
 import { describe, it, expect } from "vitest";
+import { createHash } from "node:crypto";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import {
   validateN, cpuFlagsFrom, mapExecError, parseVerifyOutput, rateVerdict, verifyProof, type Exec,
 } from "../api/_verify-proof.js";
+
+// The deployed binary MUST be the portable dist build (baseline x86-64, no AVX2), never the AVX2
+// target/release build — pin its identity (thread 73 feasibility evidence) so a wrong artifact fails CI.
+const BINARY_SHA256 = "87732d1637bb6f4b09a2eebd59c0f15cf5bd04d1c710b3907b58dcd35185f483";
+const BINARY_BYTES = 4_177_120;
+const BINARY = join(dirname(fileURLToPath(import.meta.url)), "..", "verify-assets", "leanagg-verify");
 
 const cpu = { avx2: true, pclmulqdq: true };
 const proof = { bin: "/srv/verify-assets/agg-n16.bin", claims: "/srv/verify-assets/agg-n16.claims.json" };
@@ -107,4 +117,13 @@ describe("verify-proof: verifyProof with a mocked execFile", () => {
     expect(r.available).toBe(false);
     expect(r.reason).toBe("unexpected_output");
   });
+
+describe("verify-proof: bundled binary identity (must be the portable dist build, not the AVX2 build)", () => {
+  it("the bundled verify-assets/leanagg-verify matches the pinned sha256 and size", () => {
+    expect(existsSync(BINARY), "verify-assets/leanagg-verify must be committed (the portable dist build)").toBe(true);
+    expect(statSync(BINARY).size).toBe(BINARY_BYTES);
+    const sha = createHash("sha256").update(readFileSync(BINARY)).digest("hex");
+    expect(sha).toBe(BINARY_SHA256);
+  });
+});
 });
