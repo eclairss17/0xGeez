@@ -5,6 +5,7 @@ import { verifyBundle, tamperMessage } from "../lib/crypto";
 import { loadRegistryRoots, type RegistryState } from "../lib/onchain";
 import { Badge, SectionHeader } from "./ui";
 import { shortHash } from "../lib/format";
+import ProofVerifyCard from "./ProofVerifyCard";
 
 type DispState = "pending" | "active" | "ok" | "bad" | "info";
 interface Disp {
@@ -202,6 +203,14 @@ export default function VerifyPanel({
           </div>
 
           <Tier2 proof={proof} loading={proofLoading} pooled={Boolean(selected.batchId)} index={selected.verify.pool?.index} />
+
+          <div className="card p-4">
+            <span className="section-title">Verify a committed leanVM proof</span>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ProofVerifyCard n={16} />
+              <ProofVerifyCard n={64} />
+            </div>
+          </div>
         </div>
       </div>
       {mode === "LIVE" && <p className="mt-3 text-[11px] text-ink-faint">LIVE: showing the newest payment by default.</p>}
